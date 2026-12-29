@@ -10,15 +10,18 @@
   "scripts": {
     "check": "pnpm run \"/^check:/\"",
     "check:format": "prettier --check .",
+    "check:guard": "node tools/guard/main.ts repository",
     "check:lint": "eslint . --max-warnings 0",
-    "check:test": "node --test \"src/**/*.test.ts\"",
+    "check:test": "node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\"",
     "check:types": "tsc",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "prepare": "git config core.hooksPath .githooks"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "eslint": "10.17.0",
     "prettier": "3.10.3",
+    "secretlint": "15.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
   }

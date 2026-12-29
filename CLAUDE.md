@@ -1,3 +1,15 @@
+# dev-job-hunt
+
+## Données personnelles
+
+**Ce dépôt est public.** CV, noms, adresses, numéros, candidatures, entreprises visées et chemins d'un poste n'entrent
+jamais dans le code, les tests, les journaux, les spécifications, les tâches, les branches, les commits, les issues ni les
+pull requests. Les exemples sont inventés.
+
+La garde de `tools/guard` en refuse une partie avant chaque commit : ce hook local est la vraie barrière. La CI relance la
+même garde, mais trop tard : la branche est déjà publique. Pour les secrets seulement, GitHub peut aussi refuser le push
+(« push protection »). La garde ne voit pas tout : relire reste nécessaire. Ne jamais la contourner avec `--no-verify`.
+
 <!-- ccgh:begin — written by ccgh init; edits inside are overwritten -->
 
 ## The ccgh lifecycle
