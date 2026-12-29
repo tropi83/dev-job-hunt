@@ -1,8 +1,10 @@
 ---
 title: Le squelette
-status: draft
+status: ready
 depends_on: []
 impacts: []
+validated_by: tropi83
+validated_at: 2026-12-29T16:46:50.744Z
 ---
 
 # Le squelette
