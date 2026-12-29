@@ -4,9 +4,9 @@ order: 6
 issue: 7
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-29T18:30:27.943Z
+  pr: 13
+  merged_at: 2026-12-29T20:16:59Z
+  synced_at: 2026-12-29T20:17:18.497Z
 ---
 
 # Brancher les contrôles
