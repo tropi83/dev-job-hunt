@@ -4,9 +4,9 @@ order: 5
 issue: 24
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-29T21:53:11.356Z
+  pr: 29
+  merged_at: 2026-12-29T22:44:21Z
+  synced_at: 2026-12-29T22:44:41.441Z
 ---
 
 # Refuse French
