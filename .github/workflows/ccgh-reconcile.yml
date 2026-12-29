@@ -1,0 +1,25 @@
+# written by ccgh init; edits are overwritten
+name: ccgh-reconcile
+
+on:
+  schedule:
+    - cron: 17 6 * * *
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: Hova25/ccgh-bridge@v1
+        with:
+          command: bridge reconcile

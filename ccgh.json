@@ -1,0 +1,7 @@
+{
+  "action": "Hova25/ccgh-bridge@v1",
+  "base": "main",
+  "language": {
+    "refuse": []
+  }
+}

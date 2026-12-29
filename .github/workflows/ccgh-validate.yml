@@ -1,0 +1,31 @@
+# written by ccgh init; edits are overwritten
+name: ccgh-validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: Hova25/ccgh-bridge@v1
+        with:
+          command: validate
+
+      # The base and the changed files are read by the command itself, from GITHUB_BASE_REF and
+      # git: nothing the pull request carries travels through a command line.
+      - name: Every change belongs to an iteration or a fix
+        if: github.event_name == 'pull_request'
+        uses: Hova25/ccgh-bridge@v1
+        with:
+          command: require-a-home

@@ -1,0 +1,29 @@
+# written by ccgh init; edits are overwritten
+name: ccgh-fixes
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  fixes:
+    if: startsWith(github.head_ref, 'fix/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.head_ref }}
+
+      - uses: Hova25/ccgh-bridge@v1
+        with:
+          command: bridge fixes
+        env:
+          BRIDGE_BRANCH: ${{ github.head_ref }}
+          BRIDGE_PR: ${{ github.event.pull_request.number }}
