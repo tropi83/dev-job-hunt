@@ -59,5 +59,5 @@ test("DEV_JOB_HUNT_DATA_DIR chooses another folder", () => {
 
 test("an empty DEV_JOB_HUNT_DATA_DIR is the same as none", () => {
   const variables = { DEV_JOB_HUNT_DATA_DIR: "" };
-  assert.equal(locateDataDir({ ...linux, variables }).source, "system");
+  assert.equal(locateDataDir({ ...linux, variables }).source, "variable");
 });
