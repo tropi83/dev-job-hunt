@@ -3,10 +3,10 @@ title: Brancher les contrôles
 order: 6
 issue: 7
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2026-12-29T18:30:27.943Z
 ---
 
 # Brancher les contrôles

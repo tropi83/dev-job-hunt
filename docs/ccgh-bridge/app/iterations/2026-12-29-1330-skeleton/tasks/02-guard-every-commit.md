@@ -3,10 +3,10 @@ title: Garder chaque commit
 order: 2
 issue: 3
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2026-12-29T18:30:27.948Z
 ---
 
 # Garder chaque commit

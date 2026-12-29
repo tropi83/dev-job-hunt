@@ -3,10 +3,10 @@ title: Trouver le dossier des données
 order: 3
 issue: 4
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2026-12-29T18:30:27.947Z
 ---
 
 # Trouver le dossier des données
