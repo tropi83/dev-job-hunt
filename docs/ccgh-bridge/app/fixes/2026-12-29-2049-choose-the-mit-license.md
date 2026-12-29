@@ -1,20 +1,20 @@
 ---
-title: Choisir la licence MIT
+title: Choose the MIT license
 date: 2026-12-29
 issue: 18
 pr: 17
 ---
 
-# Choisir la licence MIT
+# Choose the MIT license
 
-Le dépôt est public, mais il n'a aucune licence. Par défaut, personne n'a donc le droit de réutiliser, de modifier ni de
-redistribuer son code, alors que l'outil s'adresse à n'importe quel développeur.
+The repository is public, but it has no license. So by default, nobody has the right to reuse, modify or redistribute its code, while
+the tool is meant for any developer.
 
-Le projet est maintenant sous licence MIT, au nom de `tropi83`. Le fichier `LICENSE` est le texte que GitHub publie pour cette
-licence, avec l'année et le titulaire. `package.json` la nomme, et le `README.md` y renvoie.
+The project is now under the MIT license, in the name of `tropi83`. The file `LICENSE` is the text that GitHub publishes for this
+license, with the year and the holder. `package.json` names it, and the `README.md` points to it.
 
-MIT est préférée à Apache-2.0, plus longue pour une clause sur les brevets dont ce projet n'a pas l'usage, et à AGPL-3.0, qui
-imposerait à chacun de publier ses modifications.
+MIT is preferred to Apache-2.0, which is longer for a clause on patents that this project has no use for, and to AGPL-3.0, which would
+require everyone to publish their changes.
 
-Elle couvre ce que le projet écrit lui-même. Un élément repris d'ailleurs, comme une police ou une icône, garde sa licence, et
-son texte l'accompagne dans le dépôt.
+It covers what the project writes itself. An element taken from elsewhere, such as a font or an icon, keeps its license, whose text
+comes with it in the repository.

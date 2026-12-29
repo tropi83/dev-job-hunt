@@ -1,5 +1,5 @@
 ---
-title: Trouver le dossier des données
+title: Find the data folder
 order: 3
 issue: 4
 github:
@@ -9,10 +9,10 @@ github:
   synced_at: 2026-12-29T20:39:58.259Z
 ---
 
-# Trouver le dossier des données
+# Find the data folder
 
-`doctor` dit où vivent les données de l'utilisateur, et si elles peuvent y vivre. C'est la première fonction qui traverse toutes
-les couches : une logique sans I/O, des ports, leurs adaptateurs, et `main.ts` qui les branche.
+`doctor` says where the user's data lives, and whether it can live there. It is the first function that goes through all the layers:
+a logic without I/O, ports, their adapters, and `main.ts`, which connects them.
 
 **Files**
 
@@ -24,23 +24,23 @@ les couches : une logique sans I/O, des ports, leurs adaptateurs, et `main.ts` q
 
 **Interfaces**
 
-- Consumes: `errorNames`, `errorMessages`, `exitCodes`, `toJson` et `Outcome` ; `run(args)`, qui devient
+- Consumes: `errorNames`, `errorMessages`, `exitCodes`, `toJson` and `Outcome`; `run(args)`, which becomes
   `run(args, ports): Promise<Outcome>`.
 - Produces: `Environment`, `FileSystem`, `locateDataDir(environment)`, `checkDataDir(location, platform, fileSystem)`,
-  `readEnvironment()`, `fileSystem` et `doctorReport(report)`.
+  `readEnvironment()`, `fileSystem` and `doctorReport(report)`.
 
-**Critères**
+**Criteria**
 
-- [ ] Un dossier placé dans un dépôt git est refusé, même par un lien, et même s'il n'existe pas encore.
-- [ ] `doctor` ne crée jamais le dossier, et ne laisse rien dans un dossier qui existe.
-- [ ] Un dossier où l'écriture est interdite est vu sous Windows aussi, où les droits seuls ne le disent pas.
-- [ ] Chaque nouveau nom d'erreur a sa phrase, son scénario et sa ligne dans `docs/CLI.md`.
+- [ ] A folder placed in a git repository is refused, even through a link, and even if it does not exist yet.
+- [ ] `doctor` never creates the folder, and leaves nothing in a folder that exists.
+- [ ] A folder where writing is forbidden is seen on Windows too, where the rights alone do not tell.
+- [ ] Each new name of error has its sentence, its scenario and its line in `docs/CLI.md`.
 
-## Le cœur
+## The core
 
-- [ ] **Écrire les tests qui échouent**
+- [ ] **Write the failing tests**
 
-`src/core/data-dir/locate.test.ts` :
+`src/core/data-dir/locate.test.ts`:
 
 ```ts
 import assert from "node:assert/strict";
@@ -50,39 +50,39 @@ import type { Environment } from "./ports.ts";
 
 const windows: Environment = {
   platform: "win32",
-  homeDir: "C:\\Users\\exemple",
-  variables: { APPDATA: "C:\\Users\\exemple\\AppData\\Roaming" },
+  homeDir: "C:\\Users\\example",
+  variables: { APPDATA: "C:\\Users\\example\\AppData\\Roaming" },
 };
 const linux: Environment = {
   platform: "linux",
-  homeDir: "/home/exemple",
+  homeDir: "/home/example",
   variables: {},
 };
 const macOs: Environment = {
   platform: "darwin",
-  homeDir: "/Users/exemple",
+  homeDir: "/Users/example",
   variables: {},
 };
 
 const systemDirs: [string, Environment, string][] = [
-  ["Windows", windows, "C:\\Users\\exemple\\AppData\\Roaming\\dev-job-hunt"],
+  ["Windows", windows, "C:\\Users\\example\\AppData\\Roaming\\dev-job-hunt"],
   [
     "Windows without APPDATA",
     { ...windows, variables: {} },
-    "C:\\Users\\exemple\\AppData\\Roaming\\dev-job-hunt",
+    "C:\\Users\\example\\AppData\\Roaming\\dev-job-hunt",
   ],
-  ["Linux", linux, "/home/exemple/.local/share/dev-job-hunt"],
+  ["Linux", linux, "/home/example/.local/share/dev-job-hunt"],
   [
     "Linux with XDG_DATA_HOME",
-    { ...linux, variables: { XDG_DATA_HOME: "/donnees" } },
-    "/donnees/dev-job-hunt",
+    { ...linux, variables: { XDG_DATA_HOME: "/data" } },
+    "/data/dev-job-hunt",
   ],
   [
     "Linux with a relative XDG_DATA_HOME, which its specification says to ignore",
-    { ...linux, variables: { XDG_DATA_HOME: "donnees" } },
-    "/home/exemple/.local/share/dev-job-hunt",
+    { ...linux, variables: { XDG_DATA_HOME: "data" } },
+    "/home/example/.local/share/dev-job-hunt",
   ],
-  ["macOS", macOs, "/Users/exemple/Library/Application Support/dev-job-hunt"],
+  ["macOS", macOs, "/Users/example/Library/Application Support/dev-job-hunt"],
 ];
 
 for (const [title, environment, path] of systemDirs) {
@@ -94,10 +94,10 @@ for (const [title, environment, path] of systemDirs) {
 test("DEV_JOB_HUNT_DATA_DIR chooses another folder", () => {
   const variables = {
     ...windows.variables,
-    DEV_JOB_HUNT_DATA_DIR: "D:\\donnees",
+    DEV_JOB_HUNT_DATA_DIR: "D:\\data",
   };
   assert.deepEqual(locateDataDir({ ...windows, variables }), {
-    path: "D:\\donnees",
+    path: "D:\\data",
     source: "variable",
   });
 });
@@ -108,7 +108,7 @@ test("an empty DEV_JOB_HUNT_DATA_DIR is the same as none", () => {
 });
 ```
 
-`src/core/data-dir/check.test.ts` :
+`src/core/data-dir/check.test.ts`:
 
 ```ts
 import assert from "node:assert/strict";
@@ -146,9 +146,9 @@ const check = (path: string, fileSystem: FileSystem) =>
   checkDataDir({ path, source: "variable" }, "linux", fileSystem);
 
 test("a folder that exists and can be written is ready", async () => {
-  const report = await check("/donnees", memory({ "/donnees": "dir" }));
+  const report = await check("/data", memory({ "/data": "dir" }));
   assert.deepEqual(report, {
-    path: "/donnees",
+    path: "/data",
     source: "variable",
     exists: true,
     problem: null,
@@ -157,7 +157,7 @@ test("a folder that exists and can be written is ready", async () => {
 
 test("a folder that does not exist yet is no problem, and nothing is written", async () => {
   const fileSystem = memory({});
-  const report = await check("/donnees/moi", fileSystem);
+  const report = await check("/data/me", fileSystem);
   assert.equal(report.exists, false);
   assert.equal(report.problem, null);
   assert.deepEqual(fileSystem.tried, []);
@@ -165,19 +165,19 @@ test("a folder that does not exist yet is no problem, and nothing is written", a
 
 test("a relative path is refused", async () => {
   assert.equal(
-    (await check("donnees", memory({}))).problem,
+    (await check("data", memory({}))).problem,
     "data-dir-relative",
   );
 });
 
 test("a folder in a git repository is refused, and nothing is written there", async () => {
   const fileSystem = memory({
-    "/depot": "dir",
-    "/depot/.git": "dir",
-    "/depot/donnees": "dir",
+    "/repository": "dir",
+    "/repository/.git": "dir",
+    "/repository/data": "dir",
   });
   assert.equal(
-    (await check("/depot/donnees", fileSystem)).problem,
+    (await check("/repository/data", fileSystem)).problem,
     "data-dir-in-git-repo",
   );
   assert.deepEqual(fileSystem.tried, []);
@@ -185,39 +185,39 @@ test("a folder in a git repository is refused, and nothing is written there", as
 
 test("a folder that does not exist yet is refused in a git repository", async () => {
   // In a worktree, .git is a file.
-  const fileSystem = memory({ "/depot": "dir", "/depot/.git": "file" });
+  const fileSystem = memory({ "/repository": "dir", "/repository/.git": "file" });
   assert.equal(
-    (await check("/depot/a/b", fileSystem)).problem,
+    (await check("/repository/a/b", fileSystem)).problem,
     "data-dir-in-git-repo",
   );
 });
 
 test("a link into a git repository is refused", async () => {
   const fileSystem = memory({
-    "/depot": "dir",
-    "/depot/.git": "dir",
-    "/lien": { linkTo: "/depot" },
+    "/repository": "dir",
+    "/repository/.git": "dir",
+    "/link": { linkTo: "/repository" },
   });
   assert.equal(
-    (await check("/lien", fileSystem)).problem,
+    (await check("/link", fileSystem)).problem,
     "data-dir-in-git-repo",
   );
   assert.equal(
-    (await check("/lien/donnees", fileSystem)).problem,
+    (await check("/link/data", fileSystem)).problem,
     "data-dir-in-git-repo",
   );
 });
 
 test("a file, or a link that leads nowhere, is not a folder", async () => {
   const fileSystem = memory({
-    "/fichier": "file",
-    "/lien": { linkTo: "/absent" },
+    "/file": "file",
+    "/link": { linkTo: "/absent" },
   });
   for (const path of [
-    "/fichier",
-    "/fichier/donnees",
-    "/lien",
-    "/lien/donnees",
+    "/file",
+    "/file/data",
+    "/link",
+    "/link/data",
   ]) {
     assert.equal(
       (await check(path, fileSystem)).problem,
@@ -229,19 +229,19 @@ test("a file, or a link that leads nowhere, is not a folder", async () => {
 
 test("a folder that cannot be written is refused", async () => {
   const report = await check(
-    "/donnees",
-    memory({ "/donnees": "read-only dir" }),
+    "/data",
+    memory({ "/data": "read-only dir" }),
   );
   assert.equal(report.exists, true);
   assert.equal(report.problem, "data-dir-not-writable");
 });
 ```
 
-- [ ] **Les voir échouer** : `node --test "src/core/**/*.test.ts"`. Les deux fichiers échouent, car leurs modules n'existent pas.
+- [ ] **See them fail**: `node --test "src/core/**/*.test.ts"`. The two files fail, because their modules do not exist.
 
-- [ ] **Écrire le code**
+- [ ] **Write the code**
 
-`src/core/error-names.ts` devient :
+`src/core/error-names.ts` becomes:
 
 ```ts
 /** Every error the user can meet, by its stable name. docs/CLI.md documents them all. */
@@ -258,7 +258,7 @@ export const errorNames = [
 export type ErrorName = (typeof errorNames)[number];
 ```
 
-`src/core/data-dir/ports.ts` :
+`src/core/data-dir/ports.ts`:
 
 ```ts
 /** What the program knows of the machine it runs on. */
@@ -280,7 +280,7 @@ export interface FileSystem {
 }
 ```
 
-`src/core/data-dir/locate.ts` :
+`src/core/data-dir/locate.ts`:
 
 ```ts
 import { posix, win32 } from "node:path";
@@ -318,7 +318,7 @@ function systemDataDir({ platform, homeDir, variables }: Environment): string {
 }
 ```
 
-`src/core/data-dir/check.ts` :
+`src/core/data-dir/check.ts`:
 
 ```ts
 import { posix, win32 } from "node:path";
@@ -373,12 +373,12 @@ export async function checkDataDir(
 }
 ```
 
-- [ ] **Voir passer ces tests** : `node --test "src/core/**/*.test.ts"`, 16 tests. `tsc` réclame encore les phrases des nouveaux noms : elles
-  arrivent plus bas.
+- [ ] **See these tests pass**: `node --test "src/core/**/*.test.ts"`, 16 tests. `tsc` still asks for the sentences of the new names:
+  they come below.
 
-## Les adaptateurs
+## The adapters
 
-- [ ] **Écrire le test qui échoue** : `src/adapters/file-system.test.ts`, sur de vrais dossiers temporaires
+- [ ] **Write the failing test**: `src/adapters/file-system.test.ts`, on real temporary folders
 
 ```ts
 import assert from "node:assert/strict";
@@ -430,8 +430,8 @@ test("a folder where writing is forbidden is seen", async (t) => {
 
 test("a link is resolved, and one that leads nowhere exists without a real path", async (t) => {
   const path = folder(t);
-  const target = join(path, "cible");
-  const link = join(path, "lien");
+  const target = join(path, "target");
+  const link = join(path, "link");
   mkdirSync(target);
   symlinkSync(target, link, "junction"); // Windows asks no privilege for a junction.
   assert.equal(await fileSystem.realPath(link), target);
@@ -442,21 +442,21 @@ test("a link is resolved, and one that leads nowhere exists without a real path"
 
 test("files, folders and what is missing are told apart", async (t) => {
   const path = folder(t);
-  const file = join(path, "fichier");
+  const file = join(path, "file");
   writeFileSync(file, "");
   assert.equal(await fileSystem.isDirectory(path), true);
   assert.equal(await fileSystem.isDirectory(file), false);
   assert.equal(await fileSystem.exists(join(path, "absent")), false);
   assert.equal(await fileSystem.realPath(join(path, "absent")), null);
-  assert.equal(await fileSystem.exists(join(file, "dessous")), false);
+  assert.equal(await fileSystem.exists(join(file, "below")), false);
 });
 ```
 
-- [ ] **Le voir échouer** : `node --test "src/adapters/*.test.ts"`.
+- [ ] **See it fail**: `node --test "src/adapters/*.test.ts"`.
 
-- [ ] **Écrire le code**
+- [ ] **Write the code**
 
-`src/adapters/environment.ts` :
+`src/adapters/environment.ts`:
 
 ```ts
 import { homedir } from "node:os";
@@ -471,7 +471,7 @@ export function readEnvironment(): Environment {
 }
 ```
 
-`src/adapters/file-system.ts` :
+`src/adapters/file-system.ts`:
 
 ```ts
 import { randomUUID } from "node:crypto";
@@ -524,13 +524,13 @@ async function orElse<T, F>(
 }
 ```
 
-- [ ] **Voir passer ces tests** : `node --test "src/adapters/*.test.ts"`, 4 tests.
+- [ ] **See these tests pass**: `node --test "src/adapters/*.test.ts"`, 4 tests.
 
-## La commande `doctor`
+## The command `doctor`
 
-- [ ] **Écrire les tests qui échouent**
+- [ ] **Write the failing tests**
 
-`src/cli/run.test.ts` devient :
+`src/cli/run.test.ts` becomes:
 
 ```ts
 import assert from "node:assert/strict";
@@ -546,15 +546,15 @@ function machine(dataDir: string, existing: readonly string[] = []): Ports {
   return {
     environment: {
       platform: "linux",
-      homeDir: "/home/exemple",
+      homeDir: "/home/example",
       variables: { DEV_JOB_HUNT_DATA_DIR: dataDir },
     },
     fileSystem: {
       exists: (path) => Promise.resolve(exists(path)),
       realPath: (path) => Promise.resolve(exists(path) ? path : null),
-      isDirectory: (path) => Promise.resolve(!path.endsWith("fichier")),
+      isDirectory: (path) => Promise.resolve(!path.endsWith("file")),
       canCreateFileIn: (path) =>
-        Promise.resolve(!path.endsWith("lecture-seule")),
+        Promise.resolve(!path.endsWith("read-only")),
     },
   };
 }
@@ -568,30 +568,30 @@ interface Scenario {
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
 // scenario of "unexpected", which only main.ts can meet.
 const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
-  "command-unknown": { args: ["voler"], exitCode: exitCodes.usage },
+  "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
   "arguments-invalid": {
-    args: ["doctor", "--couleur"],
+    args: ["doctor", "--color"],
     exitCode: exitCodes.usage,
   },
   "data-dir-relative": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("donnees"),
+    ports: machine("data"),
   },
   "data-dir-in-git-repo": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/depot/donnees", ["/depot", "/depot/.git"]),
+    ports: machine("/repository/data", ["/repository", "/repository/.git"]),
   },
   "data-dir-not-a-folder": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/fichier", ["/fichier"]),
+    ports: machine("/file", ["/file"]),
   },
   "data-dir-not-writable": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/lecture-seule", ["/lecture-seule"]),
+    ports: machine("/read-only", ["/read-only"]),
   },
 };
 
@@ -618,13 +618,13 @@ for (const [name, { args, exitCode, ports = machine("") }] of Object.entries(
 }
 
 test("a usage error leaves the standard output empty", async () => {
-  assert.equal((await run(["voler"], machine(""))).stdout, "");
+  assert.equal((await run(["fly"], machine(""))).stdout, "");
 });
 
 test("a missing command is refused, and so is an argument too many", async () => {
   assert.equal((await run([], machine(""))).exitCode, exitCodes.usage);
   assert.equal(
-    (await run(["doctor", "encore"], machine(""))).exitCode,
+    (await run(["doctor", "again"], machine(""))).exitCode,
     exitCodes.usage,
   );
 });
@@ -632,16 +632,16 @@ test("a missing command is refused, and so is an argument too many", async () =>
 test("--help --json holds the help in the JSON", async () => {
   const { exitCode, stdout } = await run(["--help", "--json"], machine(""));
   assert.equal(exitCode, exitCodes.ok);
-  assert.match((JSON.parse(stdout) as { help: string }).help, /Utilisation/);
+  assert.match((JSON.parse(stdout) as { help: string }).help, /Usage/);
 });
 
 test("doctor shows the folder, where it comes from, and that all is ready", async () => {
-  const ports = machine("/donnees", ["/donnees"]);
+  const ports = machine("/data", ["/data"]);
   const text = await run(["doctor"], ports);
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(
     text.stdout,
-    /\/donnees\n.*DEV_JOB_HUNT_DATA_DIR\n.*existe\nTout est prêt\.\n$/,
+    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nEverything is ready\.\n$/,
   );
 
   assert.deepEqual(
@@ -650,7 +650,7 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
       schema: 1,
       ok: true,
       errors: [],
-      dataDir: { path: "/donnees", source: "variable", exists: true },
+      dataDir: { path: "/data", source: "variable", exists: true },
     },
   );
 });
@@ -668,7 +668,7 @@ test("docs/CLI.md documents every exit code and every error name, and nothing el
 });
 ```
 
-`src/cli/main.test.ts` gagne trois imports et un test :
+`src/cli/main.test.ts` gains three imports and a test:
 
 ```diff
 --- a/src/cli/main.test.ts
@@ -684,7 +684,7 @@ test("docs/CLI.md documents every exit code and every error name, and nothing el
  
 @@ -75,3 +78,18 @@
    const { stderr } = start(["--help"], { broken: true, env });
-   assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+   assert.equal(stderr, "Unexpected error (Error, EIO).\n");
  });
 +
 +test("doctor refuses a real folder in a git repository, and does not create it", (t) => {
@@ -693,22 +693,22 @@ test("docs/CLI.md documents every exit code and every error name, and nothing el
 +    rmSync(repository, { recursive: true, force: true });
 +  });
 +  mkdirSync(join(repository, ".git"));
-+  const dataDir = join(repository, "donnees");
++  const dataDir = join(repository, "data");
 +  const { status, stdout } = start(["doctor"], {
 +    env: { DEV_JOB_HUNT_DATA_DIR: dataDir },
 +  });
 +  assert.equal(status, 20);
-+  assert.match(stdout, /dépôt git/);
++  assert.match(stdout, /git repository/);
 +  assert.equal(existsSync(dataDir), false);
 +});
 ```
 
-- [ ] **Les voir échouer** : `node --test "src/cli/*.test.ts"`. `doctor` est encore une commande inconnue, et `docs/CLI.md` ne connaît pas
-  les nouveaux noms.
+- [ ] **See them fail**: `node --test "src/cli/*.test.ts"`. `doctor` is still an unknown command, and `docs/CLI.md` does not know the
+  new names.
 
-- [ ] **Écrire le code**
+- [ ] **Write the code**
 
-`src/messages/fr.ts` devient :
+`src/messages/fr.ts` becomes:
 
 ```ts
 import type { DataDirReport } from "../core/data-dir/check.ts";
@@ -716,27 +716,27 @@ import type { ErrorName } from "../core/error-names.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
 export const errorMessages = {
-  unexpected: "Erreur inattendue",
-  "command-unknown": "Commande inconnue.",
-  "arguments-invalid": "Option ou argument non reconnu.",
-  "data-dir-relative": "Le chemin du dossier de données doit être absolu.",
+  unexpected: "Unexpected error",
+  "command-unknown": "Unknown command.",
+  "arguments-invalid": "Unknown option or argument.",
+  "data-dir-relative": "The path of the data folder must be absolute.",
   "data-dir-in-git-repo":
-    "Le dossier de données est dans un dépôt git, une fois ses liens résolus : il pourrait être publié.",
+    "The data folder is in a git repository, once its links are resolved: it could be published.",
   "data-dir-not-a-folder":
-    "Le dossier de données est un fichier, ou un lien qui ne mène nulle part.",
-  "data-dir-not-writable": "Le dossier de données refuse l'écriture.",
+    "The data folder is a file, or a link that leads nowhere.",
+  "data-dir-not-writable": "The data folder cannot be written.",
 } satisfies Record<ErrorName, string>;
 
-export const seeHelp = "Pour voir l'aide : node src/cli/main.ts --help";
+export const seeHelp = "For help: node src/cli/main.ts --help";
 
-export const help = `Utilisation : node src/cli/main.ts <commande> [options]
+export const help = `Usage: node src/cli/main.ts <command> [options]
 
-Commandes :
-  doctor    dit si l'outil est prêt, et où vivent vos données
+Commands:
+  doctor    says whether the tool is ready, and where your data lives
 
-Options :
-  --json    écrit le résultat en JSON
-  --help    affiche cette aide`;
+Options:
+  --json    writes the result as JSON
+  --help    shows this help`;
 
 export function doctorReport({
   path,
@@ -746,20 +746,20 @@ export function doctorReport({
 }: DataDirReport): string {
   const origin =
     source === "variable"
-      ? "variable DEV_JOB_HUNT_DATA_DIR"
-      : "dossier du système";
-  const state = exists ? "existe" : "sera créé à la première écriture";
+      ? "the variable DEV_JOB_HUNT_DATA_DIR"
+      : "the folder of the system";
+  const state = exists ? "exists" : "will be created at the first write";
   return [
-    `Dossier de données : ${path}`,
-    `Origine : ${origin}`,
+    `Data folder: ${path}`,
+    `Chosen by: ${origin}`,
     ...(problem === null
-      ? [`État : ${state}`, "Tout est prêt."]
-      : [`Problème : ${errorMessages[problem]}`]),
+      ? [`State: ${state}`, "Everything is ready."]
+      : [`Problem: ${errorMessages[problem]}`]),
   ].join("\n");
 }
 ```
 
-`src/cli/run.ts` devient :
+`src/cli/run.ts` becomes:
 
 ```ts
 import { parseArgs } from "node:util";
@@ -848,7 +848,7 @@ function usageError(name: ErrorName, json: boolean): Outcome {
 }
 ```
 
-`src/cli/main.ts` devient :
+`src/cli/main.ts` becomes:
 
 ```ts
 import { readEnvironment } from "../adapters/environment.ts";
@@ -877,80 +877,80 @@ process.stderr.write(outcome.stderr);
 process.exitCode = outcome.exitCode;
 ```
 
-`docs/CLI.md` devient :
+`docs/CLI.md` becomes:
 
 ````md
-# La ligne de commande
+# The command line
 
 ```
 node src/cli/main.ts doctor [--json]
 node src/cli/main.ts --help
 ```
 
-`doctor` dit si l'outil est prêt. Il affiche le dossier de vos données et d'où il vient, sans jamais le créer.
+`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it.
 
-Cette page est le seul endroit qui décrit les codes de sortie et les noms d'erreur. Un test la compare au code.
+This page is the only place that describes the exit codes and the names of errors. A test compares it with the code.
 
-## Codes de sortie
+## Exit codes
 
-Un code par famille. La cause exacte est dans le JSON.
+One code for each family. The exact cause is in the JSON.
 
-| Code | Sens                             |
-| ---- | -------------------------------- |
-| `0`  | tout va bien                     |
-| `1`  | erreur inattendue                |
-| `2`  | commande ou option mal écrite    |
-| `20` | la commande a trouvé un problème |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| `0`  | all is well                          |
+| `1`  | unexpected error                     |
+| `2`  | a command or an option written wrong |
+| `20` | the command found a problem          |
 
-Node se réserve 1 et la plupart des codes de 3 à 14 : ceux du projet commencent à 20.
+Node keeps 1 and most codes from 3 to 14 for itself: those of the project start at 20.
 
-## Le JSON
+## The JSON
 
-Avec `--json`, la sortie standard ne contient que du JSON, sur une ligne :
+With `--json`, the standard output only holds JSON, on one line:
 
 ```json
 { "schema": 1, "ok": false, "errors": ["command-unknown"] }
 ```
 
-- `schema` change quand un champ disparaît ou change de sens. Un champ ajouté ne le change pas.
-- `errors` contient des noms de la liste ci-dessous. Elle est vide quand `ok` vaut `true`.
+- `schema` changes when a field disappears or changes its meaning. A field that is added does not change it.
+- `errors` holds names of the list below. It is empty when `ok` is `true`.
 
-`doctor` ajoute `dataDir`, avec `path` (le dossier), `source` (`variable` ou `system`) et `exists`. Le chemin contient
-souvent votre nom : ne publiez pas cette sortie.
+`doctor` adds `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
+do not publish this output.
 
-## Noms d'erreur
+## Names of errors
 
-| Nom                     | Code | Quand                                                        |
-| ----------------------- | ---- | ------------------------------------------------------------ |
-| `unexpected`            | `1`  | une erreur que le programme n'a pas prévue                   |
-| `command-unknown`       | `2`  | la commande n'existe pas, ou elle manque                     |
-| `arguments-invalid`     | `2`  | une option ou un argument n'est pas reconnu                  |
-| `data-dir-relative`     | `20` | le chemin du dossier de données n'est pas absolu             |
-| `data-dir-in-git-repo`  | `20` | le dossier est dans un dépôt git, une fois ses liens résolus |
-| `data-dir-not-a-folder` | `20` | ce chemin est un fichier, ou un lien qui ne mène nulle part  |
-| `data-dir-not-writable` | `20` | le dossier existe, mais on ne peut pas y écrire              |
+| Name                    | Code | When                                                           |
+| ----------------------- | ---- | -------------------------------------------------------------- |
+| `unexpected`            | `1`  | an error that the program did not expect                       |
+| `command-unknown`       | `2`  | the command does not exist, or it is missing                   |
+| `arguments-invalid`     | `2`  | an option or an argument is not recognized                     |
+| `data-dir-relative`     | `20` | the path of the data folder is not absolute                    |
+| `data-dir-in-git-repo`  | `20` | the folder is in a git repository, once its links are resolved |
+| `data-dir-not-a-folder` | `20` | this path is a file, or a link that leads nowhere              |
+| `data-dir-not-writable` | `20` | the folder exists, but it cannot be written                    |
 
-## Le dossier de données
+## The data folder
 
-| Système | Dossier                                                            |
-| ------- | ------------------------------------------------------------------ |
-| Windows | `%APPDATA%\dev-job-hunt`                                           |
-| Linux   | `$XDG_DATA_HOME/dev-job-hunt`, sinon `~/.local/share/dev-job-hunt` |
-| macOS   | `~/Library/Application Support/dev-job-hunt`                       |
+| System  | Folder                                                                 |
+| ------- | ---------------------------------------------------------------------- |
+| Windows | `%APPDATA%\dev-job-hunt`                                               |
+| Linux   | `$XDG_DATA_HOME/dev-job-hunt`, otherwise `~/.local/share/dev-job-hunt` |
+| macOS   | `~/Library/Application Support/dev-job-hunt`                           |
 
-La variable `DEV_JOB_HUNT_DATA_DIR` en choisit un autre, par un chemin absolu. Vide, elle ne compte pas.
+The variable `DEV_JOB_HUNT_DATA_DIR` chooses another one, by an absolute path. When it is empty, it does not count.
 
-Sous Windows, un programme lancé depuis certaines applications voit une copie privée de `%APPDATA%`. Si vos données
-semblent absentes, comparez ce qu'affiche `doctor` dans un terminal, et choisissez un dossier avec la variable.
+On Windows, a program started from some applications sees a private copy of `%APPDATA%`. If your data seems to be missing, compare
+with what `doctor` shows in a terminal, and choose a folder with the variable.
 
-## Voir une erreur inattendue en entier
+## Seeing the whole of an unexpected error
 
-Le programme n'affiche que le type et le code système d'une erreur inattendue : son message contient souvent un
-chemin, donc un nom. Avec la variable `DEV_JOB_HUNT_DEBUG=1`, il affiche aussi le message et la pile, sur la sortie
-d'erreur. Le JSON ne les contient jamais, et la variable est ignorée en CI, où les journaux sont publics.
+The program only shows the type and the system code of an unexpected error: its message often holds a path, so a name. With the
+variable `DEV_JOB_HUNT_DEBUG=1`, it also shows the message and the stack, on the error output. The JSON never holds them, and the
+variable is ignored in CI, where the logs are public.
 ````
 
-- [ ] **Voir les tests passer** : `pnpm run check`. Les 66 tests passent, dont 38 dans `src`, et les autres contrôles sont propres.
+- [ ] **See the tests pass**: `pnpm run check`. The 66 tests pass, 38 of them in `src`, and the other checks are clean.
 
 - [ ] **Commit**
 
