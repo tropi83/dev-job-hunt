@@ -1,33 +1,39 @@
 # dev-job-hunt
 
-Une ligne de commande qui aide un développeur en France dans sa recherche d'emploi. TypeScript exécuté par Node 26, sans
-étape de build, et pnpm 11.
+A command line that helps a developer in France with their job search. TypeScript run by Node 26, without a build step, and
+pnpm 11.
 
-## Données personnelles
+## Language
 
-**Ce dépôt est public.** CV, noms, adresses, numéros, candidatures, entreprises visées et chemins d'un poste n'entrent
-jamais dans le code, les tests, les journaux, les spécifications, les tâches, les branches, les commits, les issues ni les
-pull requests. Les exemples sont inventés.
+**Everything in this repository is in English**: code, names, comments, messages, pages, ccgh documents, titles of tasks, branches,
+commits and pull requests. Reasons and exceptions: [decision 003](docs/ccgh-bridge/app/decisions/003-the-repository-speaks-english.md).
+Talk to the user in their own language.
 
-La garde de `tools/guard` en refuse une partie avant chaque commit : ce hook local est la vraie barrière. La CI relance la
-même garde, mais trop tard : la branche est déjà publique. Pour les secrets seulement, GitHub peut aussi refuser le push
-(« push protection »). La garde ne voit pas tout : relire reste nécessaire. Ne jamais la contourner avec `--no-verify`.
+## Personal data
 
-## Commandes
+**This repository is public.** CVs, names, addresses, numbers, applications, targeted companies and paths of somebody's machine
+never enter the code, the tests, the logs, the specifications, the tasks, the branches, the commits, the issues or the pull
+requests. The examples are invented.
 
-- `pnpm run check` : tous les contrôles, à lancer avant de dire qu'un travail est fini
-- `pnpm run check:test` : les tests seuls
-- `pnpm run format` : remet le format en ordre
-- `node src/cli/main.ts doctor` : l'outil lui-même
+The guard of `tools/guard` refuses part of it before each commit: this local hook is the real barrier. CI runs the same guard
+again, but too late: the branch is already public. For secrets only, GitHub can also refuse the push ("push protection"). The
+guard does not see everything: reading again stays necessary. Never go round it with `--no-verify`.
 
-## Règles
+## Commands
 
-- Un test qui échoue d'abord, puis le code qui le fait passer.
-- Code et commentaires en anglais ; documentation et messages en français, dans `src/messages`.
-- `src/core` ne fait pas d'I/O : lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) avant d'ajouter un fichier.
-- Codes de sortie et noms d'erreur : [docs/CLI.md](docs/CLI.md), et nulle part ailleurs.
-- Une dépendance ou un paquet dans `allowBuilds` se demande avant : [décision 001](docs/ccgh-bridge/app/decisions/001-pnpm-11-until-its-support-ends.md).
-- Aucune version de moins de sept jours, même indirecte : [décision 002](docs/ccgh-bridge/app/decisions/002-the-tools-that-check-the-code.md).
+- `pnpm run check`: every check, to run before saying that a piece of work is done
+- `pnpm run check:test`: the tests alone
+- `pnpm run format`: puts the format right
+- `node src/cli/main.ts doctor`: the tool itself
+
+## Rules
+
+- A test that fails first, then the code that makes it pass.
+- The texts a program shows live in `src/messages/en.ts`, or in `tools/messages.ts` for the tools of the repository.
+- `src/core` does no I/O: read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a file.
+- Exit codes and names of errors: [docs/CLI.md](docs/CLI.md), and nowhere else.
+- A dependency, or a package in `allowBuilds`, is asked for first: [decision 001](docs/ccgh-bridge/app/decisions/001-pnpm-11-until-its-support-ends.md).
+- No version less than seven days old, even an indirect one: [decision 002](docs/ccgh-bridge/app/decisions/002-the-tools-that-check-the-code.md).
 
 <!-- ccgh:begin — written by ccgh init; edits inside are overwritten -->
 
