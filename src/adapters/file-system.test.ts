@@ -39,11 +39,17 @@ test("a file is created then removed: the folder is left as it was", async (t) =
   assert.deepEqual(readdirSync(path), []);
 });
 
-test("a folder where writing is forbidden is seen", async (t) => {
-  const path = folder(t);
-  forbidWriting(path);
-  assert.equal(await fileSystem.canCreateFileIn(path), false);
-});
+const isRoot = process.getuid?.() === 0; // Windows has no such function.
+
+test(
+  "a folder where writing is forbidden is seen",
+  { skip: isRoot && "root can write in every folder" },
+  async (t) => {
+    const path = folder(t);
+    forbidWriting(path);
+    assert.equal(await fileSystem.canCreateFileIn(path), false);
+  },
+);
 
 test("a link is resolved, and one that leads nowhere exists without a real path", async (t) => {
   const path = folder(t);
