@@ -4,9 +4,9 @@ order: 4
 issue: 23
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-29T21:53:11.358Z
+  pr: 28
+  merged_at: 2026-12-29T22:34:18Z
+  synced_at: 2026-12-29T22:34:35.402Z
 ---
 
 # Translate the delivered documents
