@@ -1,7 +1,7 @@
 ---
 title: Brancher les contrôles
 order: 6
-issue: null
+issue: 7
 github:
   state: null
   pr: null
