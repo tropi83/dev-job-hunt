@@ -1,6 +1,6 @@
 version: 2
 updates:
-  - package-ecosystem: npm # aussi le nom à donner pour pnpm
+  - package-ecosystem: npm # also the name to give for pnpm
     directory: /
     schedule:
       interval: weekly
@@ -11,15 +11,15 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     groups:
-      # une seule PR par semaine ; une majeure garde sa propre PR
+      # one pull request a week; a major version keeps its own
       minor-and-patch:
         applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
-      # typescript-eslint demande TypeScript < 6.1 (app/decisions/002)
+      # typescript-eslint needs TypeScript < 6.1 (app/decisions/002)
       - dependency-name: typescript
         versions: [">=6.1.0"]
-      # @types/node suit la version de Node du projet
+      # @types/node follows the version of Node of the project
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]

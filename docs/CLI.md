@@ -1,68 +1,68 @@
-# La ligne de commande
+# The command line
 
 ```
 node src/cli/main.ts doctor [--json]
 node src/cli/main.ts --help
 ```
 
-`doctor` dit si l'outil est prêt. Il affiche le dossier de vos données et d'où il vient, sans jamais le créer.
+`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it.
 
-Cette page est le seul endroit qui décrit les codes de sortie et les noms d'erreur. Un test la compare au code.
+This page is the only place that describes the exit codes and the names of errors. A test compares it with the code.
 
-## Codes de sortie
+## Exit codes
 
-Un code par famille. La cause exacte est dans le JSON.
+One code for each family. The exact cause is in the JSON.
 
-| Code | Sens                             |
-| ---- | -------------------------------- |
-| `0`  | tout va bien                     |
-| `1`  | erreur inattendue                |
-| `2`  | commande ou option mal écrite    |
-| `20` | la commande a trouvé un problème |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| `0`  | all is well                          |
+| `1`  | unexpected error                     |
+| `2`  | a command or an option written wrong |
+| `20` | the command found a problem          |
 
-Node se réserve 1 et la plupart des codes de 3 à 14 : ceux du projet commencent à 20.
+Node keeps 1 and most codes from 3 to 14 for itself: those of the project start at 20.
 
-## Le JSON
+## The JSON
 
-Avec `--json`, la sortie standard ne contient que du JSON, sur une ligne :
+With `--json`, the standard output only holds JSON, on one line:
 
 ```json
 { "schema": 1, "ok": false, "errors": ["command-unknown"] }
 ```
 
-- `schema` change quand un champ disparaît ou change de sens. Un champ ajouté ne le change pas.
-- `errors` contient des noms de la liste ci-dessous. Elle est vide quand `ok` vaut `true`.
+- `schema` changes when a field disappears or changes its meaning. A field that is added does not change it.
+- `errors` holds names of the list below. It is empty when `ok` is `true`.
 
-`doctor` ajoute `dataDir`, avec `path` (le dossier), `source` (`variable` ou `system`) et `exists`. Le chemin contient
-souvent votre nom : ne publiez pas cette sortie.
+`doctor` adds `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
+do not publish this output.
 
-## Noms d'erreur
+## Names of errors
 
-| Nom                     | Code | Quand                                                        |
-| ----------------------- | ---- | ------------------------------------------------------------ |
-| `unexpected`            | `1`  | une erreur que le programme n'a pas prévue                   |
-| `command-unknown`       | `2`  | la commande n'existe pas, ou elle manque                     |
-| `arguments-invalid`     | `2`  | une option ou un argument n'est pas reconnu                  |
-| `data-dir-relative`     | `20` | le chemin du dossier de données n'est pas absolu             |
-| `data-dir-in-git-repo`  | `20` | le dossier est dans un dépôt git, une fois ses liens résolus |
-| `data-dir-not-a-folder` | `20` | ce chemin est un fichier, ou un lien qui ne mène nulle part  |
-| `data-dir-not-writable` | `20` | le dossier existe, mais on ne peut pas y écrire              |
+| Name                    | Code | When                                                           |
+| ----------------------- | ---- | -------------------------------------------------------------- |
+| `unexpected`            | `1`  | an error that the program did not expect                       |
+| `command-unknown`       | `2`  | the command does not exist, or it is missing                   |
+| `arguments-invalid`     | `2`  | an option or an argument is not recognized                     |
+| `data-dir-relative`     | `20` | the path of the data folder is not absolute                    |
+| `data-dir-in-git-repo`  | `20` | the folder is in a git repository, once its links are resolved |
+| `data-dir-not-a-folder` | `20` | this path is a file, or a link that leads nowhere              |
+| `data-dir-not-writable` | `20` | the folder exists, but it cannot be written                    |
 
-## Le dossier de données
+## The data folder
 
-| Système | Dossier                                                            |
-| ------- | ------------------------------------------------------------------ |
-| Windows | `%APPDATA%\dev-job-hunt`                                           |
-| Linux   | `$XDG_DATA_HOME/dev-job-hunt`, sinon `~/.local/share/dev-job-hunt` |
-| macOS   | `~/Library/Application Support/dev-job-hunt`                       |
+| System  | Folder                                                                 |
+| ------- | ---------------------------------------------------------------------- |
+| Windows | `%APPDATA%\dev-job-hunt`                                               |
+| Linux   | `$XDG_DATA_HOME/dev-job-hunt`, otherwise `~/.local/share/dev-job-hunt` |
+| macOS   | `~/Library/Application Support/dev-job-hunt`                           |
 
-La variable `DEV_JOB_HUNT_DATA_DIR` en choisit un autre, par un chemin absolu. Vide, elle ne compte pas.
+The variable `DEV_JOB_HUNT_DATA_DIR` chooses another one, by an absolute path. When it is empty, it does not count.
 
-Sous Windows, un programme lancé depuis certaines applications voit une copie privée de `%APPDATA%`. Si vos données
-semblent absentes, comparez ce qu'affiche `doctor` dans un terminal, et choisissez un dossier avec la variable.
+On Windows, a program started from some applications sees a private copy of `%APPDATA%`. If your data seems to be missing, compare
+with what `doctor` shows in a terminal, and choose a folder with the variable.
 
-## Voir une erreur inattendue en entier
+## Seeing the whole of an unexpected error
 
-Le programme n'affiche que le type et le code système d'une erreur inattendue : son message contient souvent un
-chemin, donc un nom. Avec la variable `DEV_JOB_HUNT_DEBUG=1`, il affiche aussi le message et la pile, sur la sortie
-d'erreur. Le JSON ne les contient jamais, et la variable est ignorée en CI, où les journaux sont publics.
+The program only shows the type and the system code of an unexpected error: its message often holds a path, so a name. With the
+variable `DEV_JOB_HUNT_DEBUG=1`, it also shows the message and the stack, on the error output. The JSON never holds them, and the
+variable is ignored in CI, where the logs are public.
