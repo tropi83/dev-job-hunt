@@ -1,10 +1,19 @@
 ---
 title: Le squelette
-status: ready
+status: active
 depends_on: []
 impacts: []
 validated_by: tropi83
 validated_at: 2026-12-29T16:46:50.744Z
+launched_by: tropi83
+launched_at: 2026-12-29T17:24:01.174Z
+launched_tasks:
+  - tasks/01-lay-the-typescript-foundation.md
+  - tasks/02-guard-every-commit.md
+  - tasks/03-find-the-data-directory.md
+  - tasks/04-refuse-personal-words.md
+  - tasks/05-document-the-project.md
+  - tasks/06-configure-the-checks.md
 ---
 
 # Le squelette

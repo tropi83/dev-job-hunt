@@ -1,3 +1,34 @@
+# dev-job-hunt
+
+Une ligne de commande qui aide un développeur en France dans sa recherche d'emploi. TypeScript exécuté par Node 26, sans
+étape de build, et pnpm 11.
+
+## Données personnelles
+
+**Ce dépôt est public.** CV, noms, adresses, numéros, candidatures, entreprises visées et chemins d'un poste n'entrent
+jamais dans le code, les tests, les journaux, les spécifications, les tâches, les branches, les commits, les issues ni les
+pull requests. Les exemples sont inventés.
+
+La garde de `tools/guard` en refuse une partie avant chaque commit : ce hook local est la vraie barrière. La CI relance la
+même garde, mais trop tard : la branche est déjà publique. Pour les secrets seulement, GitHub peut aussi refuser le push
+(« push protection »). La garde ne voit pas tout : relire reste nécessaire. Ne jamais la contourner avec `--no-verify`.
+
+## Commandes
+
+- `pnpm run check` : tous les contrôles, à lancer avant de dire qu'un travail est fini
+- `pnpm run check:test` : les tests seuls
+- `pnpm run format` : remet le format en ordre
+- `node src/cli/main.ts doctor` : l'outil lui-même
+
+## Règles
+
+- Un test qui échoue d'abord, puis le code qui le fait passer.
+- Code et commentaires en anglais ; documentation et messages en français, dans `src/messages`.
+- `src/core` ne fait pas d'I/O : lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) avant d'ajouter un fichier.
+- Codes de sortie et noms d'erreur : [docs/CLI.md](docs/CLI.md), et nulle part ailleurs.
+- Une dépendance ou un paquet dans `allowBuilds` se demande avant : [décision 001](docs/ccgh-bridge/app/decisions/001-pnpm-11-until-its-support-ends.md).
+- Aucune version de moins de sept jours, même indirecte : [décision 002](docs/ccgh-bridge/app/decisions/002-the-tools-that-check-the-code.md).
+
 <!-- ccgh:begin — written by ccgh init; edits inside are overwritten -->
 
 ## The ccgh lifecycle

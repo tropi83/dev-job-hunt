@@ -1,12 +1,12 @@
 ---
 title: Poser le socle TypeScript
 order: 1
-issue: null
+issue: 2
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 8
+  merged_at: 2026-12-29T18:30:02Z
+  synced_at: 2026-12-29T18:30:27.949Z
 ---
 
 # Poser le socle TypeScript

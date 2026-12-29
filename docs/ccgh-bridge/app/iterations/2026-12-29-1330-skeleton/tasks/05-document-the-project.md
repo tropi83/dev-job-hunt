@@ -1,12 +1,12 @@
 ---
 title: Documenter le projet
 order: 5
-issue: null
+issue: 6
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 12
+  merged_at: 2026-12-29T19:54:11Z
+  synced_at: 2026-12-29T19:54:30.760Z
 ---
 
 # Documenter le projet
