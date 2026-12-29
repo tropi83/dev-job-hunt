@@ -53,3 +53,7 @@ qui refuse le push. Rien d'autre n'arrête un nom, une adresse ou un CV.
 L'organisation du code est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Le projet avance avec
 [ccgh](https://github.com/Hova25/ccgh-bridge) : ses spécifications, ses tâches et ses décisions sont dans
 [docs/ccgh-bridge](docs/ccgh-bridge).
+
+## Licence
+
+[MIT](LICENSE).

@@ -2,6 +2,7 @@
   "name": "dev-job-hunt",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.29.1",
   "engines": {
