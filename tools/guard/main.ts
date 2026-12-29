@@ -10,6 +10,7 @@ import {
   stagedSubjects,
   type Subject,
 } from "./subjects.ts";
+import { findWordLines, readWords, wordsFile } from "./words.ts";
 
 const kindNames = {
   email: "adresse email",
@@ -28,30 +29,60 @@ function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
 }
 
 /** What is wrong with a subject, one sentence each. No sentence ever holds the value found. */
-async function check({ label, path, content }: Subject): Promise<string[]> {
-  const nameFindings = path === null ? [] : findPersonalData(path);
-  const shownLabel =
-    nameFindings.length === 0 ? label : "un fichier au nom masqué";
-  const problems = nameFindings.map(
-    ({ kind }) => `${shownLabel} : ${kindNames[kind]} dans le nom de fichier`,
+async function check(
+  { label, path, content }: Subject,
+  words: readonly string[],
+): Promise<string[]> {
+  const inName = path === null ? [] : personalData(path, words);
+  const shownLabel = inName.length === 0 ? label : "un fichier au nom masqué";
+  const problems = inName.map(
+    ({ what }) => `${shownLabel} : ${what} dans le nom de fichier`,
   );
   if (path !== null && isForbiddenFile(path))
     problems.push(`${shownLabel} : fichier interdit`);
   if (content.includes(0)) return problems; // Binary: there is no line to read.
 
   const text = content.toString("utf8");
-  for (const { line, kind } of findPersonalData(text)) {
-    problems.push(`${shownLabel}:${String(line)} : ${kindNames[kind]}`);
-  }
-  for (const line of await findSecretLines(path ?? "texte.txt", text)) {
-    problems.push(`${shownLabel}:${String(line)} : secret`);
-  }
-  return problems;
+  const secrets = await findSecretLines(path ?? "texte.txt", text);
+  const inText = [
+    ...personalData(text, words),
+    ...secrets.map((line) => ({ line, what: "secret" })),
+  ];
+  return [
+    ...problems,
+    ...inText.map(
+      ({ line, what }) => `${shownLabel}:${String(line)} : ${what}`,
+    ),
+  ];
+}
+
+function personalData(
+  text: string,
+  words: readonly string[],
+): { line: number; what: string }[] {
+  return [
+    ...findPersonalData(text).map(({ line, kind }) => ({
+      line,
+      what: kindNames[kind],
+    })),
+    ...findWordLines(text, words).map((line) => ({
+      line,
+      what: "mot de votre liste",
+    })),
+  ];
+}
+
+const subjects = subjectsOf(process.argv.slice(2));
+const words = readWords();
+if (words === null && (process.env["CI"] ?? "") === "") {
+  console.error(
+    `Garde : pas de ${wordsFile} dans votre dossier de données, seuls les motifs généraux sont cherchés.`,
+  );
 }
 
 const problems: string[] = [];
-for (const subject of subjectsOf(process.argv.slice(2)))
-  problems.push(...(await check(subject)));
+for (const subject of subjects)
+  problems.push(...(await check(subject, words ?? [])));
 
 if (problems.length > 0) {
   console.error(

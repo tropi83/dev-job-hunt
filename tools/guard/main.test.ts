@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile, execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it, type TestContext } from "node:test";
@@ -36,6 +36,13 @@ function repository(t: TestContext) {
   git("config", "commit.gpgsign", "false");
   git("config", "core.hooksPath", "no-hooks");
   git("config", "core.autocrlf", "false");
+  // Never the list of the person who runs the tests.
+  const dataDir = join(cwd, ".git", "donnees");
+  mkdirSync(dataDir);
+  writeFileSync(
+    join(dataDir, "guard-words.txt"),
+    "# Entreprises\nSociété Inventée\n",
+  );
   return {
     git,
     write: (path: string, text: string) => {
@@ -43,7 +50,10 @@ function repository(t: TestContext) {
     },
     guard: (args: string[], extra: NodeJS.ProcessEnv = {}) =>
       new Promise<{ status: number; output: string }>((resolve) => {
-        const options = { cwd, env: { ...env, ...extra } };
+        const options = {
+          cwd,
+          env: { ...env, DEV_JOB_HUNT_DATA_DIR: dataDir, ...extra },
+        };
         const child = execFile(
           process.execPath,
           [main, ...args],
@@ -105,6 +115,28 @@ describe("the guard", { concurrency: true }, () => {
     assert.equal(status, 1);
     assert.match(output, /nom de fichier/);
     assert.doesNotMatch(output, /camille/);
+  });
+
+  it("a word of the personal list is refused, and never shown", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("note.md", "Entretien chez societe inventee\n");
+    git("add", "note.md");
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /note\.md:1 : mot de votre liste/);
+    assert.doesNotMatch(output, /societe/);
+  });
+
+  it("without a personal list, the guard says so, except in CI", async (t) => {
+    const { guard } = repository(t);
+    const none = { DEV_JOB_HUNT_DATA_DIR: join(tmpdir(), "aucun-dossier-ici") };
+    const { status, output } = await guard(["staged"], none);
+    assert.equal(status, 0);
+    assert.match(output, /pas de guard-words\.txt/);
+    assert.deepEqual(await guard(["staged"], { ...none, CI: "true" }), {
+      status: 0,
+      output: "",
+    });
   });
 
   it("the branch name is read", async (t) => {
