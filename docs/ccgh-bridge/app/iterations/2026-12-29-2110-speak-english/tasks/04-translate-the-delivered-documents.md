@@ -3,10 +3,10 @@ title: Translate the delivered documents
 order: 4
 issue: 23
 github:
-  state: open
+  state: closed
   pr: 28
   merged_at: 2026-12-29T22:34:18Z
-  synced_at: 2026-12-29T22:34:35.402Z
+  synced_at: 2026-12-29T23:02:58.802Z
 ---
 
 # Translate the delivered documents

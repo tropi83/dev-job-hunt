@@ -3,10 +3,10 @@ title: Write the pages in English
 order: 3
 issue: 22
 github:
-  state: open
+  state: closed
   pr: 27
   merged_at: 2026-12-29T22:18:35Z
-  synced_at: 2026-12-29T22:18:56.625Z
+  synced_at: 2026-12-29T23:02:58.797Z
 ---
 
 # Write the pages in English

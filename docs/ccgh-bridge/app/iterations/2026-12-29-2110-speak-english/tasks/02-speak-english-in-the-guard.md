@@ -3,10 +3,10 @@ title: Speak English in the guard
 order: 2
 issue: 21
 github:
-  state: open
+  state: closed
   pr: 26
   merged_at: 2026-12-29T22:00:28Z
-  synced_at: 2026-12-29T22:00:49.597Z
+  synced_at: 2026-12-29T23:02:58.800Z
 ---
 
 # Speak English in the guard
