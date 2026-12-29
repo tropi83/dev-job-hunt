@@ -3,7 +3,7 @@ import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
-import { doctorReport, errorMessages, help, seeHelp } from "../messages/fr.ts";
+import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */

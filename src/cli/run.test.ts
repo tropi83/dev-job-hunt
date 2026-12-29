@@ -11,15 +11,14 @@ function machine(dataDir: string, existing: readonly string[] = []): Ports {
   return {
     environment: {
       platform: "linux",
-      homeDir: "/home/exemple",
+      homeDir: "/home/example",
       variables: { DEV_JOB_HUNT_DATA_DIR: dataDir },
     },
     fileSystem: {
       exists: (path) => Promise.resolve(exists(path)),
       realPath: (path) => Promise.resolve(exists(path) ? path : null),
-      isDirectory: (path) => Promise.resolve(!path.endsWith("fichier")),
-      canCreateFileIn: (path) =>
-        Promise.resolve(!path.endsWith("lecture-seule")),
+      isDirectory: (path) => Promise.resolve(!path.endsWith("file")),
+      canCreateFileIn: (path) => Promise.resolve(!path.endsWith("read-only")),
     },
   };
 }
@@ -33,30 +32,30 @@ interface Scenario {
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
 // scenario of "unexpected", which only main.ts can meet.
 const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
-  "command-unknown": { args: ["voler"], exitCode: exitCodes.usage },
+  "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
   "arguments-invalid": {
-    args: ["doctor", "--couleur"],
+    args: ["doctor", "--color"],
     exitCode: exitCodes.usage,
   },
   "data-dir-relative": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("donnees"),
+    ports: machine("data"),
   },
   "data-dir-in-git-repo": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/depot/donnees", ["/depot", "/depot/.git"]),
+    ports: machine("/repository/data", ["/repository", "/repository/.git"]),
   },
   "data-dir-not-a-folder": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/fichier", ["/fichier"]),
+    ports: machine("/file", ["/file"]),
   },
   "data-dir-not-writable": {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
-    ports: machine("/lecture-seule", ["/lecture-seule"]),
+    ports: machine("/read-only", ["/read-only"]),
   },
 };
 
@@ -83,13 +82,13 @@ for (const [name, { args, exitCode, ports = machine("") }] of Object.entries(
 }
 
 test("a usage error leaves the standard output empty", async () => {
-  assert.equal((await run(["voler"], machine(""))).stdout, "");
+  assert.equal((await run(["fly"], machine(""))).stdout, "");
 });
 
 test("a missing command is refused, and so is an argument too many", async () => {
   assert.equal((await run([], machine(""))).exitCode, exitCodes.usage);
   assert.equal(
-    (await run(["doctor", "encore"], machine(""))).exitCode,
+    (await run(["doctor", "again"], machine(""))).exitCode,
     exitCodes.usage,
   );
 });
@@ -97,16 +96,16 @@ test("a missing command is refused, and so is an argument too many", async () =>
 test("--help --json holds the help in the JSON", async () => {
   const { exitCode, stdout } = await run(["--help", "--json"], machine(""));
   assert.equal(exitCode, exitCodes.ok);
-  assert.match((JSON.parse(stdout) as { help: string }).help, /Utilisation/);
+  assert.match((JSON.parse(stdout) as { help: string }).help, /Usage/);
 });
 
 test("doctor shows the folder, where it comes from, and that all is ready", async () => {
-  const ports = machine("/donnees", ["/donnees"]);
+  const ports = machine("/data", ["/data"]);
   const text = await run(["doctor"], ports);
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(
     text.stdout,
-    /\/donnees\n.*DEV_JOB_HUNT_DATA_DIR\n.*existe\nTout est prêt\.\n$/,
+    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nEverything is ready\.\n$/,
   );
 
   assert.deepEqual(
@@ -115,7 +114,7 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
       schema: 1,
       ok: true,
       errors: [],
-      dataDir: { path: "/donnees", source: "variable", exists: true },
+      dataDir: { path: "/data", source: "variable", exists: true },
     },
   );
 });
