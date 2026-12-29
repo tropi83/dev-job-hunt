@@ -4,9 +4,9 @@ order: 2
 issue: 21
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-29T21:53:11.358Z
+  pr: 26
+  merged_at: 2026-12-29T22:00:28Z
+  synced_at: 2026-12-29T22:00:49.597Z
 ---
 
 # Speak English in the guard
