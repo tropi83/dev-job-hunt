@@ -4,14 +4,14 @@ import { findWordLines, parseWords } from "./words.ts";
 
 test("one word or expression a line, without the comments", () => {
   assert.deepEqual(
-    parseWords("# Entreprises\r\nSociété Inventée\r\n\r\n  zorglub \n"),
+    parseWords("# Companies\r\nSociété Inventée\r\n\r\n  zorglub \n"),
     ["Société Inventée", "zorglub"],
   );
 });
 
 test("a word is found whatever its case and its accents", () => {
   assert.deepEqual(
-    findWordLines("rien\nchez SOCIETE inventée\nZorglub.", [
+    findWordLines("nothing\nat SOCIETE inventée\nZorglub.", [
       "Société Inventée",
       "zorglub",
     ]),
