@@ -3,5 +3,6 @@
   "base": "main",
   "language": {
     "refuse": []
-  }
+  },
+  "check": ["pnpm run check"]
 }
