@@ -2,7 +2,38 @@
   "action": "Hova25/ccgh-bridge@v1",
   "base": "main",
   "language": {
-    "refuse": []
+    "refuse": [
+      "alors",
+      "aussi",
+      "avec",
+      "cette",
+      "dans",
+      "des",
+      "donc",
+      "elle",
+      "est",
+      "etre",
+      "fait",
+      "jamais",
+      "le",
+      "les",
+      "leur",
+      "mais",
+      "nous",
+      "pas",
+      "pour",
+      "quand",
+      "que",
+      "qui",
+      "sans",
+      "sont",
+      "sur",
+      "toujours",
+      "tous",
+      "tout",
+      "une",
+      "vous"
+    ]
   },
   "check": ["pnpm run check"]
 }

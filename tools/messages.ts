@@ -22,3 +22,10 @@ export const guardMessages = {
   listNotUtf8: (file: string) =>
     `${file} is not in UTF-8, its words would not be recognized. Save it again in UTF-8.`,
 };
+
+/** What the check of the language says. */
+export const languageMessages = {
+  refused:
+    "Refused: this repository is in English (app/decisions/003). Accents found in:",
+  fileName: (folder: string) => `the name of a file, in ${folder}`,
+};

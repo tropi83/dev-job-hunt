@@ -12,6 +12,7 @@
     "check": "pnpm run \"/^check:/\"",
     "check:format": "prettier --check .",
     "check:guard": "node tools/guard/main.ts repository",
+    "check:language": "node tools/language/main.ts",
     "check:lint": "eslint . --max-warnings 0",
     "check:test": "node --test \"src/**/*.test.ts\" \"tools/**/*.test.ts\"",
     "check:types": "tsc",

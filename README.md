@@ -31,7 +31,7 @@ The options, the exit codes, the errors and the folder of your data: [docs/CLI.m
 pnpm run check
 ```
 
-This command runs every check: types, rules, format, guard and tests. `pnpm run check:test` only runs the tests, and
+This command runs every check: types, rules, format, guard, language and tests. `pnpm run check:test` only runs the tests, and
 `pnpm run format` puts the format right.
 
 ## Your data stays at home
@@ -53,6 +53,15 @@ Nothing else stops a name, an address or a CV.
 How the code is organized is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The project moves forward with
 [ccgh](https://github.com/Hova25/ccgh-bridge): its specifications, its tasks and its decisions are in
 [docs/ccgh-bridge](docs/ccgh-bridge).
+
+### In English
+
+Everything in the repository is in English. Two barriers help, and neither replaces reading:
+
+- `pnpm run check:language` refuses a word with an accent. **It does not see French written without accents.** An example that
+  needs an accent has its exact word added to `tools/language/accents.ts`.
+- `language.refuse`, in `ccgh.json`, refuses a text that holds two different words of a list of common French words. It only sees
+  what Claude Code writes in a file or in a commit: not what you type yourself, nor what CI reads.
 
 ## License
 

@@ -23,6 +23,7 @@ An arrow goes from the one that knows to the one that is known. `core` knows nob
 | `src/messages`      | the texts for the user                                                 |                                                            |
 | `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                               |
 | `tools/guard`       | the guard that protects the repository. It is not part of the product  |                                                            |
+| `tools/language`    | the check that keeps the repository in English                         |                                                            |
 | `tools/messages.ts` | the texts of the tools                                                 |                                                            |
 
 ESLint refuses the imports of the right column: see `eslint.config.js`.
