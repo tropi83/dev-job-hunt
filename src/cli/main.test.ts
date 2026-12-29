@@ -13,7 +13,7 @@ const sabotage =
   "data:text/javascript," +
   encodeURIComponent(
     'import util from "node:util"; import { syncBuiltinESMExports } from "node:module";' +
-      'util.parseArgs = () => { throw Object.assign(new Error("open /exemple/secret"), { code: "EIO" }); };' +
+      'util.parseArgs = () => { throw Object.assign(new Error("open /example/secret"), { code: "EIO" }); };' +
       "syncBuiltinESMExports();",
   );
 
@@ -34,17 +34,17 @@ function start(
   return { status: child.status, stdout: child.stdout, stderr: child.stderr };
 }
 
-test("an unknown command is refused in French, with exit code 2", () => {
-  const { status, stdout, stderr } = start(["voler"]);
+test("an unknown command is refused, with exit code 2", () => {
+  const { status, stdout, stderr } = start(["fly"]);
   assert.equal(status, 2);
   assert.equal(stdout, "");
-  assert.match(stderr, /Commande inconnue/);
+  assert.match(stderr, /Unknown command/);
 });
 
 test("--help answers on the standard output", () => {
   const { status, stdout, stderr } = start(["--help"]);
   assert.equal(status, 0);
-  assert.match(stdout, /Utilisation/);
+  assert.match(stdout, /Usage/);
   assert.equal(stderr, "");
 });
 
@@ -52,7 +52,7 @@ test("an unexpected error keeps its message to itself", () => {
   const { status, stdout, stderr } = start(["--help"], { broken: true });
   assert.equal(status, 1);
   assert.equal(stdout, "");
-  assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+  assert.equal(stderr, "Unexpected error (Error, EIO).\n");
 });
 
 test("with --json, an unexpected error leaves only JSON on the standard output", () => {
@@ -63,20 +63,20 @@ test("with --json, an unexpected error leaves only JSON on the standard output",
     ok: false,
     errors: ["unexpected"],
   });
-  assert.doesNotMatch(stderr, /exemple/);
+  assert.doesNotMatch(stderr, /example/);
 });
 
 test("DEV_JOB_HUNT_DEBUG=1 shows the whole error, but never in the JSON", () => {
   const env = { DEV_JOB_HUNT_DEBUG: "1" };
   const { stdout, stderr } = start(["--json"], { broken: true, env });
-  assert.match(stderr, /open \/exemple\/secret\n\s+at /);
-  assert.doesNotMatch(stdout, /exemple/);
+  assert.match(stderr, /open \/example\/secret\n\s+at /);
+  assert.doesNotMatch(stdout, /example/);
 });
 
 test("DEV_JOB_HUNT_DEBUG=1 is ignored in CI, where logs are public", () => {
   const env = { DEV_JOB_HUNT_DEBUG: "1", CI: "true" };
   const { stderr } = start(["--help"], { broken: true, env });
-  assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+  assert.equal(stderr, "Unexpected error (Error, EIO).\n");
 });
 
 test("doctor refuses a real folder in a git repository, and does not create it", (t) => {
@@ -85,11 +85,11 @@ test("doctor refuses a real folder in a git repository, and does not create it",
     rmSync(repository, { recursive: true, force: true });
   });
   mkdirSync(join(repository, ".git"));
-  const dataDir = join(repository, "donnees");
+  const dataDir = join(repository, "data");
   const { status, stdout } = start(["doctor"], {
     env: { DEV_JOB_HUNT_DATA_DIR: dataDir },
   });
   assert.equal(status, 20);
-  assert.match(stdout, /dépôt git/);
+  assert.match(stdout, /git repository/);
   assert.equal(existsSync(dataDir), false);
 });

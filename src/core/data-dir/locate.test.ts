@@ -5,39 +5,39 @@ import type { Environment } from "./ports.ts";
 
 const windows: Environment = {
   platform: "win32",
-  homeDir: "C:\\Users\\exemple",
-  variables: { APPDATA: "C:\\Users\\exemple\\AppData\\Roaming" },
+  homeDir: "C:\\Users\\example",
+  variables: { APPDATA: "C:\\Users\\example\\AppData\\Roaming" },
 };
 const linux: Environment = {
   platform: "linux",
-  homeDir: "/home/exemple",
+  homeDir: "/home/example",
   variables: {},
 };
 const macOs: Environment = {
   platform: "darwin",
-  homeDir: "/Users/exemple",
+  homeDir: "/Users/example",
   variables: {},
 };
 
 const systemDirs: [string, Environment, string][] = [
-  ["Windows", windows, "C:\\Users\\exemple\\AppData\\Roaming\\dev-job-hunt"],
+  ["Windows", windows, "C:\\Users\\example\\AppData\\Roaming\\dev-job-hunt"],
   [
     "Windows without APPDATA",
     { ...windows, variables: {} },
-    "C:\\Users\\exemple\\AppData\\Roaming\\dev-job-hunt",
+    "C:\\Users\\example\\AppData\\Roaming\\dev-job-hunt",
   ],
-  ["Linux", linux, "/home/exemple/.local/share/dev-job-hunt"],
+  ["Linux", linux, "/home/example/.local/share/dev-job-hunt"],
   [
     "Linux with XDG_DATA_HOME",
-    { ...linux, variables: { XDG_DATA_HOME: "/donnees" } },
-    "/donnees/dev-job-hunt",
+    { ...linux, variables: { XDG_DATA_HOME: "/data" } },
+    "/data/dev-job-hunt",
   ],
   [
     "Linux with a relative XDG_DATA_HOME, which its specification says to ignore",
-    { ...linux, variables: { XDG_DATA_HOME: "donnees" } },
-    "/home/exemple/.local/share/dev-job-hunt",
+    { ...linux, variables: { XDG_DATA_HOME: "data" } },
+    "/home/example/.local/share/dev-job-hunt",
   ],
-  ["macOS", macOs, "/Users/exemple/Library/Application Support/dev-job-hunt"],
+  ["macOS", macOs, "/Users/example/Library/Application Support/dev-job-hunt"],
 ];
 
 for (const [title, environment, path] of systemDirs) {
@@ -49,10 +49,10 @@ for (const [title, environment, path] of systemDirs) {
 test("DEV_JOB_HUNT_DATA_DIR chooses another folder", () => {
   const variables = {
     ...windows.variables,
-    DEV_JOB_HUNT_DATA_DIR: "D:\\donnees",
+    DEV_JOB_HUNT_DATA_DIR: "D:\\data",
   };
   assert.deepEqual(locateDataDir({ ...windows, variables }), {
-    path: "D:\\donnees",
+    path: "D:\\data",
     source: "variable",
   });
 });

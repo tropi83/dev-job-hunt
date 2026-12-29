@@ -1,4 +1,4 @@
-import { errorMessages } from "../messages/fr.ts";
+import { errorMessages } from "../messages/en.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** Logs are public in CI: the whole error is only shown on somebody's own machine. */

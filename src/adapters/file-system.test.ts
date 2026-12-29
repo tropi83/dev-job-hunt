@@ -53,8 +53,8 @@ test(
 
 test("a link is resolved, and one that leads nowhere exists without a real path", async (t) => {
   const path = folder(t);
-  const target = join(path, "cible");
-  const link = join(path, "lien");
+  const target = join(path, "target");
+  const link = join(path, "link");
   mkdirSync(target);
   symlinkSync(target, link, "junction"); // Windows asks no privilege for a junction.
   assert.equal(await fileSystem.realPath(link), target);
@@ -65,11 +65,11 @@ test("a link is resolved, and one that leads nowhere exists without a real path"
 
 test("files, folders and what is missing are told apart", async (t) => {
   const path = folder(t);
-  const file = join(path, "fichier");
+  const file = join(path, "file");
   writeFileSync(file, "");
   assert.equal(await fileSystem.isDirectory(path), true);
   assert.equal(await fileSystem.isDirectory(file), false);
   assert.equal(await fileSystem.exists(join(path, "absent")), false);
   assert.equal(await fileSystem.realPath(join(path, "absent")), null);
-  assert.equal(await fileSystem.exists(join(file, "dessous")), false);
+  assert.equal(await fileSystem.exists(join(file, "below")), false);
 });
