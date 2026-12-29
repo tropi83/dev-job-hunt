@@ -6,3 +6,7 @@
 .env.*
 !.env.example
 .claude/settings.local.json
+
+# Dependencies, and the pnpm store of this checkout.
+node_modules/
+.pnpm-store/

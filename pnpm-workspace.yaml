@@ -1,0 +1,6 @@
+# Refuse another version of Node, instead of warning: app/decisions/001.
+engineStrict: true
+# Seven days, in minutes, for every dependency, even indirect ones: app/decisions/002.
+minimumReleaseAge: 10080
+# One store per checkout, outside AppData, which some Windows applications see as a private copy.
+storeDir: .pnpm-store
