@@ -1,10 +1,18 @@
 ---
 title: Speak English
-status: ready
+status: active
 depends_on: []
 impacts: []
 validated_by: tropi83
 validated_at: 2026-12-29T21:44:18.268Z
+launched_by: tropi83
+launched_at: 2026-12-29T21:47:24.575Z
+launched_tasks:
+  - tasks/01-speak-english-in-the-command.md
+  - tasks/02-speak-english-in-the-guard.md
+  - tasks/03-write-the-pages-in-english.md
+  - tasks/04-translate-the-delivered-documents.md
+  - tasks/05-refuse-french.md
 ---
 
 # Speak English

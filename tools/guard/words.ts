@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readEnvironment } from "../../src/adapters/environment.ts";
 import { locateDataDir } from "../../src/core/data-dir/locate.ts";
+import { guardMessages } from "../messages.ts";
 
 export const wordsFile = "guard-words.txt";
 
@@ -21,9 +22,7 @@ export function readWords(): string[] | null {
 /** Read in the wrong encoding, a list would find nothing without a sound. */
 function decode(content: Buffer): string {
   if (isUtf8(content)) return content.toString("utf8");
-  throw new Error(
-    `${wordsFile} n'est pas en UTF-8, ses mots ne seraient pas reconnus. Réenregistrez-le en UTF-8.`,
-  );
+  throw new Error(guardMessages.listNotUtf8(wordsFile));
 }
 
 export function parseWords(text: string): string[] {

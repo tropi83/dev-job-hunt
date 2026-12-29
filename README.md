@@ -1,59 +1,68 @@
 # dev-job-hunt
 
-Aide un développeur en France à trouver des offres qui lui correspondent, à adapter son CV et sa lettre à chacune, et
-à suivre ses candidatures, en gardant ses données chez lui.
+Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
+applications, while their data stays at home.
 
-**État** : le squelette. Une seule commande, `doctor`, dit si l'outil est prêt. La suite, dans l'ordre : le moteur de
-CV, les skills, l'API France Travail, le tableau de bord.
+**State**: the skeleton. A single command, `doctor`, says whether the tool is ready. Next, in this order: the CV engine, the
+skills, the France Travail API, the dashboard.
 
-## Installer
+## Install
 
-Il faut git, [Node 26](https://nodejs.org) et pnpm 11 :
+You need git, [Node 26](https://nodejs.org) and pnpm 11:
 
 ```
 npm install -g pnpm@11.29.1
 pnpm install
 ```
 
-`pnpm install` active aussi les hooks git du projet : lancez-le avant votre premier commit.
+`pnpm install` also turns on the git hooks of the project: run it before your first commit.
 
-## Lancer
+## Run
 
 ```
 node src/cli/main.ts doctor
 ```
 
-Les options, les codes de sortie, les erreurs et le dossier de vos données : [docs/CLI.md](docs/CLI.md).
+The options, the exit codes, the errors and the folder of your data: [docs/CLI.md](docs/CLI.md).
 
-## Vérifier
+## Check
 
 ```
 pnpm run check
 ```
 
-Cette commande lance tous les contrôles : types, règles, format, garde et tests. `pnpm run check:test` ne lance que les
-tests, et `pnpm run format` remet le format en ordre.
+This command runs every check: types, rules, format, guard, language and tests. `pnpm run check:test` only runs the tests, and
+`pnpm run format` puts the format right.
 
-## Vos données restent chez vous
+## Your data stays at home
 
-Le dépôt est public. Avant chaque commit, une garde refuse les secrets, les adresses email, les numéros de téléphone,
-les chemins d'un poste et les documents comme les PDF. Elle donne le fichier et la ligne, jamais la valeur.
+The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
+machine, and documents such as PDF files. It gives the file and the line, never the value.
 
-Pour qu'elle refuse aussi des mots à vous, comme votre nom ou des entreprises, écrivez-les dans `guard-words.txt`, un
-par ligne, dans le dossier que `doctor` affiche. Enregistrez-le en UTF-8, sinon la garde refuse le commit. Ce fichier
-n'entre jamais dans le dépôt.
+To make it refuse words of your own too, such as your name or some companies, write them in `guard-words.txt`, one on each
+line, in the folder that `doctor` shows. Save it in UTF-8, otherwise the guard refuses the commit. This file never enters the
+repository.
 
-**La vraie barrière contre une fuite est ce hook, sur votre poste.** La CI relance la même garde, mais elle arrive après
-la publication de la branche : ce qu'elle trouve est déjà public. Pour les secrets seulement, GitHub ajoute une barrière
-avant la publication, sa [push protection](https://docs.github.com/code-security/concepts/secret-security/push-protection),
-qui refuse le push. Rien d'autre n'arrête un nom, une adresse ou un CV.
+**The real barrier against a leak is this hook, on your machine.** CI runs the same guard again, but it comes after the branch
+is published: what it finds is already public. For secrets only, GitHub adds a barrier before that, its
+[push protection](https://docs.github.com/code-security/concepts/secret-security/push-protection), which refuses the push.
+Nothing else stops a name, an address or a CV.
 
-## Contribuer
+## Contribute
 
-L'organisation du code est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Le projet avance avec
-[ccgh](https://github.com/Hova25/ccgh-bridge) : ses spécifications, ses tâches et ses décisions sont dans
+How the code is organized is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The project moves forward with
+[ccgh](https://github.com/Hova25/ccgh-bridge): its specifications, its tasks and its decisions are in
 [docs/ccgh-bridge](docs/ccgh-bridge).
 
-## Licence
+### In English
+
+Everything in the repository is in English. Two barriers help, and neither replaces reading:
+
+- `pnpm run check:language` refuses a word with an accent. **It does not see French written without accents.** An example that
+  needs an accent has its exact word added to `tools/language/accents.ts`.
+- `language.refuse`, in `ccgh.json`, refuses a text that holds two different words of a list of common French words. It only sees
+  what Claude Code writes in a file or in a commit: not what you type yourself, nor what CI reads.
+
+## License
 
 [MIT](LICENSE).

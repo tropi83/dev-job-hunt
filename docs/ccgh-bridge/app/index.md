@@ -1,8 +1,8 @@
 ---
 title: App
-summary: L'application en ligne de commande, son architecture et les contrôles que passe son code.
+summary: The command line application, its architecture and the checks its code goes through.
 ---
 
-Ce domaine couvre ce que toutes les fonctions du produit partagent : la commande et ses messages, l'organisation du code,
-le dossier des données de l'utilisateur, la protection avant commit et les contrôles. Une fonction du produit (offres,
-candidatures, CV) a son propre domaine.
+This domain covers what all the functions of the product share: the command and its messages, the organization of the code, the
+folder of the user's data, the protection before a commit and the checks. A function of the product (job offers, applications, CV)
+has its own domain.

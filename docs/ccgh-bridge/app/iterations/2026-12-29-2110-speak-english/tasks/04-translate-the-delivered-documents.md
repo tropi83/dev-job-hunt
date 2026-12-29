@@ -1,12 +1,12 @@
 ---
 title: Translate the delivered documents
 order: 4
-issue: null
+issue: 23
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 28
+  merged_at: 2026-12-29T22:34:18Z
+  synced_at: 2026-12-29T22:34:35.402Z
 ---
 
 # Translate the delivered documents

@@ -9,8 +9,8 @@ const home = (separator: string) =>
   ["C:", "Users", "camille", "cv"].join(separator);
 
 const refused: [string, string, string][] = [
-  ["an email", `écrire à ${email}, merci`, "email"],
-  ["a French phone number", `tél. ${phone.join(" ")}`, "phone"],
+  ["an email", `write to ${email}, thanks`, "email"],
+  ["a French phone number", `tel. ${phone.join(" ")}`, "phone"],
   ["a phone number without spaces", phone.join(""), "phone"],
   [
     "an international phone number",
@@ -26,7 +26,7 @@ const refused: [string, string, string][] = [
 
 for (const [title, text, kind] of refused) {
   test(`${title} is found, with its line`, () => {
-    assert.deepEqual(findPersonalData(`rien ici\n${text}\n`), [
+    assert.deepEqual(findPersonalData(`nothing here\n${text}\n`), [
       { line: 2, kind },
     ]);
   });
@@ -36,9 +36,9 @@ const accepted = [
   "camille@example.com",
   "Co-Authored-By: Claude <noreply@anthropic.com>",
   "12345+pseudo@users.noreply.github.com",
-  "git@github.com:pseudo/depot.git",
-  "pnpm@11.29.1 et @types/node@26.6.12",
-  "C:\\Users\\exemple\\cv et /home/runner/work et %APPDATA%\\dev-job-hunt",
+  "git@github.com:pseudo/repository.git",
+  "pnpm@11.29.1 and @types/node@26.6.12",
+  "C:\\Users\\exemple\\cv and /home/runner/work and %APPDATA%\\dev-job-hunt",
   "https://example.com/home/page",
   "2026-12-29 13:30, 0123456789abcdef0123456789abcdef",
 ];
@@ -58,9 +58,9 @@ test("files that hold personal data by nature are forbidden", () => {
     ".env",
     "app/.env.local",
     "cv.pdf",
-    "Lettre.DOCX",
+    "Letter.DOCX",
     "exports/cv.odt",
-    "cle.pem",
+    "key.pem",
   ];
   for (const path of forbidden) assert.equal(isForbiddenFile(path), true, path);
   for (const path of [".env.example", "src/env.ts", "docs/pdf.md"]) {
