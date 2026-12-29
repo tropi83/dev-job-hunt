@@ -4,9 +4,9 @@ order: 1
 issue: 2
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 8
+  merged_at: 2026-12-29T18:30:02Z
+  synced_at: 2026-12-29T18:30:23.003Z
 ---
 
 # Poser le socle TypeScript
