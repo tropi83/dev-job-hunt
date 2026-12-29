@@ -4,9 +4,9 @@ order: 3
 issue: 22
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-29T21:53:11.359Z
+  pr: 27
+  merged_at: 2026-12-29T22:18:35Z
+  synced_at: 2026-12-29T22:18:56.625Z
 ---
 
 # Write the pages in English
