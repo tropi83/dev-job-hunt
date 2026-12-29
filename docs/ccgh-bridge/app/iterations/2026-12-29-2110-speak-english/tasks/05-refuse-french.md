@@ -1,7 +1,7 @@
 ---
 title: Refuse French
 order: 5
-issue: null
+issue: 24
 github:
   state: null
   pr: null

@@ -1,7 +1,7 @@
 ---
 title: Translate the delivered documents
 order: 4
-issue: null
+issue: 23
 github:
   state: null
   pr: null
