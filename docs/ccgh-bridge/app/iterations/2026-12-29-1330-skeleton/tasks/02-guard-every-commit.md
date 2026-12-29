@@ -1,5 +1,5 @@
 ---
-title: Garder chaque commit
+title: Guard every commit
 order: 2
 issue: 3
 github:
@@ -9,10 +9,10 @@ github:
   synced_at: 2026-12-29T20:39:58.260Z
 ---
 
-# Garder chaque commit
+# Guard every commit
 
-Le dépôt est public et le projet traitera des CV. Cette tâche ajoute une garde qui refuse les secrets et les données
-personnelles avant chaque commit, puis en CI. Elle passe avant tout code qui touche aux données de l'utilisateur.
+The repository is public and the project will handle CVs. This task adds a guard that refuses secrets and personal data before each
+commit, then in CI. It comes before any code that touches the user's data.
 
 **Files**
 
@@ -23,23 +23,23 @@ personnelles avant chaque commit, puis en CI. Elle passe avant tout code qui tou
 
 **Interfaces**
 
-- Consumes: les scripts `check:*` de `package.json`, que `pnpm run check` lance tous.
-- Produces: `node tools/guard/main.ts staged | repository | message <fichier>`, qui rend 0 ou 1 ; `findPersonalData(text)`,
-  `isForbiddenFile(path)`, `findSecretLines(path, text)` et le type `Subject`.
+- Consumes: the scripts `check:*` of `package.json`, which `pnpm run check` runs all.
+- Produces: `node tools/guard/main.ts staged | repository | message <file>`, which returns 0 or 1; `findPersonalData(text)`,
+  `isForbiddenFile(path)`, `findSecretLines(path, text)` and the type `Subject`.
 
-**Critères**
+**Criteria**
 
-- [ ] Un faux email dans un fichier préparé est refusé, avec son fichier et sa ligne, sans être affiché.
-- [ ] `git ls-files -s .githooks` montre `100755` pour les deux hooks. Ajoutés depuis Windows ils sont en `100644`, et Linux et
-  macOS les ignorent.
-- [ ] `ccgh doctor` voit le hook qui tourne avant un commit.
-- [ ] `.pnpm-store` est exclu de secretlint.
+- [ ] A fake email in a staged file is refused, with its file and its line, without being shown.
+- [ ] `git ls-files -s .githooks` shows `100755` for the two hooks. Added from Windows they are in `100644`, and Linux and macOS
+  ignore them.
+- [ ] `ccgh doctor` sees the hook that runs before a commit.
+- [ ] `.pnpm-store` is excluded from secretlint.
 
-## Écrire les tests
+## Write the tests
 
-- [ ] **Écrire les tests qui échouent**
+- [ ] **Write the failing tests**
 
-`tools/guard/personal-data.test.ts` :
+`tools/guard/personal-data.test.ts`:
 
 ```ts
 import assert from "node:assert/strict";
@@ -53,8 +53,8 @@ const home = (separator: string) =>
   ["C:", "Users", "camille", "cv"].join(separator);
 
 const refused: [string, string, string][] = [
-  ["an email", `écrire à ${email}, merci`, "email"],
-  ["a French phone number", `tél. ${phone.join(" ")}`, "phone"],
+  ["an email", `write to ${email}, thanks`, "email"],
+  ["a French phone number", `tel. ${phone.join(" ")}`, "phone"],
   ["a phone number without spaces", phone.join(""), "phone"],
   [
     "an international phone number",
@@ -70,7 +70,7 @@ const refused: [string, string, string][] = [
 
 for (const [title, text, kind] of refused) {
   test(`${title} is found, with its line`, () => {
-    assert.deepEqual(findPersonalData(`rien ici\n${text}\n`), [
+    assert.deepEqual(findPersonalData(`nothing here\n${text}\n`), [
       { line: 2, kind },
     ]);
   });
@@ -80,9 +80,9 @@ const accepted = [
   "camille@example.com",
   "Co-Authored-By: Claude <noreply@anthropic.com>",
   "12345+pseudo@users.noreply.github.com",
-  "git@github.com:pseudo/depot.git",
-  "pnpm@11.29.1 et @types/node@26.6.12",
-  "C:\\Users\\exemple\\cv et /home/runner/work et %APPDATA%\\dev-job-hunt",
+  "git@github.com:pseudo/repository.git",
+  "pnpm@11.29.1 and @types/node@26.6.12",
+  "C:\\Users\\exemple\\cv and /home/runner/work and %APPDATA%\\dev-job-hunt",
   "https://example.com/home/page",
   "2026-12-29 13:30, 0123456789abcdef0123456789abcdef",
 ];
@@ -102,9 +102,9 @@ test("files that hold personal data by nature are forbidden", () => {
     ".env",
     "app/.env.local",
     "cv.pdf",
-    "Lettre.DOCX",
+    "Letter.DOCX",
     "exports/cv.odt",
-    "cle.pem",
+    "key.pem",
   ];
   for (const path of forbidden) assert.equal(isForbiddenFile(path), true, path);
   for (const path of [".env.example", "src/env.ts", "docs/pdf.md"]) {
@@ -113,7 +113,7 @@ test("files that hold personal data by nature are forbidden", () => {
 });
 ```
 
-`tools/guard/main.test.ts`, qui lance la vraie garde dans des dépôts git temporaires :
+`tools/guard/main.test.ts`, which runs the real guard in temporary git repositories:
 
 ```ts
 import assert from "node:assert/strict";
@@ -184,7 +184,7 @@ describe("the guard", { concurrency: true }, () => {
     write("note.md", "# Note\n");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /note\.md:2 : adresse email/);
+    assert.match(output, /note\.md:2: email address/);
     assert.doesNotMatch(output, /camille/);
   });
 
@@ -194,15 +194,15 @@ describe("the guard", { concurrency: true }, () => {
     git("add", "config.ts");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /config\.ts:1 : secret/);
+    assert.match(output, /config\.ts:1: secret/);
     assert.ok(!output.includes("AbCdEf"));
   });
 
   it("a clean staged file is accepted, and a file that is not staged is not read", async (t) => {
     const { git, write, guard } = repository(t);
-    write("propre.md", "# Propre\n");
-    write("brouillon.md", email);
-    git("add", "propre.md");
+    write("clean.md", "# Clean\n");
+    write("draft.md", email);
+    git("add", "clean.md");
     assert.deepEqual(await guard(["staged"]), { status: 0, output: "" });
   });
 
@@ -212,7 +212,7 @@ describe("the guard", { concurrency: true }, () => {
     git("add", "cv.pdf");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /cv\.pdf : fichier interdit/);
+    assert.match(output, /cv\.pdf: forbidden file/);
   });
 
   it("a file name that holds personal data is refused, and never shown", async (t) => {
@@ -221,7 +221,7 @@ describe("the guard", { concurrency: true }, () => {
     git("add", ".");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /nom de fichier/);
+    assert.match(output, /in the file name/);
     assert.doesNotMatch(output, /camille/);
   });
 
@@ -230,25 +230,25 @@ describe("the guard", { concurrency: true }, () => {
     git("switch", "--quiet", "--create", email);
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /nom de la branche:1 : adresse email/);
+    assert.match(output, /branch name:1: email address/);
   });
 
   it("the commit message is read, without its comments nor its diff", async (t) => {
     const { write, guard } = repository(t);
     const scissors = "# ------------------------ >8 ------------------------";
-    write("message", `Titre\n\n# ${email}\n${scissors}\n-${email}\n`);
+    write("message", `Title\n\n# ${email}\n${scissors}\n-${email}\n`);
     assert.equal((await guard(["message", "message"])).status, 0);
-    write("message", `Titre\n\nVu avec ${email}\n`);
+    write("message", `Title\n\nMet ${email}\n`);
     const { status, output } = await guard(["message", "message"]);
     assert.equal(status, 1);
-    assert.match(output, /message de commit:3 : adresse email/);
+    assert.match(output, /commit message:3: email address/);
   });
 
   it("repository reads the tracked files, the new messages and the branch of the pull request", async (t) => {
     const { git, write, guard } = repository(t);
-    write("propre.md", "# Propre\n");
-    git("add", "propre.md");
-    git("commit", "--quiet", "--message", "Premier");
+    write("clean.md", "# Clean\n");
+    git("add", "clean.md");
+    git("commit", "--quiet", "--message", "First");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     assert.deepEqual(await guard(["repository"]), { status: 0, output: "" });
     assert.equal(
@@ -256,34 +256,34 @@ describe("the guard", { concurrency: true }, () => {
       1,
     );
 
-    git("commit", "--quiet", "--allow-empty", "--message", `Vu avec ${email}`);
+    git("commit", "--quiet", "--allow-empty", "--message", `Met ${email}`);
     assert.match(
       (await guard(["repository"])).output,
-      /message du commit [0-9a-f]+:1 : adresse email/,
+      /message of commit [0-9a-f]+:1: email address/,
     );
 
     git("update-ref", "refs/remotes/origin/main", "HEAD");
-    write("sale.md", email);
-    git("add", "sale.md");
+    write("dirty.md", email);
+    git("add", "dirty.md");
     assert.match(
       (await guard(["repository"])).output,
-      /sale\.md:1 : adresse email/,
+      /dirty\.md:1: email address/,
     );
   });
 
   it("an unknown mode is refused, rather than checking nothing", async (t) => {
     const { status, output } = await repository(t).guard(["stagde"]);
     assert.equal(status, 1);
-    assert.match(output, /Utilisation/);
+    assert.match(output, /Usage/);
   });
 });
 ```
 
-- [ ] **Les voir échouer** : `node --test "tools/**/*.test.ts"`. Tous échouent, car la garde n'existe pas.
+- [ ] **See them fail**: `node --test "tools/**/*.test.ts"`. All fail, because the guard does not exist.
 
-## Écrire la garde
+## Write the guard
 
-- [ ] **Déclarer secretlint et les hooks.** `package.json` devient :
+- [ ] **Declare secretlint and the hooks.** `package.json` becomes:
 
 ```json
 {
@@ -316,29 +316,29 @@ describe("the guard", { concurrency: true }, () => {
 }
 ```
 
-`.githooks/pre-commit` :
+`.githooks/pre-commit`:
 
 ```sh
 #!/bin/sh
 exec node tools/guard/main.ts staged
 ```
 
-`.githooks/commit-msg` :
+`.githooks/commit-msg`:
 
 ```sh
 #!/bin/sh
 exec node tools/guard/main.ts message "$1"
 ```
 
-`.secretlintignore`, pour qui lance `secretlint` à la main :
+`.secretlintignore`, for whoever runs `secretlint` by hand:
 
 ```
 .pnpm-store/
 ```
 
-- [ ] **Écrire le code**
+- [ ] **Write the code**
 
-`tools/guard/personal-data.ts` :
+`tools/guard/personal-data.ts`:
 
 ```ts
 export type Kind = "email" | "phone" | "machine-path";
@@ -423,7 +423,7 @@ export function isForbiddenFile(path: string): boolean {
 }
 ```
 
-`tools/guard/secrets.ts` :
+`tools/guard/secrets.ts`:
 
 ```ts
 import { runSecretLint } from "secretlint";
@@ -463,7 +463,7 @@ export async function findSecretLines(
 }
 ```
 
-`tools/guard/subjects.ts` :
+`tools/guard/subjects.ts`:
 
 ```ts
 import { execFileSync } from "node:child_process";
@@ -497,7 +497,7 @@ export function repositorySubjects(): Subject[] {
   return [
     ...paths.map((path) => file(path, readFileSync(path))),
     ...commits.filter(Boolean).map((hash) => ({
-      label: `message du commit ${hash}`,
+      label: `message of commit ${hash}`,
       path: null,
       content: git("log", "-1", "--format=%B", hash),
     })),
@@ -510,14 +510,14 @@ export function messageSubjects(path: string): Subject[] {
   // git keeps neither the comments nor what follows the scissors, where --verbose puts the diff.
   const [message = ""] = text.split(/^# -+ >8 -+$/mu);
   const content = Buffer.from(message.replace(/^#.*$/gmu, ""));
-  return [{ label: "message de commit", path: null, content }];
+  return [{ label: "commit message", path: null, content }];
 }
 
 function branchSubjects(): Subject[] {
   const name = process.env["GITHUB_HEAD_REF"] ?? "";
   const content =
     name === "" ? git("branch", "--show-current") : Buffer.from(name);
-  return [{ label: "nom de la branche", path: null, content }];
+  return [{ label: "branch name", path: null, content }];
 }
 
 function file(path: string, content: Buffer): Subject {
@@ -533,7 +533,7 @@ function git(...args: string[]): Buffer {
 }
 ```
 
-`tools/guard/main.ts` :
+`tools/guard/main.ts`:
 
 ```ts
 import {
@@ -550,9 +550,9 @@ import {
 } from "./subjects.ts";
 
 const kindNames = {
-  email: "adresse email",
-  phone: "numéro de téléphone",
-  "machine-path": "chemin d'un poste",
+  email: "email address",
+  phone: "phone number",
+  "machine-path": "path of somebody's machine",
 } satisfies Record<Kind, string>;
 
 function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
@@ -561,7 +561,7 @@ function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
   if (mode === "message" && messageFile !== undefined)
     return messageSubjects(messageFile);
   throw new Error(
-    "Utilisation : main.ts staged | repository | message <fichier>",
+    "Usage: main.ts staged | repository | message <file>",
   );
 }
 
@@ -569,20 +569,20 @@ function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
 async function check({ label, path, content }: Subject): Promise<string[]> {
   const nameFindings = path === null ? [] : findPersonalData(path);
   const shownLabel =
-    nameFindings.length === 0 ? label : "un fichier au nom masqué";
+    nameFindings.length === 0 ? label : "a file whose name is hidden";
   const problems = nameFindings.map(
-    ({ kind }) => `${shownLabel} : ${kindNames[kind]} dans le nom de fichier`,
+    ({ kind }) => `${shownLabel}: ${kindNames[kind]} in the file name`,
   );
   if (path !== null && isForbiddenFile(path))
-    problems.push(`${shownLabel} : fichier interdit`);
+    problems.push(`${shownLabel}: forbidden file`);
   if (content.includes(0)) return problems; // Binary: there is no line to read.
 
   const text = content.toString("utf8");
   for (const { line, kind } of findPersonalData(text)) {
-    problems.push(`${shownLabel}:${String(line)} : ${kindNames[kind]}`);
+    problems.push(`${shownLabel}:${String(line)}: ${kindNames[kind]}`);
   }
-  for (const line of await findSecretLines(path ?? "texte.txt", text)) {
-    problems.push(`${shownLabel}:${String(line)} : secret`);
+  for (const line of await findSecretLines(path ?? "text.txt", text)) {
+    problems.push(`${shownLabel}:${String(line)}: secret`);
   }
   return problems;
 }
@@ -593,33 +593,33 @@ for (const subject of subjectsOf(process.argv.slice(2)))
 
 if (problems.length > 0) {
   console.error(
-    `Refusé : le dépôt est public.\n${problems.map((it) => `  ${it}`).join("\n")}`,
+    `Refused: the repository is public.\n${problems.map((it) => `  ${it}`).join("\n")}`,
   );
   process.exitCode = 1;
 }
 ```
 
-- [ ] **Écrire la règle** en tête de `CLAUDE.md`, au-dessus du bloc que ccgh génère, sans toucher à celui-ci :
+- [ ] **Write the rule** at the top of `CLAUDE.md`, above the block that ccgh generates, without touching that block:
 
 ```md
 # dev-job-hunt
 
-## Données personnelles
+## Personal data
 
-**Ce dépôt est public.** CV, noms, adresses, numéros, candidatures, entreprises visées et chemins d'un poste n'entrent
-jamais dans le code, les tests, les journaux, les spécifications, les tâches, les branches, les commits, les issues ni les
-pull requests. Les exemples sont inventés.
+**This repository is public.** CVs, names, addresses, numbers, applications, targeted companies and paths of somebody's machine
+never enter the code, the tests, the logs, the specifications, the tasks, the branches, the commits, the issues or the pull
+requests. The examples are invented.
 
-La garde de `tools/guard` en refuse une partie avant chaque commit : ce hook local est la vraie barrière. La CI relance la
-même garde, mais trop tard : la branche est déjà publique. Pour les secrets seulement, GitHub peut aussi refuser le push
-(« push protection »). La garde ne voit pas tout : relire reste nécessaire. Ne jamais la contourner avec `--no-verify`.
+The guard of `tools/guard` refuses part of it before each commit: this local hook is the real barrier. CI runs the same guard
+again, but too late: the branch is already public. For secrets only, GitHub can also refuse the push ("push protection"). The
+guard does not see everything: reading again stays necessary. Never go round it with `--no-verify`.
 ```
 
-- [ ] **Installer** : `pnpm install`, qui active aussi les hooks. `git config core.hooksPath` répond `.githooks`.
+- [ ] **Install**: `pnpm install`, which also turns on the hooks. `git config core.hooksPath` answers `.githooks`.
 
-- [ ] **Voir les tests passer** : `pnpm run check`. Les 39 tests passent. `check:guard` relit tout le dépôt sans rien refuser.
+- [ ] **See the tests pass**: `pnpm run check`. The 39 tests pass. `check:guard` reads the whole repository without refusing anything.
 
-- [ ] **Préparer, et rendre les hooks exécutables**
+- [ ] **Stage, and make the hooks executable**
 
 ```
 git add package.json pnpm-lock.yaml .githooks .secretlintignore tools CLAUDE.md
@@ -629,9 +629,9 @@ git add package.json pnpm-lock.yaml .githooks .secretlintignore tools CLAUDE.md
 git update-index --chmod=+x .githooks/pre-commit .githooks/commit-msg
 ```
 
-- [ ] **Vérifier** : `git ls-files -s .githooks` montre `100755` deux fois, et `ccgh doctor` voit le hook.
+- [ ] **Verify**: `git ls-files -s .githooks` shows `100755` twice, and `ccgh doctor` sees the hook.
 
-- [ ] **Commit**, le premier que la garde contrôle
+- [ ] **Commit**, the first one that the guard checks
 
 ```
 git commit -m "Refuse secrets and personal data before every commit"

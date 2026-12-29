@@ -1,5 +1,5 @@
 ---
-title: Le squelette
+title: The skeleton
 status: shipped
 depends_on: []
 impacts: []
@@ -16,118 +16,118 @@ launched_tasks:
   - tasks/06-configure-the-checks.md
 ---
 
-# Le squelette
+# The skeleton
 
-## Le problème
+## The problem
 
-Le dépôt ne contient que la documentation de ccgh. Aucun code, aucun test, aucun contrôle : la CI vérifie que les changements
-appartiennent à une itération ou à un fix, pas qu'ils marchent. Le dépôt est public et le produit traitera des CV et des
-candidatures, mais rien n'empêche aujourd'hui d'y commiter une donnée personnelle.
+The repository only holds the documentation of ccgh. No code, no test, no check: CI verifies that the changes belong to an iteration
+or to a fix, not that they work. The repository is public and the product will handle CVs and applications, but nothing today
+prevents somebody from committing personal data to it.
 
-## Les buts
+## The goals
 
-- `node src/cli/main.ts doctor` dit en français si l'outil est prêt et où vivent les données, ou en JSON avec `--json`.
-- `pnpm run check` lance tous les contrôles : types, règles, format, garde et tests. La CI le lance sur chaque pull request.
-- Une donnée personnelle ou un secret que la garde sait reconnaître est refusé avant le commit, puis en CI.
-- L'organisation du code est tenue par ESLint, pas seulement décrite.
-- Un développeur qui arrive sait installer, lancer, vérifier et où ajouter son code.
+- `node src/cli/main.ts doctor` says in French whether the tool is ready and where the data lives, or in JSON with `--json`.
+- `pnpm run check` runs every check: types, rules, format, guard and tests. CI runs it on each pull request.
+- Personal data or a secret that the guard can recognize is refused before the commit, then in CI.
+- The organization of the code is enforced by ESLint, not only described.
+- A developer who arrives knows how to install, run and check, and where to add their code.
 
-## Hors du périmètre
+## Out of scope
 
-- **Toute fonction du produit** : offres, candidatures, CV, PDF. Chacune aura son itération.
-- **Créer le dossier de données ou y écrire** : aucune commande n'en a besoin. Le code et le réglage des droits viendront avec la
-  première qui écrit.
-- **Publier un paquet ou un exécutable** : l'outil se lance depuis une copie du dépôt.
-- **Une autre langue que le français** : les textes sont réunis dans un fichier, ce qui suffit pour l'instant.
-- **Un seuil de couverture, un skill Claude propre au projet, la licence** : voir le brainstorm.
+- **Any function of the product**: job offers, applications, CV, PDF. Each one will have its iteration.
+- **Creating the data folder or writing in it**: no command needs it. The code and the setting of the rights will come with the first
+  one that writes.
+- **Publishing a package or an executable**: the tool is run from a copy of the repository.
+- **Another language than French**: the texts are gathered in one file, which is enough for now.
+- **A coverage threshold, a Claude skill of the project's own, the license**: see the brainstorm.
 
-## Le contrat
+## The contract
 
-### Les dossiers
+### The folders
 
-| Dossier        | Rôle                                                                      |
-| -------------- | ------------------------------------------------------------------------- |
-| `src/core`     | la logique, sans I/O, et les ports dont elle a besoin                     |
-| `src/adapters` | l'implémentation réelle des ports                                         |
-| `src/messages` | les textes pour l'utilisateur                                             |
-| `src/cli`      | arguments, texte ou JSON, code de sortie ; `main.ts` seul branche le tout |
-| `tools/guard`  | la garde, qui ne fait pas partie du produit                               |
-| `.githooks`    | `pre-commit` et `commit-msg`, enregistrés exécutables (`100755`)          |
+| Folder         | Role                                                                          |
+| -------------- | ----------------------------------------------------------------------------- |
+| `src/core`     | the logic, without I/O, and the ports it needs                                |
+| `src/adapters` | the real implementation of the ports                                          |
+| `src/messages` | the texts for the user                                                        |
+| `src/cli`      | arguments, text or JSON, exit code; `main.ts` alone connects everything       |
+| `tools/guard`  | the guard, which is not part of the product                                   |
+| `.githooks`    | `pre-commit` and `commit-msg`, recorded as executable (`100755`)              |
 
-### La commande
+### The command
 
 ```
 node src/cli/main.ts doctor [--json]
 node src/cli/main.ts --help
 ```
 
-| Code | Sens                             |
-| ---- | -------------------------------- |
-| `0`  | tout va bien                     |
-| `1`  | erreur inattendue                |
-| `2`  | commande ou option mal écrite    |
-| `20` | la commande a trouvé un problème |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| `0`  | all is well                          |
+| `1`  | unexpected error                     |
+| `2`  | a command or an option written wrong |
+| `20` | the command found a problem          |
 
-Les noms d'erreur : `unexpected` (code 1), `command-unknown` et `arguments-invalid` (code 2), `data-dir-relative`,
-`data-dir-in-git-repo`, `data-dir-not-a-folder` et `data-dir-not-writable` (code 20).
+The names of errors: `unexpected` (code 1), `command-unknown` and `arguments-invalid` (code 2), `data-dir-relative`,
+`data-dir-in-git-repo`, `data-dir-not-a-folder` and `data-dir-not-writable` (code 20).
 
-Avec `--json`, la sortie standard ne contient qu'une ligne de JSON :
+With `--json`, the standard output only holds one line of JSON:
 
 ```json
-{ "schema": 1, "ok": true, "errors": [], "dataDir": { "path": "/exemple", "source": "variable", "exists": true } }
+{ "schema": 1, "ok": true, "errors": [], "dataDir": { "path": "/example", "source": "variable", "exists": true } }
 ```
 
-`docs/CLI.md` documente les codes et les noms. Un test compare cette page au code dans les deux sens, et `tsc` refuse un nom sans
-phrase ou sans scénario de test.
+`docs/CLI.md` documents the codes and the names. A test compares this page with the code in both directions, and `tsc` refuses a name
+without a sentence or without a test scenario.
 
-### Le dossier de données
+### The data folder
 
-`DEV_JOB_HUNT_DATA_DIR` si elle n'est pas vide. Sinon `%APPDATA%\dev-job-hunt` sous Windows, `$XDG_DATA_HOME/dev-job-hunt` ou
-`~/.local/share/dev-job-hunt` sous Linux, et `~/Library/Application Support/dev-job-hunt` sous macOS.
+`DEV_JOB_HUNT_DATA_DIR` if it is not empty. Otherwise `%APPDATA%\dev-job-hunt` on Windows, `$XDG_DATA_HOME/dev-job-hunt` or
+`~/.local/share/dev-job-hunt` on Linux, and `~/Library/Application Support/dev-job-hunt` on macOS.
 
-### La garde
+### The guard
 
-| Commande                                     | Ce qu'elle lit                                                     | Lancée par          |
-| -------------------------------------------- | ------------------------------------------------------------------ | ------------------- |
-| `node tools/guard/main.ts staged`            | le contenu préparé, le nom de la branche                           | hook `pre-commit`   |
-| `node tools/guard/main.ts message <fichier>` | le message de commit                                               | hook `commit-msg`   |
-| `node tools/guard/main.ts repository`        | les fichiers suivis, les messages depuis `origin/main`, la branche | `check`, donc la CI |
+| Command                                   | What it reads                                                     | Run by             |
+| ----------------------------------------- | ----------------------------------------------------------------- | ------------------ |
+| `node tools/guard/main.ts staged`         | the staged content, the name of the branch                        | hook `pre-commit`  |
+| `node tools/guard/main.ts message <file>` | the commit message                                                | hook `commit-msg`  |
+| `node tools/guard/main.ts repository`     | the tracked files, the messages since `origin/main`, the branch   | `check`, so CI     |
 
-Elle rend 0 si tout est propre et 1 sinon. Les mots propres à chacun sont dans `guard-words.txt`, dans le dossier de données.
+It returns 0 if all is clean and 1 otherwise. The words of each person are in `guard-words.txt`, in the data folder.
 
-### Les dépendances
+### The dependencies
 
-Six, toutes de développement et en version exacte : les cinq de la décision 002, et `secretlint` 15.1.0. Aucune à l'exécution.
-`allowBuilds` reste vide. pnpm refuse toute version de moins de sept jours, même indirecte et même en CI.
+Six, all for development and in an exact version: the five of decision 002, and `secretlint` 15.1.0. None at run time.
+`allowBuilds` stays empty. pnpm refuses any version less than seven days old, even an indirect one and even in CI.
 
-## Ce qui peut mal tourner
+## What can go wrong
 
-| Situation                                         | Ce qui se passe                                                                     |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Une erreur que le code n'a pas prévue             | code 1, son type et son code système ; ni message, ni chemin                        |
-| Le dossier de données n'existe pas                | ce n'est pas un problème : `doctor` le dit, et ne le crée pas                       |
-| Son lien mène dans un dépôt git                   | `data-dir-in-git-repo`, et rien n'y est écrit                                       |
-| Windows dit le dossier inscriptible à tort        | l'essai d'écriture échoue : `data-dir-not-writable`                                 |
-| Une autre version de Node                         | `pnpm install` refuse                                                               |
-| `pnpm install` n'a pas été lancé                  | dans une première copie, aucun hook : la CI reste. Dans un worktree, le hook refuse |
-| Quelqu'un commite avec `--no-verify`              | la CI relance la même garde                                                         |
-| Un nom de fichier contient une donnée personnelle | il est refusé, et son nom n'est pas affiché                                         |
-| La liste de mots manque                           | la garde le dit, puis cherche les motifs généraux. En CI, elle se tait              |
+| Situation                                  | What happens                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| An error that the code did not expect      | code 1, its type and its system code; neither message nor path                      |
+| The data folder does not exist             | it is not a problem: `doctor` says so, and does not create it                       |
+| Its link leads into a git repository       | `data-dir-in-git-repo`, and nothing is written there                                |
+| Windows wrongly says the folder is writable | the writing trial fails: `data-dir-not-writable`                                   |
+| Another version of Node                    | `pnpm install` refuses                                                              |
+| `pnpm install` was not run                 | in a first copy, no hook: CI remains. In a worktree, the hook refuses               |
+| Somebody commits with `--no-verify`        | CI runs the same guard again                                                        |
+| A file name holds personal data            | it is refused, and its name is not shown                                            |
+| The list of words is missing               | the guard says so, then looks for the general patterns. In CI, it keeps quiet       |
 
-## Les risques
+## The risks
 
-- **La garde ne voit pas tout.** Un nom propre hors de la liste, une adresse postale ou un texte dans une image passent. La
-  relecture reste nécessaire.
-- **La CI voit une fuite trop tard** : la branche est déjà publique. Et si un commit ajoute une donnée que le suivant retire, elle
-  ne lit que l'état final. La vraie barrière est le hook local. Pour les secrets seulement, la « push protection » de GitHub, active
-  sur ce dépôt au 2026-12-29, refuse aussi le push.
-- **La garde refusera parfois à tort**, par exemple un numéro qui ressemble à un téléphone. On change alors l'exemple, ou la règle
-  avec son test.
-- **`check` tourne avant chaque commit qui contient du code** : environ 12 secondes sur le poste d'essai, ses parties en parallèle.
-- **Jusqu'à la tâche 6, la CI ne lance pas `check`.** Un vert n'y prouve rien sur le code : `check` est lancé à la main, et son
-  résultat montré avant chaque merge.
-- **Vérifié où** : Windows avec Node 26.15.1, et les tests sous Debian avec Node 24.22.3. Pas sous macOS, ni sur GitHub.
+- **The guard does not see everything.** A proper name outside the list, a postal address or a text in an image go through. Reading
+  again stays necessary.
+- **CI sees a leak too late**: the branch is already public. And if a commit adds data that the next one removes, it only reads the
+  final state. The real barrier is the local hook. For secrets only, the "push protection" of GitHub, active on this repository on
+  2026-12-29, also refuses the push.
+- **The guard will sometimes refuse wrongly**, for example a number that looks like a phone number. The example is then changed, or
+  the rule with its test.
+- **`check` runs before each commit that holds code**: about 12 seconds on the trial machine, its parts in parallel.
+- **Until task 6, CI does not run `check`.** A green result proves nothing there about the code: `check` is run by hand, and its
+  result shown before each merge.
+- **Verified where**: Windows with Node 26.15.1, and the tests on Debian with Node 24.22.3. Not on macOS, nor on GitHub.
 
-## Questions ouvertes
+## Open questions
 
-Aucune ne bloque le lancement.
+None blocks the launch.

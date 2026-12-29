@@ -1,144 +1,143 @@
 ---
-title: Le squelette
+title: The skeleton
 date: 2026-12-29
 participants:
   - tropi83
 ---
 
-# Le squelette
+# The skeleton
 
-Le produit aidera un développeur en France à trouver des offres qui lui correspondent, à adapter son CV et sa lettre à
-chacune, et à suivre ses candidatures, en gardant ses données chez lui. Cette itération n'en livre aucune fonction. Elle
-pose ce dont toutes auront besoin : le langage, les contrôles, l'organisation du code, la protection des données
-personnelles, et une seule commande, `doctor`, qui dit si l'outil est prêt.
+The product will help a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and
+follow their applications, while their data stays at home. This iteration delivers none of these functions. It lays what all of
+them will need: the language, the checks, the organization of the code, the protection of personal data, and a single command,
+`doctor`, which says whether the tool is ready.
 
-« Essayé » veut dire : lancé le 2026-12-29 dans un dossier jetable, sous Windows avec Node 26.15.1, sauf mention contraire.
+"Tried" means: run on 2026-12-29 in a throwaway folder, on Windows with Node 26.15.1, unless said otherwise.
 
-## Tout en TypeScript
+## All in TypeScript
 
-Le CV sortira en PDF, et son contrôle se faisait jusqu'ici en Python, avec PyMuPDF.
+The CV will come out as a PDF, and its check was done until now in Python, with PyMuPDF.
 
-**Choix** : un seul langage, TypeScript. Un essai l'a confirmé avant : dix PDF inventés, un bon et neuf défectueux, lus par
-`pdfjs-dist` 6.5.438 sous Node 24.21.0. Le bon passe les 12 contrôles, chaque défaut est refusé.
+**Choice**: a single language, TypeScript. A trial confirmed it beforehand: ten invented PDFs, one good and nine with a defect, read
+by `pdfjs-dist` 6.5.438 on Node 24.21.0. The good one passes the 12 checks, each defect is refused.
 
-**Écarté** :
+**Rejected**:
 
-- **Python pour le seul PDF** : le moteur d'export est le même, Playwright. Il aurait fallu un second langage en CI, une
-  liaison entre les deux, et PyMuPDF, sous licence AGPL ou commerciale.
-- **Tout en Python** : ce n'est pas le langage que le propriétaire veut maintenir.
+- **Python for the PDF alone**: the export engine is the same, Playwright. It would have taken a second language in CI, a link
+  between the two, and PyMuPDF, under an AGPL or commercial license.
+- **All in Python**: it is not the language the owner wants to maintain.
 
-**Accepté en échange** : deux bizarreries de `pdfjs-dist` à cacher derrière un adaptateur testé. Le nom des polices demande
-l'option `fontExtraProperties`, et `getMarkInfo()` rend une `Map` que ses types n'annoncent pas.
+**Accepted in exchange**: two oddities of `pdfjs-dist` to hide behind a tested adapter. The name of the fonts needs the option
+`fontExtraProperties`, and `getMarkInfo()` returns a `Map` that its types do not announce.
 
-## Node 26, pnpm 11, et peu d'outils
+## Node 26, pnpm 11, and few tools
 
-Les raisons, les versions et les dates pour rouvrir la question sont dans deux décisions du domaine :
-[001, pnpm 11](../../decisions/001-pnpm-11-until-its-support-ends.md) et
-[002, les outils de contrôle](../../decisions/002-the-tools-that-check-the-code.md).
+The reasons, the versions and the dates to reopen the question are in two decisions of the domain:
+[001, pnpm 11](../../decisions/001-pnpm-11-until-its-support-ends.md) and
+[002, the tools that check the code](../../decisions/002-the-tools-that-check-the-code.md).
 
-**Node 26** est la version LTS active depuis le 2026-10-28, suivie jusqu'au 2029-04-30. Écartés : **Node 24**, déjà en
-maintenance, et **Bun**, que la bibliothèque Playwright ne prend pas en charge.
+**Node 26** is the active LTS version since 2026-10-28, supported until 2029-04-30. Rejected: **Node 24**, already in
+maintenance, and **Bun**, which the Playwright library does not support.
 
-**Un magasin pnpm par copie du dépôt**, dans `.pnpm-store`. Certaines applications Windows voient une copie privée
-d'AppData, où pnpm range son magasin d'habitude : deux programmes n'y voient pas les mêmes fichiers. Coût accepté : chaque
-worktree a le sien. Il faut l'exclure de chaque outil, car ESLint lit ce dossier même quand git l'ignore (essayé).
+**One pnpm store per copy of the repository**, in `.pnpm-store`. Some Windows applications see a private copy of AppData, where
+pnpm usually keeps its store: two programs do not see the same files there. Accepted cost: each worktree has its own. It has to be
+excluded from each tool, because ESLint reads this folder even when git ignores it (tried).
 
-## Une ligne de commande, avec seulement `doctor`
+## A command line, with only `doctor`
 
-**Choix** : une ligne de commande mince. Les arguments sont lus par `parseArgs`, de Node, sans dépendance. `--json` existe en
-plus du texte, pour les skills à venir. On la lance par `node src/cli/main.ts` : rien à compiler, rien à installer.
+**Choice**: a thin command line. The arguments are read by `parseArgs`, from Node, without a dependency. `--json` exists besides
+the text, for the skills to come. It is run with `node src/cli/main.ts`: nothing to compile, nothing to install.
 
-**Écarté** :
+**Rejected**:
 
-- **des skills seuls** : presque rien à tester ;
-- **une interface dès le départ** : elle impose un framework avant l'heure.
+- **skills alone**: almost nothing to test;
+- **an interface from the start**: it imposes a framework too early.
 
-## Des couches, avec des ports
+## Layers, with ports
 
-**Choix** : `src/cli`, `src/messages`, `src/core` et `src/adapters`. `core` ne fait pas d'I/O : il déclare les interfaces, ou
-ports, dont il a besoin, et les adaptateurs les implémentent. Un seul fichier, `src/cli/main.ts`, les branche ensemble. Chaque
-fonction du produit aura son sous-dossier dans `core`, créé avec son itération. ESLint refuse les mauvais imports, sans
-dépendance de plus (essayé).
+**Choice**: `src/cli`, `src/messages`, `src/core` and `src/adapters`. `core` does no I/O: it declares the interfaces, or ports, that
+it needs, and the adapters implement them. A single file, `src/cli/main.ts`, connects them. Each function of the product will have
+its folder in `core`, created with its iteration. ESLint refuses the wrong imports, without one more dependency (tried).
 
-**Écarté** :
+**Rejected**:
 
-- **un dossier par fonction**, chacun avec son cœur et ses adaptateurs : une seule fonction existe, et les adaptateurs
-  communs n'auraient pas de place claire ;
-- **plusieurs paquets pnpm** : trop lourd pour une seule commande.
+- **one folder per function**, each with its core and its adapters: a single function exists, and the shared adapters would have no
+  clear place;
+- **several pnpm packages**: too heavy for a single command.
 
-**Accepté en échange** : une fonction sera répartie sur plusieurs dossiers.
+**Accepted in exchange**: a function will be spread over several folders.
 
-## Les erreurs : un code par famille, un nom par cause
+## The errors: one code per family, one name per cause
 
-**Choix** :
+**Choice**:
 
-- Une erreur prévue est une valeur que rend `core`, par un nom stable. Les noms forment une liste fermée, et `tsc` refuse un nom
-  sans phrase. Une erreur imprévue est une exception, attrapée au seul point de composition.
-- Quatre codes de sortie : 0 tout va bien, 1 imprévu, 2 commande mal écrite, 20 problème trouvé. Node rend 1 quand il plante et
-  se réserve presque tous les codes de 3 à 14 ([documentation](https://nodejs.org/docs/latest-v26.x/api/process.html#exit-codes),
-  lue le 2026-12-29).
-- Une erreur imprévue montre son type et son code système, jamais son message, qui contient souvent un chemin, donc un nom.
-  `DEV_JOB_HUNT_DEBUG=1` montre tout sur la sortie d'erreur, jamais dans le JSON ni en CI.
-- Le JSON porte un numéro de schéma et une liste d'erreurs. Une liste, même pour une seule erreur : `doctor` pourra en trouver
-  plusieurs sans changer le contrat.
+- An expected error is a value that `core` returns, by a stable name. The names form a closed list, and `tsc` refuses a name without
+  a sentence. An unexpected error is an exception, caught at the only place where all is connected.
+- Four exit codes: 0 all is well, 1 unexpected, 2 command written wrong, 20 problem found. Node returns 1 when it crashes and keeps
+  almost all the codes from 3 to 14 for itself
+  ([documentation](https://nodejs.org/docs/latest-v26.x/api/process.html#exit-codes), read on 2026-12-29).
+- An unexpected error shows its type and its system code, never its message, which often holds a path, so a name.
+  `DEV_JOB_HUNT_DEBUG=1` shows everything on the error output, never in the JSON nor in CI.
+- The JSON carries a schema number and a list of errors. A list, even for a single error: `doctor` will be able to find several
+  without changing the contract.
 
-**Écarté** :
+**Rejected**:
 
-- **un code par cause** : la liste grandit avec chaque fonction ;
-- **0 ou 1 seulement** : un plantage ressemblerait à « pas prêt ».
+- **one code per cause**: the list grows with each function;
+- **0 or 1 only**: a crash would look like "not ready".
 
-## Les données vivent hors du dépôt
+## The data lives outside the repository
 
-Le dépôt est public : tout ce qui y est poussé se lit par tous.
+The repository is public: everything pushed there can be read by all.
 
-**Choix** : le dossier applicatif du système, ou celui de `DEV_JOB_HUNT_DATA_DIR`. Une variable vide ne compte pas, un chemin
-relatif est refusé, et un dossier situé dans un dépôt git aussi, une fois ses liens résolus. `doctor` montre le dossier et d'où il
-vient, sans jamais le créer.
+**Choice**: the application folder of the system, or the one of `DEV_JOB_HUNT_DATA_DIR`. An empty variable does not count, a
+relative path is refused, and so is a folder located in a git repository, once its links are resolved. `doctor` shows the folder and
+where it comes from, and never creates it.
 
-Trois constats faits sous Windows ont fixé les détails :
+Three findings made on Windows settled the details:
 
-- `fs.access` dit « inscriptible » d'un dossier où l'écriture est interdite. `doctor` crée donc pour de vrai un petit fichier au
-  nom unique, puis l'efface, et seulement si le dossier existe.
-- Le mode `0700` n'y a aucun effet. La première commande qui écrira créera le dossier et réglera ses droits, avec `icacls` sous
-  Windows, appelé sans shell. Le squelette n'écrit rien : ce code arrivera avec elle.
-- `realpath` échoue sur un dossier qui n'existe pas encore. On résout donc son plus proche parent.
+- `fs.access` says "writable" of a folder where writing is forbidden. So `doctor` really creates a small file with a unique name,
+  then erases it, and only if the folder exists.
+- The mode `0700` has no effect there. The first command that writes will create the folder and set its rights, with `icacls` on
+  Windows, called without a shell. The skeleton writes nothing: this code will come with that command.
+- `realpath` fails on a folder that does not exist yet. So its closest parent is resolved.
 
-**Écarté** : **un dossier du dépôt ignoré par git**. Une ligne effacée dans `.gitignore` suffirait à tout publier.
+**Rejected**: **a folder of the repository ignored by git**. One line erased in `.gitignore` would be enough to publish everything.
 
-## Une garde avant chaque commit, et en CI
+## A guard before each commit, and in CI
 
-**Choix** : secretlint pour les secrets, et une garde maison pour les emails, les téléphones, les chemins d'un poste et les
-documents comme les PDF. Elle lit les fichiers, les messages de commit et le nom de la branche. Elle donne le fichier et la ligne,
-jamais la valeur. Chacun peut lui ajouter ses mots, dans un fichier de son dossier de données.
+**Choice**: secretlint for the secrets, and a guard of our own for the emails, the phone numbers, the paths of somebody's machine and
+documents such as PDF files. It reads the files, the commit messages and the name of the branch. It gives the file and the line,
+never the value. Everyone can add their own words to it, in a file of their data folder.
 
-Elle tourne dans un hook git et dans `check`, donc aussi en CI : un hook se saute avec `--no-verify`, la CI non. Mais la CI ne
-passe qu'une fois la branche publiée : la vraie barrière est le hook. Les hooks sont dans `.githooks`, activés par `pnpm install`.
+It runs in a git hook and in `check`, so in CI too: a hook can be skipped with `--no-verify`, CI cannot. But CI only comes once the
+branch is published: the real barrier is the hook. The hooks are in `.githooks`, turned on by `pnpm install`.
 
-**Écarté** :
+**Rejected**:
 
-- **husky** : une dépendance pour ce que git fait en une ligne ;
-- **compter sur GitHub** : sa protection cherche des secrets, pas des données personnelles.
+- **husky**: a dependency for what git does in one line;
+- **relying on GitHub**: its protection looks for secrets, not for personal data.
 
-**Accepté en échange** : une garde à maintenir, et des refus parfois à tort.
+**Accepted in exchange**: a guard to maintain, and refusals that are sometimes wrong.
 
-## La feuille de route
+## The roadmap
 
-1. **Le squelette**, cette itération.
-2. **Le moteur de CV** : format des données, validé et versionné, rendu, export PDF, contrôles pour les logiciels de tri. Le CV réel
-   vit dans le dossier de données ; le dépôt n'a qu'un CV inventé. Les skills en ont besoin, l'éditeur peut attendre.
-3. **Les skills** : recherche, tri, CV adapté, lettre, suivi.
-4. **L'API France Travail.**
-5. **Le tableau de bord**, avec l'éditeur de CV.
+1. **The skeleton**, this iteration.
+2. **The CV engine**: format of the data, validated and versioned, rendering, PDF export, checks for the software that sorts CVs. The
+   real CV lives in the data folder; the repository only has an invented one. The skills need it, the editor can wait.
+3. **The skills**: search, sorting, adapted CV, letter, follow-up.
+4. **The France Travail API.**
+5. **The dashboard**, with the CV editor.
 
-Écarté : l'éditeur complet avant les skills, qui les retarde et impose une technologie d'interface maintenant.
+Rejected: the whole editor before the skills, which delays them and imposes an interface technology now.
 
-## Reporté exprès
+## Put off on purpose
 
-- **Les droits du design du CV et de ses deux polices** : à vérifier avant d'ouvrir l'itération du moteur. La licence de chaque
-  élément, sa source et sa date iront dans une décision. Rien de non vérifié n'entre dans le dépôt, et un élément qu'on ne peut
-  pas redistribuer est remplacé par un équivalent libre.
-- **La licence du projet** : un fix à part.
-- **L'export par Playwright et le contrôle du PDF sous Linux** : critères de la première tâche qui touche au PDF.
-- **La création du dossier de données et ses droits** : avec la première commande qui écrit.
-- **La couverture des tests et TypeScript 7** : décision 002.
-- **Des skills Claude propres au projet** : aucun travail ne se répète encore.
+- **The rights to the design of the CV and to its two fonts**: to check before opening the iteration of the engine. The license of
+  each element, its source and its date will go in a decision. Nothing unchecked enters the repository, and an element that cannot
+  be redistributed is replaced by a free equivalent.
+- **The license of the project**: a fix of its own.
+- **The export by Playwright and the check of the PDF on Linux**: criteria of the first task that touches the PDF.
+- **The creation of the data folder and its rights**: with the first command that writes.
+- **The coverage of the tests and TypeScript 7**: decision 002.
+- **Claude skills of the project's own**: no work repeats itself yet.

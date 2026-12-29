@@ -1,5 +1,5 @@
 ---
-title: Poser le socle TypeScript
+title: Lay the TypeScript foundation
 order: 1
 issue: 2
 github:
@@ -9,11 +9,11 @@ github:
   synced_at: 2026-12-29T20:39:58.261Z
 ---
 
-# Poser le socle TypeScript
+# Lay the TypeScript foundation
 
-Une commande qui répond, et les outils qui contrôlent son code. Elle ne connaît encore que `--help`, mais fixe déjà ce que
-toutes les suivantes respecteront : les couches, les codes de sortie, le JSON et le traitement des erreurs. La garde et `doctor`
-s'appuient dessus, donc elle passe en premier.
+A command that answers, and the tools that check its code. It only knows `--help` for now, but already settles what all the next
+ones will respect: the layers, the exit codes, the JSON and the handling of errors. The guard and `doctor` rest on it, so it comes
+first.
 
 **Files**
 
@@ -27,23 +27,23 @@ s'appuient dessus, donc elle passe en premier.
 
 **Interfaces**
 
-- Consumes: rien.
-- Produces: `errorNames` et `ErrorName` ; `errorMessages`, `help` et `seeHelp` ; `exitCodes`, `ExitCode`, `Outcome` et
-  `toJson(errors, details?)` ; `run(args)` et `asksForJson(args)` ; les scripts `check:*`, que `pnpm run check` lance tous.
+- Consumes: nothing.
+- Produces: `errorNames` and `ErrorName`; `errorMessages`, `help` and `seeHelp`; `exitCodes`, `ExitCode`, `Outcome` and
+  `toJson(errors, details?)`; `run(args)` and `asksForJson(args)`; the scripts `check:*`, which `pnpm run check` runs all.
 
-**Critères**
+**Criteria**
 
-- [ ] `pnpm run check` rend 0, et 1 si l'on casse un test.
-- [ ] Un fichier fautif posé dans `.pnpm-store` n'est lu ni par `tsc`, ni par ESLint, ni par Prettier.
-- [ ] Un import de `node:fs` dans `src/core` est refusé par ESLint.
-- [ ] Aucune exception dans `pnpm-workspace.yaml` : ni `allowBuilds`, ni `minimumReleaseAgeExclude`.
-- [ ] Aucune version de `pnpm-lock.yaml` n'a moins de sept jours, dépendances indirectes comprises.
+- [ ] `pnpm run check` returns 0, and 1 if a test is broken.
+- [ ] A faulty file put in `.pnpm-store` is read neither by `tsc`, nor by ESLint, nor by Prettier.
+- [ ] An import of `node:fs` in `src/core` is refused by ESLint.
+- [ ] No exception in `pnpm-workspace.yaml`: neither `allowBuilds` nor `minimumReleaseAgeExclude`.
+- [ ] No version of `pnpm-lock.yaml` is less than seven days old, indirect dependencies included.
 
-## Installer les outils
+## Install the tools
 
-- [ ] **Écrire la configuration**
+- [ ] **Write the configuration**
 
-`package.json` :
+`package.json`:
 
 ```json
 {
@@ -73,9 +73,9 @@ s'appuient dessus, donc elle passe en premier.
 }
 ```
 
-`check` lance en parallèle tous les scripts dont le nom commence par `check:`.
+`check` runs in parallel all the scripts whose name starts with `check:`.
 
-`pnpm-workspace.yaml` :
+`pnpm-workspace.yaml`:
 
 ```yaml
 # Refuse another version of Node, instead of warning: app/decisions/001.
@@ -86,19 +86,19 @@ minimumReleaseAge: 10080
 storeDir: .pnpm-store
 ```
 
-`.node-version` :
+`.node-version`:
 
 ```
 26
 ```
 
-`.gitattributes`, car un hook aux fins de ligne Windows ne démarre pas sous Linux :
+`.gitattributes`, because a hook with Windows line endings does not start on Linux:
 
 ```
 * text=auto eol=lf
 ```
 
-À la fin de `.gitignore` :
+At the end of `.gitignore`:
 
 ```
 # Dependencies, and the pnpm store of this checkout.
@@ -106,7 +106,7 @@ node_modules/
 .pnpm-store/
 ```
 
-`tsconfig.json` :
+`tsconfig.json`:
 
 ```json
 {
@@ -132,7 +132,7 @@ node_modules/
 }
 ```
 
-`.prettierignore` :
+`.prettierignore`:
 
 ```
 .pnpm-store/
@@ -146,7 +146,7 @@ ccgh.json
 CLAUDE.md
 ```
 
-`eslint.config.js` :
+`eslint.config.js`:
 
 ```js
 import { defineConfig, globalIgnores } from "eslint/config";
@@ -218,12 +218,12 @@ export default defineConfig(
 );
 ```
 
-`.github/dependabot.yml` :
+`.github/dependabot.yml`:
 
 ```yaml
 version: 2
 updates:
-  - package-ecosystem: npm # aussi le nom à donner pour pnpm
+  - package-ecosystem: npm # also the name to give for pnpm
     directory: /
     schedule:
       interval: weekly
@@ -234,32 +234,32 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
     groups:
-      # une seule PR par semaine ; une majeure garde sa propre PR
+      # one pull request a week; a major version keeps its own
       minor-and-patch:
         applies-to: version-updates
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
-      # typescript-eslint demande TypeScript < 6.1 (app/decisions/002)
+      # typescript-eslint needs TypeScript < 6.1 (app/decisions/002)
       - dependency-name: typescript
         versions: [">=6.1.0"]
-      # @types/node suit la version de Node du projet
+      # @types/node follows the version of Node of the project
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
 ```
 
-- [ ] **Installer**
+- [ ] **Install**
 
 ```
 pnpm install
 ```
 
-pnpm choisit alors, même pour les dépendances indirectes, des versions d'au moins sept jours, et refuse une version directe plus
-jeune. Ne pas ajouter d'exception pour le faire taire : prendre une version plus ancienne.
+pnpm then chooses, even for the indirect dependencies, versions at least seven days old, and refuses a direct version that is
+younger. Do not add an exception to silence it: take an older version.
 
-## Une commande qui répond
+## A command that answers
 
-- [ ] **Écrire le test qui échoue** : `src/cli/main.test.ts` lance le vrai programme
+- [ ] **Write the failing test**: `src/cli/main.test.ts` runs the real program
 
 ```ts
 import assert from "node:assert/strict";
@@ -274,7 +274,7 @@ const sabotage =
   "data:text/javascript," +
   encodeURIComponent(
     'import util from "node:util"; import { syncBuiltinESMExports } from "node:module";' +
-      'util.parseArgs = () => { throw Object.assign(new Error("open /exemple/secret"), { code: "EIO" }); };' +
+      'util.parseArgs = () => { throw Object.assign(new Error("open /example/secret"), { code: "EIO" }); };' +
       "syncBuiltinESMExports();",
   );
 
@@ -296,16 +296,16 @@ function start(
 }
 
 test("an unknown command is refused in French, with exit code 2", () => {
-  const { status, stdout, stderr } = start(["voler"]);
+  const { status, stdout, stderr } = start(["fly"]);
   assert.equal(status, 2);
   assert.equal(stdout, "");
-  assert.match(stderr, /Commande inconnue/);
+  assert.match(stderr, /Unknown command/);
 });
 
 test("--help answers on the standard output", () => {
   const { status, stdout, stderr } = start(["--help"]);
   assert.equal(status, 0);
-  assert.match(stdout, /Utilisation/);
+  assert.match(stdout, /Usage/);
   assert.equal(stderr, "");
 });
 
@@ -313,7 +313,7 @@ test("an unexpected error keeps its message to itself", () => {
   const { status, stdout, stderr } = start(["--help"], { broken: true });
   assert.equal(status, 1);
   assert.equal(stdout, "");
-  assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+  assert.equal(stderr, "Unexpected error (Error, EIO).\n");
 });
 
 test("with --json, an unexpected error leaves only JSON on the standard output", () => {
@@ -324,24 +324,24 @@ test("with --json, an unexpected error leaves only JSON on the standard output",
     ok: false,
     errors: ["unexpected"],
   });
-  assert.doesNotMatch(stderr, /exemple/);
+  assert.doesNotMatch(stderr, /example/);
 });
 
 test("DEV_JOB_HUNT_DEBUG=1 shows the whole error, but never in the JSON", () => {
   const env = { DEV_JOB_HUNT_DEBUG: "1" };
   const { stdout, stderr } = start(["--json"], { broken: true, env });
-  assert.match(stderr, /open \/exemple\/secret\n\s+at /);
-  assert.doesNotMatch(stdout, /exemple/);
+  assert.match(stderr, /open \/example\/secret\n\s+at /);
+  assert.doesNotMatch(stdout, /example/);
 });
 
 test("DEV_JOB_HUNT_DEBUG=1 is ignored in CI, where logs are public", () => {
   const env = { DEV_JOB_HUNT_DEBUG: "1", CI: "true" };
   const { stderr } = start(["--help"], { broken: true, env });
-  assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+  assert.equal(stderr, "Unexpected error (Error, EIO).\n");
 });
 ```
 
-Puis `src/cli/run.test.ts`, qui passe par les fonctions :
+Then `src/cli/run.test.ts`, which goes through the functions:
 
 ```ts
 import assert from "node:assert/strict";
@@ -359,8 +359,8 @@ interface Scenario {
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
 // scenario of "unexpected", which only main.ts can meet.
 const scenarios = {
-  "command-unknown": { args: ["voler"], exitCode: exitCodes.usage },
-  "arguments-invalid": { args: ["--couleur"], exitCode: exitCodes.usage },
+  "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
+  "arguments-invalid": { args: ["--color"], exitCode: exitCodes.usage },
 } satisfies Record<Exclude<ErrorName, "unexpected">, Scenario>;
 
 for (const [name, { args, exitCode }] of Object.entries(scenarios)) {
@@ -388,7 +388,7 @@ test("a missing command is refused like an unknown one", () => {
 test("--help --json holds the help in the JSON", () => {
   const { exitCode, stdout } = run(["--help", "--json"]);
   assert.equal(exitCode, exitCodes.ok);
-  assert.match((JSON.parse(stdout) as { help: string }).help, /Utilisation/);
+  assert.match((JSON.parse(stdout) as { help: string }).help, /Usage/);
 });
 
 test("docs/CLI.md documents every exit code and every error name, and nothing else", () => {
@@ -404,11 +404,11 @@ test("docs/CLI.md documents every exit code and every error name, and nothing el
 });
 ```
 
-- [ ] **Le voir échouer** : `pnpm run check:test`. Tous les tests échouent, car `main.ts` et `run.ts` n'existent pas.
+- [ ] **See it fail**: `pnpm run check:test`. All the tests fail, because `main.ts` and `run.ts` do not exist.
 
-- [ ] **Écrire le code**
+- [ ] **Write the code**
 
-`src/core/error-names.ts` :
+`src/core/error-names.ts`:
 
 ```ts
 /** Every error the user can meet, by its stable name. docs/CLI.md documents them all. */
@@ -421,28 +421,28 @@ export const errorNames = [
 export type ErrorName = (typeof errorNames)[number];
 ```
 
-`src/messages/fr.ts` :
+`src/messages/fr.ts`:
 
 ```ts
 import type { ErrorName } from "../core/error-names.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
 export const errorMessages = {
-  unexpected: "Erreur inattendue",
-  "command-unknown": "Commande inconnue.",
-  "arguments-invalid": "Option ou argument non reconnu.",
+  unexpected: "Unexpected error",
+  "command-unknown": "Unknown command.",
+  "arguments-invalid": "Unknown option or argument.",
 } satisfies Record<ErrorName, string>;
 
-export const seeHelp = "Pour voir l'aide : node src/cli/main.ts --help";
+export const seeHelp = "For help: node src/cli/main.ts --help";
 
-export const help = `Utilisation : node src/cli/main.ts <commande> [options]
+export const help = `Usage: node src/cli/main.ts <command> [options]
 
-Options :
-  --json    écrit le résultat en JSON
-  --help    affiche cette aide`;
+Options:
+  --json    writes the result as JSON
+  --help    shows this help`;
 ```
 
-`src/cli/outcome.ts` :
+`src/cli/outcome.ts`:
 
 ```ts
 import type { ErrorName } from "../core/error-names.ts";
@@ -472,7 +472,7 @@ export function toJson(
 }
 ```
 
-`src/cli/unexpected.ts` :
+`src/cli/unexpected.ts`:
 
 ```ts
 import { errorMessages } from "../messages/fr.ts";
@@ -509,7 +509,7 @@ function shortText(error: unknown): string {
 }
 ```
 
-`src/cli/run.ts` :
+`src/cli/run.ts`:
 
 ```ts
 import { parseArgs } from "node:util";
@@ -567,7 +567,7 @@ function usageError(name: ErrorName, json: boolean): Outcome {
 }
 ```
 
-`src/cli/main.ts` :
+`src/cli/main.ts`:
 
 ```ts
 import type { Outcome } from "./outcome.ts";
@@ -594,64 +594,64 @@ process.stderr.write(outcome.stderr);
 process.exitCode = outcome.exitCode;
 ```
 
-`docs/CLI.md` :
+`docs/CLI.md`:
 
 ````md
-# La ligne de commande
+# The command line
 
 ```
-node src/cli/main.ts <commande> [--json]
+node src/cli/main.ts <command> [--json]
 node src/cli/main.ts --help
 ```
 
-Cette page est le seul endroit qui décrit les codes de sortie et les noms d'erreur. Un test la compare au code.
+This page is the only place that describes the exit codes and the names of errors. A test compares it with the code.
 
-## Codes de sortie
+## Exit codes
 
-Un code par famille. La cause exacte est dans le JSON.
+One code for each family. The exact cause is in the JSON.
 
-| Code | Sens                             |
-| ---- | -------------------------------- |
-| `0`  | tout va bien                     |
-| `1`  | erreur inattendue                |
-| `2`  | commande ou option mal écrite    |
-| `20` | la commande a trouvé un problème |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| `0`  | all is well                          |
+| `1`  | unexpected error                     |
+| `2`  | a command or an option written wrong |
+| `20` | the command found a problem          |
 
-Node se réserve 1 et la plupart des codes de 3 à 14 : ceux du projet commencent à 20.
+Node keeps 1 and most codes from 3 to 14 for itself: those of the project start at 20.
 
-## Le JSON
+## The JSON
 
-Avec `--json`, la sortie standard ne contient que du JSON, sur une ligne :
+With `--json`, the standard output only holds JSON, on one line:
 
 ```json
 { "schema": 1, "ok": false, "errors": ["command-unknown"] }
 ```
 
-- `schema` change quand un champ disparaît ou change de sens. Un champ ajouté ne le change pas.
-- `errors` contient des noms de la liste ci-dessous. Elle est vide quand `ok` vaut `true`.
+- `schema` changes when a field disappears or changes its meaning. A field that is added does not change it.
+- `errors` holds names of the list below. It is empty when `ok` is `true`.
 
-## Noms d'erreur
+## Names of errors
 
-| Nom                 | Code | Quand                                       |
-| ------------------- | ---- | ------------------------------------------- |
-| `unexpected`        | `1`  | une erreur que le programme n'a pas prévue  |
-| `command-unknown`   | `2`  | la commande n'existe pas, ou elle manque    |
-| `arguments-invalid` | `2`  | une option ou un argument n'est pas reconnu |
+| Name                | Code | When                                         |
+| ------------------- | ---- | -------------------------------------------- |
+| `unexpected`        | `1`  | an error that the program did not expect     |
+| `command-unknown`   | `2`  | the command does not exist, or it is missing |
+| `arguments-invalid` | `2`  | an option or an argument is not recognized   |
 
-## Voir une erreur inattendue en entier
+## Seeing the whole of an unexpected error
 
-Le programme n'affiche que le type et le code système d'une erreur inattendue : son message contient souvent un
-chemin, donc un nom. Avec la variable `DEV_JOB_HUNT_DEBUG=1`, il affiche aussi le message et la pile, sur la sortie
-d'erreur. Le JSON ne les contient jamais, et la variable est ignorée en CI, où les journaux sont publics.
+The program only shows the type and the system code of an unexpected error: its message often holds a path, so a name. With the
+variable `DEV_JOB_HUNT_DEBUG=1`, it also shows the message and the stack, on the error output. The JSON never holds them, and the
+variable is ignored in CI, where the logs are public.
 ````
 
-- [ ] **Voir les tests passer** : `pnpm run check`. Les 11 tests passent, et les autres contrôles sont propres.
+- [ ] **See the tests pass**: `pnpm run check`. The 11 tests pass, and the other checks are clean.
 
-- [ ] **Prouver les exclusions** : poser `const x:any   = 1` dans `.pnpm-store/faute.ts`, relancer `pnpm run check`, qui rend
-  encore 0, puis retirer le fichier.
+- [ ] **Prove the exclusions**: put `const x:any   = 1` in `.pnpm-store/faute.ts`, run `pnpm run check` again, which still returns
+  0, then remove the file.
 
-- [ ] **Prouver la règle des couches** : ajouter `import "node:fs";` en tête de `src/core/error-names.ts`, voir
-  `pnpm run check:lint` refuser, puis retirer la ligne.
+- [ ] **Prove the rule of the layers**: add `import "node:fs";` at the top of `src/core/error-names.ts`, see
+  `pnpm run check:lint` refuse, then remove the line.
 
 - [ ] **Commit**
 

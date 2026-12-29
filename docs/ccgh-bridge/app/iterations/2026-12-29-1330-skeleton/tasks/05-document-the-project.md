@@ -1,5 +1,5 @@
 ---
-title: Documenter le projet
+title: Document the project
 order: 5
 issue: 6
 github:
@@ -9,186 +9,185 @@ github:
   synced_at: 2026-12-29T20:39:58.259Z
 ---
 
-# Documenter le projet
+# Document the project
 
-Un développeur qui arrive, ou une session de Claude, doit savoir installer, lancer, vérifier, et où ajouter son code. Cette tâche
-passe après le code, pour décrire ce qui existe et non des intentions. Chaque information vit à un seul endroit : les autres
-pages y renvoient.
+A developer who arrives, or a session of Claude, has to know how to install, run and check, and where to add their code. This task
+comes after the code, to describe what exists and not intentions. Each piece of information lives in one place: the other pages
+point to it.
 
 **Files**
 
 - Create: `docs/ARCHITECTURE.md`
-- Modify: `README.md`, `CLAUDE.md` (au-dessus du bloc de ccgh)
+- Modify: `README.md`, `CLAUDE.md` (above the block of ccgh)
 
 **Interfaces**
 
-- Consumes: `docs/CLI.md`, les scripts de `package.json`, les couches de `eslint.config.js`, la garde et `guard-words.txt`.
-- Produces: rien que du code consomme.
+- Consumes: `docs/CLI.md`, the scripts of `package.json`, the layers of `eslint.config.js`, the guard and `guard-words.txt`.
+- Produces: nothing that code consumes.
 
-**Critères**
+**Criteria**
 
-- [ ] Chaque commande citée a été lancée depuis une copie neuve du dépôt, et fait ce que la page en dit.
-- [ ] Aucun lien interne ne mène nulle part.
-- [ ] `README.md` et `CLAUDE.md` disent que la vraie barrière contre une fuite est le hook local, et que la CI arrive trop tard.
-- [ ] La « push protection » de GitHub est toujours active sur le dépôt, puisque ces pages la citent.
-- [ ] Le bloc de `CLAUDE.md` que ccgh génère n'a pas changé.
+- [ ] Each command quoted was run from a fresh copy of the repository, and does what the page says of it.
+- [ ] No internal link leads nowhere.
+- [ ] `README.md` and `CLAUDE.md` say that the real barrier against a leak is the local hook, and that CI comes too late.
+- [ ] The "push protection" of GitHub is still active on the repository, since these pages quote it.
+- [ ] The block of `CLAUDE.md` that ccgh generates has not changed.
 
-Il n'y a pas de dossier `docs/adr` : les décisions du projet vivent déjà dans `docs/ccgh-bridge/app/decisions`, que ccgh contrôle.
-Il n'y a pas non plus de skill propre au projet, tant qu'aucun travail ne se répète.
+There is no `docs/adr` folder: the decisions of the project already live in `docs/ccgh-bridge/app/decisions`, which ccgh checks.
+There is no skill of the project's own either, as long as no work repeats itself.
 
-- [ ] **Relever ce qui manque** : dans une copie neuve, suivre le `README.md` actuel. Il ne dit ni comment installer, ni quoi lancer.
+- [ ] **Note what is missing**: in a fresh copy, follow the current `README.md`. It says neither how to install nor what to run.
 
-- [ ] **Écrire** `README.md` :
+- [ ] **Write** `README.md`:
 
 ````md
 # dev-job-hunt
 
-Aide un développeur en France à trouver des offres qui lui correspondent, à adapter son CV et sa lettre à chacune, et
-à suivre ses candidatures, en gardant ses données chez lui.
+Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
+applications, while their data stays at home.
 
-**État** : le squelette. Une seule commande, `doctor`, dit si l'outil est prêt. La suite, dans l'ordre : le moteur de
-CV, les skills, l'API France Travail, le tableau de bord.
+**State**: the skeleton. A single command, `doctor`, says whether the tool is ready. Next, in this order: the CV engine, the
+skills, the France Travail API, the dashboard.
 
-## Installer
+## Install
 
-Il faut git, [Node 26](https://nodejs.org) et pnpm 11 :
+You need git, [Node 26](https://nodejs.org) and pnpm 11:
 
 ```
 npm install -g pnpm@11.29.1
 pnpm install
 ```
 
-`pnpm install` active aussi les hooks git du projet : lancez-le avant votre premier commit.
+`pnpm install` also turns on the git hooks of the project: run it before your first commit.
 
-## Lancer
+## Run
 
 ```
 node src/cli/main.ts doctor
 ```
 
-Les options, les codes de sortie, les erreurs et le dossier de vos données : [docs/CLI.md](docs/CLI.md).
+The options, the exit codes, the errors and the folder of your data: [docs/CLI.md](docs/CLI.md).
 
-## Vérifier
+## Check
 
 ```
 pnpm run check
 ```
 
-Cette commande lance tous les contrôles : types, règles, format, garde et tests. `pnpm run check:test` ne lance que les
-tests, et `pnpm run format` remet le format en ordre.
+This command runs every check: types, rules, format, guard and tests. `pnpm run check:test` only runs the tests, and
+`pnpm run format` puts the format right.
 
-## Vos données restent chez vous
+## Your data stays at home
 
-Le dépôt est public. Avant chaque commit, une garde refuse les secrets, les adresses email, les numéros de téléphone,
-les chemins d'un poste et les documents comme les PDF. Elle donne le fichier et la ligne, jamais la valeur.
+The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
+machine, and documents such as PDF files. It gives the file and the line, never the value.
 
-Pour qu'elle refuse aussi des mots à vous, comme votre nom ou des entreprises, écrivez-les dans `guard-words.txt`, un
-par ligne, dans le dossier que `doctor` affiche. Ce fichier n'entre jamais dans le dépôt.
+To make it refuse words of your own too, such as your name or some companies, write them in `guard-words.txt`, one on each
+line, in the folder that `doctor` shows. This file never enters the repository.
 
-**La vraie barrière contre une fuite est ce hook, sur votre poste.** La CI relance la même garde, mais elle arrive après
-la publication de la branche : ce qu'elle trouve est déjà public. Pour les secrets seulement, GitHub ajoute une barrière
-avant la publication, sa [push protection](https://docs.github.com/code-security/concepts/secret-security/push-protection),
-qui refuse le push. Rien d'autre n'arrête un nom, une adresse ou un CV.
+**The real barrier against a leak is this hook, on your machine.** CI runs the same guard again, but it comes after the branch
+is published: what it finds is already public. For secrets only, GitHub adds a barrier before that, its
+[push protection](https://docs.github.com/code-security/concepts/secret-security/push-protection), which refuses the push.
+Nothing else stops a name, an address or a CV.
 
-## Contribuer
+## Contribute
 
-L'organisation du code est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Le projet avance avec
-[ccgh](https://github.com/Hova25/ccgh-bridge) : ses spécifications, ses tâches et ses décisions sont dans
+How the code is organized is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The project moves forward with
+[ccgh](https://github.com/Hova25/ccgh-bridge): its specifications, its tasks and its decisions are in
 [docs/ccgh-bridge](docs/ccgh-bridge).
 ````
 
-- [ ] **Écrire** `docs/ARCHITECTURE.md` :
+- [ ] **Write** `docs/ARCHITECTURE.md`:
 
 ````md
-# L'architecture
+# The architecture
 
-## Les couches
+## The layers
 
 ```
-            src/cli/main.ts          le seul point de composition
+            src/cli/main.ts          the only place where all is connected
              /           \
      src/cli/             src/adapters/
-     lit les arguments    parle au disque et au système
+     reads the arguments  talks to the disk and the system
          |     \              |
-         |   src/messages/    |  implémente les ports
+         |   src/messages/    |  implements the ports
          |     |              |
          +--> src/core/ <-----+
-              la logique, sans I/O
+              the logic, without I/O
 ```
 
-Une flèche va de celui qui connaît vers celui qui est connu. `core` ne connaît personne.
+An arrow goes from the one that knows to the one that is known. `core` knows nobody.
 
-| Dossier        | Contient                                                                        | N'importe jamais                                           |
-| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `src/core`     | la logique, les noms d'erreur, et les ports : les interfaces dont elle a besoin | les autres dossiers, ni un module de Node sauf `node:path` |
-| `src/adapters` | une implémentation réelle de chaque port                                        | `cli`, `messages`                                          |
-| `src/messages` | les textes pour l'utilisateur, en français                                      |                                                            |
-| `src/cli`      | les arguments, le texte ou le JSON, le code de sortie                           | `adapters`, sauf `main.ts`                                 |
-| `tools/guard`  | la garde qui protège le dépôt. Elle ne fait pas partie du produit               |                                                            |
+| Folder         | Holds                                                                  | Never imports                                              |
+| -------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `src/core`     | the logic, the names of errors, and the ports: the interfaces it needs | the other folders, nor a module of Node except `node:path` |
+| `src/adapters` | one real implementation of each port                                   | `cli`, `messages`                                          |
+| `src/messages` | the texts for the user, in French                                      |                                                            |
+| `src/cli`      | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                               |
+| `tools/guard`  | the guard that protects the repository. It is not part of the product  |                                                            |
 
-ESLint refuse les imports de la colonne de droite : voir `eslint.config.js`.
+ESLint refuses the imports of the right column: see `eslint.config.js`.
 
-## Les erreurs
+## The errors
 
-- Une erreur prévue est une valeur que rend `core`, par son nom. `messages` en fait une phrase.
-- Une erreur imprévue est une exception. Seul `main.ts` l'attrape.
+- An expected error is a value that `core` returns, by its name. `messages` makes a sentence of it.
+- An unexpected error is an exception. Only `main.ts` catches it.
 
-## Où ajouter quoi
+## Where to add what
 
-- **Une fonction du produit** : un sous-dossier de `src/core`, avec ses ports et ses tests à côté.
-- **Un accès au disque, au réseau ou à un programme** : un port dans `src/core`, son adaptateur dans `src/adapters`, puis
-  son branchement dans `src/cli/main.ts`.
-- **Une erreur** : son nom dans `src/core/error-names.ts`. `tsc` et les tests réclament alors sa phrase, son scénario et sa
-  ligne dans [CLI.md](CLI.md).
+- **A function of the product**: a folder in `src/core`, with its ports and its tests beside it.
+- **An access to the disk, the network or a program**: a port in `src/core`, its adapter in `src/adapters`, then its connection
+  in `src/cli/main.ts`.
+- **An error**: its name in `src/core/error-names.ts`. `tsc` and the tests then ask for its sentence, its scenario and its line in
+  [CLI.md](CLI.md).
 
-## Les tests
+## The tests
 
-Ils sont à côté du code, dans `*.test.ts`. Ceux de `core` et de `cli` inventent une machine en mémoire. Ceux des
-adaptateurs et de `main.ts` travaillent dans un dossier temporaire. Personnes, entreprises et chemins sont inventés.
+They are beside the code, in `*.test.ts`. Those of `core` and `cli` invent a machine in memory. Those of the adapters and of
+`main.ts` work in a temporary folder. People, companies and paths are invented.
 
-## Les décisions
+## The decisions
 
-Elles sont dans [docs/ccgh-bridge/app/decisions](ccgh-bridge/app/decisions), et leurs raisons dans le brainstorm de
-chaque itération.
+They are in [docs/ccgh-bridge/app/decisions](ccgh-bridge/app/decisions), and their reasons in the brainstorm of each iteration.
 ````
 
-- [ ] **Compléter** `CLAUDE.md`. Tout ce qui est au-dessus du bloc de ccgh devient :
+- [ ] **Complete** `CLAUDE.md`. Everything above the block of ccgh becomes:
 
 ```md
 # dev-job-hunt
 
-Une ligne de commande qui aide un développeur en France dans sa recherche d'emploi. TypeScript exécuté par Node 26, sans
-étape de build, et pnpm 11.
+A command line that helps a developer in France with their job search. TypeScript run by Node 26, without a build step, and
+pnpm 11.
 
-## Données personnelles
+## Personal data
 
-**Ce dépôt est public.** CV, noms, adresses, numéros, candidatures, entreprises visées et chemins d'un poste n'entrent
-jamais dans le code, les tests, les journaux, les spécifications, les tâches, les branches, les commits, les issues ni les
-pull requests. Les exemples sont inventés.
+**This repository is public.** CVs, names, addresses, numbers, applications, targeted companies and paths of somebody's machine
+never enter the code, the tests, the logs, the specifications, the tasks, the branches, the commits, the issues or the pull
+requests. The examples are invented.
 
-La garde de `tools/guard` en refuse une partie avant chaque commit : ce hook local est la vraie barrière. La CI relance la
-même garde, mais trop tard : la branche est déjà publique. Pour les secrets seulement, GitHub peut aussi refuser le push
-(« push protection »). La garde ne voit pas tout : relire reste nécessaire. Ne jamais la contourner avec `--no-verify`.
+The guard of `tools/guard` refuses part of it before each commit: this local hook is the real barrier. CI runs the same guard
+again, but too late: the branch is already public. For secrets only, GitHub can also refuse the push ("push protection"). The
+guard does not see everything: reading again stays necessary. Never go round it with `--no-verify`.
 
-## Commandes
+## Commands
 
-- `pnpm run check` : tous les contrôles, à lancer avant de dire qu'un travail est fini
-- `pnpm run check:test` : les tests seuls
-- `pnpm run format` : remet le format en ordre
-- `node src/cli/main.ts doctor` : l'outil lui-même
+- `pnpm run check`: every check, to run before saying that a piece of work is done
+- `pnpm run check:test`: the tests alone
+- `pnpm run format`: puts the format right
+- `node src/cli/main.ts doctor`: the tool itself
 
-## Règles
+## Rules
 
-- Un test qui échoue d'abord, puis le code qui le fait passer.
-- Code et commentaires en anglais ; documentation et messages en français, dans `src/messages`.
-- `src/core` ne fait pas d'I/O : lire [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) avant d'ajouter un fichier.
-- Codes de sortie et noms d'erreur : [docs/CLI.md](docs/CLI.md), et nulle part ailleurs.
-- Une dépendance ou un paquet dans `allowBuilds` se demande avant : [décision 001](docs/ccgh-bridge/app/decisions/001-pnpm-11-until-its-support-ends.md).
-- Aucune version de moins de sept jours, même indirecte : [décision 002](docs/ccgh-bridge/app/decisions/002-the-tools-that-check-the-code.md).
+- A test that fails first, then the code that makes it pass.
+- Code and comments in English; documentation and messages in French, in `src/messages`.
+- `src/core` does no I/O: read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before adding a file.
+- Exit codes and names of errors: [docs/CLI.md](docs/CLI.md), and nowhere else.
+- A dependency, or a package in `allowBuilds`, is asked for first: [decision 001](docs/ccgh-bridge/app/decisions/001-pnpm-11-until-its-support-ends.md).
+- No version less than seven days old, even an indirect one: [decision 002](docs/ccgh-bridge/app/decisions/002-the-tools-that-check-the-code.md).
 ```
 
-- [ ] **Vérifier** : lancer chaque commande citée depuis une copie neuve, ouvrir chaque lien, comparer chaque phrase au code, puis
-  `pnpm run check`. Pour la « push protection », cette commande doit répondre `enabled` :
+- [ ] **Verify**: run each command quoted from a fresh copy, open each link, compare each sentence with the code, then
+  `pnpm run check`. For the "push protection", this command has to answer `enabled`:
 
 ```
 gh api repos/tropi83/dev-job-hunt --jq .security_and_analysis.secret_scanning_push_protection.status
