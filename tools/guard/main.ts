@@ -1,8 +1,5 @@
-import {
-  findPersonalData,
-  isForbiddenFile,
-  type Kind,
-} from "./personal-data.ts";
+import { guardMessages } from "../messages.ts";
+import { findPersonalData, isForbiddenFile } from "./personal-data.ts";
 import { findSecretLines } from "./secrets.ts";
 import {
   messageSubjects,
@@ -12,20 +9,12 @@ import {
 } from "./subjects.ts";
 import { findWordLines, readWords, wordsFile } from "./words.ts";
 
-const kindNames = {
-  email: "adresse email",
-  phone: "numéro de téléphone",
-  "machine-path": "chemin d'un poste",
-} satisfies Record<Kind, string>;
-
 function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
   if (mode === "staged") return stagedSubjects();
   if (mode === "repository") return repositorySubjects();
   if (mode === "message" && messageFile !== undefined)
     return messageSubjects(messageFile);
-  throw new Error(
-    "Utilisation : main.ts staged | repository | message <fichier>",
-  );
+  throw new Error(guardMessages.usage);
 }
 
 /** What is wrong with a subject, one sentence each. No sentence ever holds the value found. */
@@ -34,25 +23,23 @@ async function check(
   words: readonly string[],
 ): Promise<string[]> {
   const inName = path === null ? [] : personalData(path, words);
-  const shownLabel = inName.length === 0 ? label : "un fichier au nom masqué";
+  const shownLabel = inName.length === 0 ? label : guardMessages.hiddenName;
   const problems = inName.map(
-    ({ what }) => `${shownLabel} : ${what} dans le nom de fichier`,
+    ({ what }) => `${shownLabel}: ${guardMessages.inFileName(what)}`,
   );
   if (path !== null && isForbiddenFile(path))
-    problems.push(`${shownLabel} : fichier interdit`);
+    problems.push(`${shownLabel}: ${guardMessages.forbiddenFile}`);
   if (content.includes(0)) return problems; // Binary: there is no line to read.
 
   const text = content.toString("utf8");
-  const secrets = await findSecretLines(path ?? "texte.txt", text);
+  const secrets = await findSecretLines(path ?? "text.txt", text);
   const inText = [
     ...personalData(text, words),
-    ...secrets.map((line) => ({ line, what: "secret" })),
+    ...secrets.map((line) => ({ line, what: guardMessages.secret })),
   ];
   return [
     ...problems,
-    ...inText.map(
-      ({ line, what }) => `${shownLabel}:${String(line)} : ${what}`,
-    ),
+    ...inText.map(({ line, what }) => `${shownLabel}:${String(line)}: ${what}`),
   ];
 }
 
@@ -63,22 +50,19 @@ function personalData(
   return [
     ...findPersonalData(text).map(({ line, kind }) => ({
       line,
-      what: kindNames[kind],
+      what: guardMessages.kinds[kind],
     })),
     ...findWordLines(text, words).map((line) => ({
       line,
-      what: "mot de votre liste",
+      what: guardMessages.word,
     })),
   ];
 }
 
 const subjects = subjectsOf(process.argv.slice(2));
 const words = readWords();
-if (words === null && (process.env["CI"] ?? "") === "") {
-  console.error(
-    `Garde : pas de ${wordsFile} dans votre dossier de données, seuls les motifs généraux sont cherchés.`,
-  );
-}
+if (words === null && (process.env["CI"] ?? "") === "")
+  console.error(guardMessages.noList(wordsFile));
 
 const problems: string[] = [];
 for (const subject of subjects)
@@ -86,7 +70,7 @@ for (const subject of subjects)
 
 if (problems.length > 0) {
   console.error(
-    `Refusé : le dépôt est public.\n${problems.map((it) => `  ${it}`).join("\n")}`,
+    [guardMessages.refused, ...problems.map((it) => `  ${it}`)].join("\n"),
   );
   process.exitCode = 1;
 }

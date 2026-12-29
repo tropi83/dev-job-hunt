@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
+import { guardMessages } from "../messages.ts";
 
 /** Something that is about to be public: a file, a message, the name of a branch. */
 export interface Subject {
@@ -29,7 +30,7 @@ export function repositorySubjects(): Subject[] {
   return [
     ...paths.map((path) => file(path, readFileSync(path))),
     ...commits.filter(Boolean).map((hash) => ({
-      label: `message du commit ${hash}`,
+      label: guardMessages.commit(hash),
       path: null,
       content: git("log", "-1", "--format=%B", hash),
     })),
@@ -42,14 +43,14 @@ export function messageSubjects(path: string): Subject[] {
   // git keeps neither the comments nor what follows the scissors, where --verbose puts the diff.
   const [message = ""] = text.split(/^# -+ >8 -+$/mu);
   const content = Buffer.from(message.replace(/^#.*$/gmu, ""));
-  return [{ label: "message de commit", path: null, content }];
+  return [{ label: guardMessages.newCommit, path: null, content }];
 }
 
 function branchSubjects(): Subject[] {
   const name = process.env["GITHUB_HEAD_REF"] ?? "";
   const content =
     name === "" ? git("branch", "--show-current") : Buffer.from(name);
-  return [{ label: "nom de la branche", path: null, content }];
+  return [{ label: guardMessages.branch, path: null, content }];
 }
 
 function file(path: string, content: Buffer): Subject {

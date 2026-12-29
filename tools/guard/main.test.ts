@@ -37,11 +37,11 @@ function repository(t: TestContext) {
   git("config", "core.hooksPath", "no-hooks");
   git("config", "core.autocrlf", "false");
   // Never the list of the person who runs the tests.
-  const dataDir = join(cwd, ".git", "donnees");
+  const dataDir = join(cwd, ".git", "data");
   mkdirSync(dataDir);
   writeFileSync(
     join(dataDir, "guard-words.txt"),
-    "# Entreprises\nSociété Inventée\n",
+    "# Companies\nSociété Inventée\n",
   );
   return {
     git,
@@ -76,7 +76,7 @@ describe("the guard", { concurrency: true }, () => {
     write("note.md", "# Note\n");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /note\.md:2 : adresse email/);
+    assert.match(output, /note\.md:2: email address/);
     assert.doesNotMatch(output, /camille/);
   });
 
@@ -86,15 +86,15 @@ describe("the guard", { concurrency: true }, () => {
     git("add", "config.ts");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /config\.ts:1 : secret/);
+    assert.match(output, /config\.ts:1: secret/);
     assert.ok(!output.includes("AbCdEf"));
   });
 
   it("a clean staged file is accepted, and a file that is not staged is not read", async (t) => {
     const { git, write, guard } = repository(t);
-    write("propre.md", "# Propre\n");
-    write("brouillon.md", email);
-    git("add", "propre.md");
+    write("clean.md", "# Clean\n");
+    write("draft.md", email);
+    git("add", "clean.md");
     assert.deepEqual(await guard(["staged"]), { status: 0, output: "" });
   });
 
@@ -104,7 +104,7 @@ describe("the guard", { concurrency: true }, () => {
     git("add", "cv.pdf");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /cv\.pdf : fichier interdit/);
+    assert.match(output, /cv\.pdf: forbidden file/);
   });
 
   it("a file name that holds personal data is refused, and never shown", async (t) => {
@@ -113,26 +113,26 @@ describe("the guard", { concurrency: true }, () => {
     git("add", ".");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /nom de fichier/);
+    assert.match(output, /in the file name/);
     assert.doesNotMatch(output, /camille/);
   });
 
   it("a word of the personal list is refused, and never shown", async (t) => {
     const { git, write, guard } = repository(t);
-    write("note.md", "Entretien chez societe inventee\n");
+    write("note.md", "Interview at societe inventee\n");
     git("add", "note.md");
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /note\.md:1 : mot de votre liste/);
+    assert.match(output, /note\.md:1: word of your list/);
     assert.doesNotMatch(output, /societe/);
   });
 
   it("without a personal list, the guard says so, except in CI", async (t) => {
     const { guard } = repository(t);
-    const none = { DEV_JOB_HUNT_DATA_DIR: join(tmpdir(), "aucun-dossier-ici") };
+    const none = { DEV_JOB_HUNT_DATA_DIR: join(tmpdir(), "no-folder-here") };
     const { status, output } = await guard(["staged"], none);
     assert.equal(status, 0);
-    assert.match(output, /pas de guard-words\.txt/);
+    assert.match(output, /no guard-words\.txt/);
     assert.deepEqual(await guard(["staged"], { ...none, CI: "true" }), {
       status: 0,
       output: "",
@@ -144,10 +144,10 @@ describe("the guard", { concurrency: true }, () => {
     // What PowerShell 5.1 writes with ">", then with Set-Content.
     for (const encoding of ["utf16le", "latin1"] as const) {
       const list = Buffer.from("Société Inventée\n", encoding);
-      write(".git/donnees/guard-words.txt", list);
+      write(".git/data/guard-words.txt", list);
       const { status, output } = await guard(["staged"]);
       assert.equal(status, 1, encoding);
-      assert.match(output, /guard-words\.txt n'est pas en UTF-8/);
+      assert.match(output, /guard-words\.txt is not in UTF-8/);
     }
   });
 
@@ -156,25 +156,25 @@ describe("the guard", { concurrency: true }, () => {
     git("switch", "--quiet", "--create", email);
     const { status, output } = await guard(["staged"]);
     assert.equal(status, 1);
-    assert.match(output, /nom de la branche:1 : adresse email/);
+    assert.match(output, /branch name:1: email address/);
   });
 
   it("the commit message is read, without its comments nor its diff", async (t) => {
     const { write, guard } = repository(t);
     const scissors = "# ------------------------ >8 ------------------------";
-    write("message", `Titre\n\n# ${email}\n${scissors}\n-${email}\n`);
+    write("message", `Title\n\n# ${email}\n${scissors}\n-${email}\n`);
     assert.equal((await guard(["message", "message"])).status, 0);
-    write("message", `Titre\n\nVu avec ${email}\n`);
+    write("message", `Title\n\nMet ${email}\n`);
     const { status, output } = await guard(["message", "message"]);
     assert.equal(status, 1);
-    assert.match(output, /message de commit:3 : adresse email/);
+    assert.match(output, /commit message:3: email address/);
   });
 
   it("repository reads the tracked files, the new messages and the branch of the pull request", async (t) => {
     const { git, write, guard } = repository(t);
-    write("propre.md", "# Propre\n");
-    git("add", "propre.md");
-    git("commit", "--quiet", "--message", "Premier");
+    write("clean.md", "# Clean\n");
+    git("add", "clean.md");
+    git("commit", "--quiet", "--message", "First");
     git("update-ref", "refs/remotes/origin/main", "HEAD");
     assert.deepEqual(await guard(["repository"]), { status: 0, output: "" });
     assert.equal(
@@ -182,24 +182,24 @@ describe("the guard", { concurrency: true }, () => {
       1,
     );
 
-    git("commit", "--quiet", "--allow-empty", "--message", `Vu avec ${email}`);
+    git("commit", "--quiet", "--allow-empty", "--message", `Met ${email}`);
     assert.match(
       (await guard(["repository"])).output,
-      /message du commit [0-9a-f]+:1 : adresse email/,
+      /message of commit [0-9a-f]+:1: email address/,
     );
 
     git("update-ref", "refs/remotes/origin/main", "HEAD");
-    write("sale.md", email);
-    git("add", "sale.md");
+    write("dirty.md", email);
+    git("add", "dirty.md");
     assert.match(
       (await guard(["repository"])).output,
-      /sale\.md:1 : adresse email/,
+      /dirty\.md:1: email address/,
     );
   });
 
   it("an unknown mode is refused, rather than checking nothing", async (t) => {
     const { status, output } = await repository(t).guard(["stagde"]);
     assert.equal(status, 1);
-    assert.match(output, /Utilisation/);
+    assert.match(output, /Usage/);
   });
 });
