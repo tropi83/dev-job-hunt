@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { execFile, execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, it, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const main = fileURLToPath(new URL("main.ts", import.meta.url));
+const local = ["camille.exemple", "entreprise-inventee.fr"];
+const email = local.join("@");
+const token = [
+  "xoxb",
+  "1234567890123",
+  "1234567890123",
+  "AbCdEfGhIjKlMnOpQrStUvWx",
+].join("-");
+
+// Neither the variables a git hook sets, nor those of the CI, may reach the repository of a test.
+const env = Object.fromEntries(
+  Object.entries(process.env).filter(
+    ([name]) => !/^(GIT_|GITHUB_|CI$)/.test(name),
+  ),
+);
+
+function repository(t: TestContext) {
+  const cwd = mkdtempSync(join(tmpdir(), "guard-"));
+  t.after(() => {
+    rmSync(cwd, { recursive: true, force: true, maxRetries: 5 });
+  });
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd, env, encoding: "utf8" });
+  git("init", "--quiet", "--initial-branch=main");
+  git("config", "user.name", "Camille Exemple");
+  git("config", "user.email", "camille@example.com");
+  git("config", "commit.gpgsign", "false");
+  git("config", "core.hooksPath", "no-hooks");
+  git("config", "core.autocrlf", "false");
+  return {
+    git,
+    write: (path: string, text: string) => {
+      writeFileSync(join(cwd, path), text);
+    },
+    guard: (args: string[], extra: NodeJS.ProcessEnv = {}) =>
+      new Promise<{ status: number; output: string }>((resolve) => {
+        const options = { cwd, env: { ...env, ...extra } };
+        const child = execFile(
+          process.execPath,
+          [main, ...args],
+          options,
+          (_, stdout, stderr) => {
+            resolve({ status: child.exitCode ?? -1, output: stdout + stderr });
+          },
+        );
+      }),
+  };
+}
+
+// Each test starts several programs: they wait for one another only when they must.
+describe("the guard", { concurrency: true }, () => {
+  it("an email in a staged file is refused, and never shown", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("note.md", `# Note\n${email}\n`);
+    git("add", "note.md");
+    // What is staged counts, not what is on the disk.
+    write("note.md", "# Note\n");
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /note\.md:2 : adresse email/);
+    assert.doesNotMatch(output, /camille/);
+  });
+
+  it("a secret in a staged file is refused, and never shown", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("config.ts", `export const token = "${token}";\n`);
+    git("add", "config.ts");
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /config\.ts:1 : secret/);
+    assert.ok(!output.includes("AbCdEf"));
+  });
+
+  it("a clean staged file is accepted, and a file that is not staged is not read", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("propre.md", "# Propre\n");
+    write("brouillon.md", email);
+    git("add", "propre.md");
+    assert.deepEqual(await guard(["staged"]), { status: 0, output: "" });
+  });
+
+  it("a forbidden file is refused, even when it is binary", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("cv.pdf", "%PDF\0");
+    git("add", "cv.pdf");
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /cv\.pdf : fichier interdit/);
+  });
+
+  it("a file name that holds personal data is refused, and never shown", async (t) => {
+    const { git, write, guard } = repository(t);
+    write(`${email}.md`, `${email}\n`);
+    git("add", ".");
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /nom de fichier/);
+    assert.doesNotMatch(output, /camille/);
+  });
+
+  it("the branch name is read", async (t) => {
+    const { git, guard } = repository(t);
+    git("switch", "--quiet", "--create", email);
+    const { status, output } = await guard(["staged"]);
+    assert.equal(status, 1);
+    assert.match(output, /nom de la branche:1 : adresse email/);
+  });
+
+  it("the commit message is read, without its comments nor its diff", async (t) => {
+    const { write, guard } = repository(t);
+    const scissors = "# ------------------------ >8 ------------------------";
+    write("message", `Titre\n\n# ${email}\n${scissors}\n-${email}\n`);
+    assert.equal((await guard(["message", "message"])).status, 0);
+    write("message", `Titre\n\nVu avec ${email}\n`);
+    const { status, output } = await guard(["message", "message"]);
+    assert.equal(status, 1);
+    assert.match(output, /message de commit:3 : adresse email/);
+  });
+
+  it("repository reads the tracked files, the new messages and the branch of the pull request", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("propre.md", "# Propre\n");
+    git("add", "propre.md");
+    git("commit", "--quiet", "--message", "Premier");
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    assert.deepEqual(await guard(["repository"]), { status: 0, output: "" });
+    assert.equal(
+      (await guard(["repository"], { GITHUB_HEAD_REF: email })).status,
+      1,
+    );
+
+    git("commit", "--quiet", "--allow-empty", "--message", `Vu avec ${email}`);
+    assert.match(
+      (await guard(["repository"])).output,
+      /message du commit [0-9a-f]+:1 : adresse email/,
+    );
+
+    git("update-ref", "refs/remotes/origin/main", "HEAD");
+    write("sale.md", email);
+    git("add", "sale.md");
+    assert.match(
+      (await guard(["repository"])).output,
+      /sale\.md:1 : adresse email/,
+    );
+  });
+
+  it("an unknown mode is refused, rather than checking nothing", async (t) => {
+    const { status, output } = await repository(t).guard(["stagde"]);
+    assert.equal(status, 1);
+    assert.match(output, /Utilisation/);
+  });
+});
