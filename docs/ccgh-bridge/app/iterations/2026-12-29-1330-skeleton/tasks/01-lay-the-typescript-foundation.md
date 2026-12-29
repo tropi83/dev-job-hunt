@@ -3,10 +3,10 @@ title: Poser le socle TypeScript
 order: 1
 issue: 2
 github:
-  state: open
+  state: closed
   pr: 8
   merged_at: 2026-12-29T18:30:02Z
-  synced_at: 2026-12-29T18:30:27.949Z
+  synced_at: 2026-12-29T20:39:58.261Z
 ---
 
 # Poser le socle TypeScript

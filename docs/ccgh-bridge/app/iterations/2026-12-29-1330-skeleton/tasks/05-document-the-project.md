@@ -3,10 +3,10 @@ title: Documenter le projet
 order: 5
 issue: 6
 github:
-  state: open
+  state: closed
   pr: 12
   merged_at: 2026-12-29T19:54:11Z
-  synced_at: 2026-12-29T19:54:30.760Z
+  synced_at: 2026-12-29T20:39:58.259Z
 ---
 
 # Documenter le projet

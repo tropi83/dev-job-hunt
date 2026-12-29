@@ -3,10 +3,10 @@ title: Refuser les mots de chacun
 order: 4
 issue: 5
 github:
-  state: open
+  state: closed
   pr: 11
   merged_at: 2026-12-29T19:23:27Z
-  synced_at: 2026-12-29T19:23:47.020Z
+  synced_at: 2026-12-29T20:39:58.259Z
 ---
 
 # Refuser les mots de chacun
