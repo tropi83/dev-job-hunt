@@ -1,6 +1,6 @@
 ---
 title: Speak English
-status: active
+status: shipped
 depends_on: []
 impacts: []
 validated_by: tropi83
