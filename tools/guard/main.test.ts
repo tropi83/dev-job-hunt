@@ -45,7 +45,7 @@ function repository(t: TestContext) {
   );
   return {
     git,
-    write: (path: string, text: string) => {
+    write: (path: string, text: string | Buffer) => {
       writeFileSync(join(cwd, path), text);
     },
     guard: (args: string[], extra: NodeJS.ProcessEnv = {}) =>
@@ -137,6 +137,18 @@ describe("the guard", { concurrency: true }, () => {
       status: 0,
       output: "",
     });
+  });
+
+  it("a personal list that is not in UTF-8 is refused, rather than ignored", async (t) => {
+    const { write, guard } = repository(t);
+    // What PowerShell 5.1 writes with ">", then with Set-Content.
+    for (const encoding of ["utf16le", "latin1"] as const) {
+      const list = Buffer.from("Société Inventée\n", encoding);
+      write(".git/donnees/guard-words.txt", list);
+      const { status, output } = await guard(["staged"]);
+      assert.equal(status, 1, encoding);
+      assert.match(output, /guard-words\.txt n'est pas en UTF-8/);
+    }
   });
 
   it("the branch name is read", async (t) => {
