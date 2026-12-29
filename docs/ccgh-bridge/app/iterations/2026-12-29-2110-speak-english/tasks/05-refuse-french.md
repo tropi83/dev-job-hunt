@@ -3,10 +3,10 @@ title: Refuse French
 order: 5
 issue: 24
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2026-12-29T21:53:11.356Z
 ---
 
 # Refuse French

@@ -3,10 +3,10 @@ title: Speak English in the command
 order: 1
 issue: 20
 github:
-  state: null
+  state: open
   pr: 25
   merged_at: 2026-12-29T21:52:38Z
-  synced_at: 2026-12-29T21:53:05.807Z
+  synced_at: 2026-12-29T21:53:11.358Z
 ---
 
 # Speak English in the command
