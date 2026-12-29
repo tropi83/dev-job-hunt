@@ -1,8 +1,10 @@
 ---
-title: Speak english
-status: draft
+title: Speak English
+status: ready
 depends_on: []
 impacts: []
+validated_by: tropi83
+validated_at: 2026-12-29T21:44:18.268Z
 ---
 
 # Speak English
