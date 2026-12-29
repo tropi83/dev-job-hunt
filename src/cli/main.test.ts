@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -74,4 +77,19 @@ test("DEV_JOB_HUNT_DEBUG=1 is ignored in CI, where logs are public", () => {
   const env = { DEV_JOB_HUNT_DEBUG: "1", CI: "true" };
   const { stderr } = start(["--help"], { broken: true, env });
   assert.equal(stderr, "Erreur inattendue (Error, EIO).\n");
+});
+
+test("doctor refuses a real folder in a git repository, and does not create it", (t) => {
+  const repository = mkdtempSync(join(tmpdir(), "doctor-"));
+  t.after(() => {
+    rmSync(repository, { recursive: true, force: true });
+  });
+  mkdirSync(join(repository, ".git"));
+  const dataDir = join(repository, "donnees");
+  const { status, stdout } = start(["doctor"], {
+    env: { DEV_JOB_HUNT_DATA_DIR: dataDir },
+  });
+  assert.equal(status, 20);
+  assert.match(stdout, /dépôt git/);
+  assert.equal(existsSync(dataDir), false);
 });

@@ -3,6 +3,10 @@ export const errorNames = [
   "unexpected",
   "command-unknown",
   "arguments-invalid",
+  "data-dir-relative",
+  "data-dir-in-git-repo",
+  "data-dir-not-a-folder",
+  "data-dir-not-writable",
 ] as const;
 
 export type ErrorName = (typeof errorNames)[number];
