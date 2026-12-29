@@ -1,8 +1,8 @@
 ---
 title: Choisir la licence MIT
 date: 2026-12-29
-issue: null
-pr: null
+issue: 18
+pr: 17
 ---
 
 # Choisir la licence MIT
