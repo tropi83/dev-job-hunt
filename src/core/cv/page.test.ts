@@ -1,0 +1,180 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  inventedFont,
+  inventedManifest,
+  inventedTheme,
+} from "../../testing/theme.ts";
+import { visibleText } from "../../testing/visible-text.ts";
+import { readTheme } from "../theme/theme.ts";
+import { findUnsupported } from "./characters.ts";
+import { exampleCv } from "./example.ts";
+import type { Cv } from "./format.ts";
+import { writePage } from "./page.ts";
+
+function themeWith(changes: Parameters<typeof inventedTheme>[0] = {}) {
+  const theme = readTheme(inventedTheme(changes));
+  assert.ok(theme.ok);
+  return theme.value;
+}
+
+const theme = themeWith();
+
+function cvWith(
+  sections: Cv["sections"],
+  basics: Partial<Cv["basics"]> = {},
+): Cv {
+  return { ...exampleCv, sections, basics: { ...exampleCv.basics, ...basics } };
+}
+
+const textsOf = (cv: Cv) => writePage(cv, theme).texts.map(({ text }) => text);
+
+test("the texts come in the order of reading, and are all of the page", () => {
+  const { html, texts } = writePage(exampleCv, theme);
+  assert.deepEqual(
+    texts.slice(0, 9).map(({ text }) => text),
+    [
+      "Camille",
+      "EXEMPLE",
+      "Web developer",
+      "Example City",
+      "camille@example.com",
+      "camille.example.com",
+      "Profile",
+      texts[7]?.text,
+      "Skills",
+    ],
+  );
+  assert.equal(
+    visibleText(html),
+    texts
+      .map(({ text }) => text)
+      .join("")
+      .replace(/\s/gu, ""),
+  );
+});
+
+test("the dates come before what they date, and the lines after", () => {
+  const work = exampleCv.sections.filter(({ type }) => type === "work");
+  assert.deepEqual(textsOf(cvWith(work)).slice(8, 16), [
+    "Experience",
+    "2023 - 2026",
+    "Full stack developer",
+    "Fictional Workshop",
+    "Example City",
+    "Cut the build from ",
+    "12 to 3 minutes",
+    "on every branch",
+  ]);
+});
+
+test("in education, the first column comes before the second", () => {
+  const cv = cvWith([
+    {
+      type: "education",
+      title: "Education",
+      items: [
+        { studyType: "Right", column: 2 },
+        { studyType: "Left", column: 1 },
+        { studyType: "Left too" },
+      ],
+    },
+  ]);
+  const { html, texts } = writePage(cv, theme);
+  assert.deepEqual(
+    texts.slice(-3).map(({ text }) => text),
+    ["Left", "Left too", "Right"],
+  );
+  assert.equal(texts.at(-1)?.field, "sections[0].items[0].studyType");
+  assert.equal(html.match(/class="cv-column"/gu)?.length, 2);
+});
+
+test("a hostile text is shown as it is written", () => {
+  const hostile = `</p><script>run('a')</script><img src="x"> & **bold**`;
+  const cv = cvWith([
+    { type: "other", title: "Other", lines: [hostile, [{ bold: hostile }]] },
+  ]);
+  const { html, texts } = writePage(cv, theme);
+  assert.doesNotMatch(html, /<script|<img/u);
+  assert.equal(html.split("&lt;script&gt;run(&#39;a&#39;)").length, 3);
+  assert.equal(texts.at(-1)?.text, hostile);
+  assert.ok(visibleText(html).endsWith(hostile.replace(/\s/gu, "")));
+});
+
+test("bold and line breaks are the only marks", () => {
+  const cv = cvWith([
+    {
+      type: "other",
+      title: "Other",
+      lines: [["a", { bold: "b" }, { break: true }, "c"]],
+    },
+  ]);
+  assert.match(
+    writePage(cv, theme).html,
+    /<li class="cv-line">a<strong class="cv-bold">b<\/strong><br>c<\/li>/u,
+  );
+});
+
+test("the page is in the language of the CV, and allows nothing but itself", () => {
+  const { html } = writePage({ ...exampleCv, language: "fr-FR" }, theme);
+  assert.match(html, /^<!doctype html>\n<html lang="fr-FR">/u);
+  assert.match(
+    html,
+    /content="default-src 'none'; style-src 'unsafe-inline'; font-src data:"/u,
+  );
+  assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/u);
+  assert.match(html, /@font-face\{font-family:"Invented";font-weight:400;/u);
+  assert.match(html, /style="--cv-scale:1"/u);
+});
+
+test("each title is a heading of the second level", () => {
+  const contactsTitle = "Contact";
+  const cv = cvWith(exampleCv.sections, { contactsTitle });
+  const { html, titles } = writePage(cv, theme);
+  assert.equal(titles, 10);
+  assert.equal(html.match(/<h2 /gu)?.length, 10);
+  assert.equal(html.match(/<h1 /gu)?.length, 1);
+  assert.equal(writePage(exampleCv, theme).titles, 9);
+});
+
+test("a drawing goes in its place, and an icon beside its contact", () => {
+  const icon = '<svg><path d="M1 1h1"/></svg>';
+  const drawn = themeWith({ "icons/email.svg": icon });
+  const { html } = writePage(exampleCv, drawn);
+  assert.equal(html.match(/class="cv-drawing cv-drawing-page"/gu)?.length, 1);
+  // The invented theme only draws under the title of the section "work".
+  assert.equal(html.match(/class="cv-drawing cv-drawing-title"/gu)?.length, 1);
+  assert.match(
+    html,
+    /<section class="cv-section cv-work"><h2 class="cv-title"><span class="cv-drawing cv-drawing-title"><svg /u,
+  );
+  assert.match(
+    html,
+    /<li class="cv-contact cv-contact-email"><span class="cv-icon"><svg aria-hidden="true"><path d="M1 1h1">/u,
+  );
+});
+
+test("a drawing without a list of titles goes under each of them", () => {
+  const drawings = [{ place: "title", file: "drawings/title.svg" }];
+  const drawn = themeWith({
+    "theme.json": JSON.stringify({ ...inventedManifest, drawings }),
+  });
+  const { html, titles } = writePage(exampleCv, drawn);
+  assert.equal(html.split("cv-drawing cv-drawing-title").length - 1, titles);
+});
+
+test("a character that one of the fonts lacks is found, by its field", () => {
+  const known = inventedFont({
+    characters: "abcdefghijklmnopqrstuvwxyzACDELMPWX .'@",
+  });
+  const { fonts } = themeWith({ "fonts/regular.ttf": known });
+  const cv = cvWith(
+    [{ type: "other", title: "a", lines: ["b", ["c", { bold: "\u2192 d" }]] }],
+    { label: "\u0416" },
+  );
+  assert.deepEqual(findUnsupported(writePage(cv, theme).texts, fonts), [
+    "basics.label",
+    "basics.summary.text",
+    "sections[0].lines[1]",
+  ]);
+});
