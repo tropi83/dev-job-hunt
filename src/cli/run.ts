@@ -1,4 +1,7 @@
 import { parseArgs } from "node:util";
+import type { OpenBrowser } from "../core/browser.ts";
+import { dataPaths } from "../core/cv/data-paths.ts";
+import { findLeftovers } from "../core/cv/leftovers.ts";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
 import type { Exporter } from "../core/cv/export-cv.ts";
@@ -50,18 +53,39 @@ export async function run(
 
 async function doctor(
   json: boolean,
-  { environment, fileSystem }: Ports,
+  { environment, fileSystem, disk, openBrowser }: Ports,
 ): Promise<Outcome> {
+  const { platform } = environment;
   const location = locateDataDir(environment);
-  const report = await checkDataDir(location, environment.platform, fileSystem);
+  const report = await checkDataDir(location, platform, fileSystem);
   const { problem, ...dataDir } = report;
+  const paths = dataPaths(location.path, platform);
+  // Nothing is looked for in a folder that must not be used.
+  const leftovers =
+    problem === null ? await findLeftovers({ disk, paths }) : [];
+  const browserVersion = await versionOf(openBrowser);
+  const errors: ErrorName[] = [
+    ...(problem === null ? [] : [problem]),
+    ...(browserVersion === null ? (["browser-not-found"] as const) : []),
+  ];
+  const browser =
+    browserVersion === null
+      ? null
+      : { name: "chrome", version: browserVersion };
   return {
-    exitCode: problem === null ? exitCodes.ok : exitCodes.problemFound,
+    exitCode: errors.length === 0 ? exitCodes.ok : exitCodes.problemFound,
     stdout: json
-      ? toJson(problem === null ? [] : [problem], { dataDir })
-      : `${doctorReport(report)}\n`,
+      ? toJson(errors, { dataDir, browser, leftovers })
+      : `${doctorReport({ dataDir: report, browserVersion, leftovers })}\n`,
     stderr: "",
   };
+}
+
+/** Opens the browser for real: one that cannot start would not make a PDF either. */
+async function versionOf(openBrowser: OpenBrowser): Promise<string | null> {
+  const browser = await openBrowser();
+  await browser?.close();
+  return browser?.version ?? null;
 }
 
 /** Read apart from the other arguments: a wrong option must not turn the JSON off. */

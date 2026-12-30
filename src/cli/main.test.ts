@@ -167,3 +167,15 @@ test("cv export makes its own PDF, whatever the preview holds", (t) => {
   const pdf = readFileSync(join(path, "CV_Camille_EXEMPLE_Web_developer.pdf"));
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
 });
+
+test("doctor shows the version of the real Chrome", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "doctor-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const { status, stdout, stderr } = start(["doctor"], {
+    env: { DEV_JOB_HUNT_DATA_DIR: dataDir },
+  });
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.match(stdout, /^Google Chrome: \d+\.[\d.]+$/m);
+});

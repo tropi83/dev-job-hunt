@@ -8,7 +8,9 @@ node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts --help
 ```
 
-`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it.
+`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it. It opens Google
+Chrome and shows its version. It also shows what an export or a preview that was cut has left in this folder, whose name starts with
+`.prepared-`: it is yours to delete, once no other export is running.
 
 `cv new` creates a CV to fill in the folder of your data, and never replaces one. It starts from the CV of an invented person.
 With `--from`, it copies one of yours instead, and the copy keeps the name of its origin.
@@ -50,7 +52,8 @@ With `--json`, the standard output only holds JSON, on one line:
 - `schema` changes when a field disappears or changes its meaning. A field that is added does not change it.
 - `errors` holds names of the list below. It is empty when `ok` is `true`.
 
-`doctor` adds `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
+`doctor` adds `browser`, with its `name` and its `version`, or `null`, `leftovers`, the paths of what was left by a cut, and
+`dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
 do not publish this output.
 
 The `cv` commands add `path`, the one of what they wrote: do not publish it either. Some errors add what explains them, never a
