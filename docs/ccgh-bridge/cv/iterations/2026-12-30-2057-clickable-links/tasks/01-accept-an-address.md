@@ -3,10 +3,10 @@ title: Accept an address
 order: 1
 issue: 58
 github:
-  state: null
+  state: open
   pr: 62
   merged_at: 2026-12-30T22:10:24Z
-  synced_at: 2026-12-30T22:10:44.762Z
+  synced_at: 2026-12-30T22:10:51.624Z
 ---
 
 # Accept an address
