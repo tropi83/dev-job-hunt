@@ -122,6 +122,26 @@ const invalid: [string, string, string[]][] = [
     }),
     ["sections[1].type"],
   ],
+  [
+    "an address that a link may not have",
+    basicsWith({
+      contacts: [{ type: "url", text: "Site", url: "javascript:alert(1)" }],
+    }),
+    ["basics.contacts[0].url"],
+  ],
+  [
+    "an address in a section that has none",
+    exampleWith({
+      sections: [
+        {
+          type: "interests",
+          title: "Interests",
+          items: [{ name: "Chess", url: "https://example.com" }],
+        },
+      ],
+    }),
+    ["sections[0].items[0].url"],
+  ],
   ["a theme that leaves its folder", exampleWith({ theme: "../x" }), ["theme"]],
   ["a scale of zero", exampleWith({ scale: 0 }), ["scale"]],
 ];
@@ -138,6 +158,26 @@ test("control characters are removed, and a line break in a string is a space", 
   );
   assert.ok(result.ok);
   assert.equal(result.value.basics.label, "Web developer here");
+});
+
+test("a contact and the items of four sections may have an address", () => {
+  const url = "https://Example.com";
+  const written = "https://example.com/";
+  const sections = [
+    { type: "work", title: "Work", items: [{ position: "Developer", url }] },
+    { type: "projects", title: "Projects", items: [{ name: "Atlas", url }] },
+    { type: "education", title: "School", items: [{ studyType: "Web", url }] },
+    { type: "certificates", title: "Proofs", items: [{ name: "Web", url }] },
+  ];
+  const contacts = [{ type: "url", text: "Site", url }];
+  const basics = { ...exampleCv.basics, contacts };
+  const result = readCv(exampleWith({ basics, sections }));
+  assert.ok(result.ok);
+  assert.equal(result.value.basics.contacts[0]?.url, written);
+  assert.deepEqual(
+    result.value.sections.map((it) => "items" in it && it.items[0]),
+    sections.map(({ items: [item] }) => ({ ...item, url: written })),
+  );
 });
 
 test("a CV of today is still read once a later version adds a section", () => {
