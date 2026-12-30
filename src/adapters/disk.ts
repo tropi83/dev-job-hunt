@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
-import { basename, dirname, join } from "node:path";
+import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
+import { basename, dirname, join, relative, sep } from "node:path";
 import type { Disk } from "../core/disk.ts";
 import { orElse } from "./or-else.ts";
 
@@ -10,6 +10,7 @@ const heldCodes = ["EPERM", "EACCES", "EBUSY"];
 export const disk: Disk = {
   readText: (path) =>
     orElse(["ENOENT", "ENOTDIR"], readFile(path, "utf8"), null),
+  readFolder: (path) => orElse(["ENOENT", "ENOTDIR"], readFiles(path), null),
   createFile: (path, content) =>
     orElse(["EEXIST"], writeNew(path, content), false),
   replaceFile: async (path, content) => {
@@ -29,6 +30,26 @@ export const disk: Disk = {
     }
   },
 };
+
+/** Links are left out: a folder only holds what is really in it. */
+async function readFiles(folder: string): Promise<Map<string, Uint8Array>> {
+  const entries = await readdir(folder, {
+    recursive: true,
+    withFileTypes: true,
+  });
+  const paths = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .map((path) => relative(folder, path).split(sep).join("/"))
+    .sort();
+  const contents = await Promise.all(
+    paths.map(async (path): Promise<[string, Uint8Array]> => [
+      path,
+      await readFile(join(folder, path)),
+    ]),
+  );
+  return new Map(contents);
+}
 
 /** For their owner only. Windows ignores these rights, and gives those of the parent folder. */
 async function writeNew(

@@ -19,6 +19,17 @@ export function memoryDisk(
           : new TextDecoder().decode(content),
       );
     },
+    readFolder: (path) => {
+      const inside = [...files]
+        .filter(([it]) => it.startsWith(`${path}/`))
+        .map(([it, content]): [string, Uint8Array] => [
+          it.slice(path.length + 1),
+          typeof content === "string"
+            ? new TextEncoder().encode(content)
+            : content,
+        ]);
+      return Promise.resolve(inside.length === 0 ? null : new Map(inside));
+    },
     createFile: (path, content) => {
       if (files.has(path)) return Promise.resolve(false);
       files.set(path, content);
