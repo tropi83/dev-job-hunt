@@ -16,15 +16,15 @@
 
 An arrow goes from the one that knows to the one that is known. `core` knows nobody.
 
-| Folder              | Holds                                                                  | Never imports                                              |
-| ------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `src/core`          | the logic, the names of errors, and the ports: the interfaces it needs | the other folders, nor a module of Node except `node:path` |
-| `src/adapters`      | one real implementation of each port                                   | `cli`, `messages`                                          |
-| `src/messages`      | the texts for the user                                                 |                                                            |
-| `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                               |
-| `tools/guard`       | the guard that protects the repository. It is not part of the product  |                                                            |
-| `tools/language`    | the check that keeps the repository in English                         |                                                            |
-| `tools/messages.ts` | the texts of the tools                                                 |                                                            |
+| Folder              | Holds                                                                  | Never imports                                                                          |
+| ------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/core`          | the logic, the names of errors, and the ports: the interfaces it needs | the other folders, nor a package except `zod`, nor a module of Node except `node:path` |
+| `src/adapters`      | one real implementation of each port                                   | `cli`, `messages`                                                                      |
+| `src/messages`      | the texts for the user                                                 |                                                                                        |
+| `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                                                           |
+| `tools/guard`       | the guard that protects the repository. It is not part of the product  |                                                                                        |
+| `tools/language`    | the check that keeps the repository in English                         |                                                                                        |
+| `tools/messages.ts` | the texts of the tools                                                 |                                                                                        |
 
 ESLint refuses the imports of the right column: see `eslint.config.js`.
 
