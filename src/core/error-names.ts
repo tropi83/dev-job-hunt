@@ -7,6 +7,12 @@ export const errorNames = [
   "data-dir-in-git-repo",
   "data-dir-not-a-folder",
   "data-dir-not-writable",
+  "cv-name-invalid",
+  "cv-not-found",
+  "cv-already-exists",
+  "cv-unreadable",
+  "cv-invalid",
+  "cv-version-newer",
 ] as const;
 
 export type ErrorName = (typeof errorNames)[number];

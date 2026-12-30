@@ -3,8 +3,8 @@
 Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
 applications, while their data stays at home.
 
-**State**: the skeleton. A single command, `doctor`, says whether the tool is ready. Next, in this order: the CV engine, the
-skills, the France Travail API, the dashboard.
+**State**: the CV engine is being written. `doctor` says whether the tool is ready, and `cv new` creates a CV. Next, in this
+order: the PDF of a CV, the skills, the France Travail API, the dashboard.
 
 ## Install
 

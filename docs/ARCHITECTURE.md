@@ -22,6 +22,7 @@ An arrow goes from the one that knows to the one that is known. `core` knows nob
 | `src/adapters`      | one real implementation of each port                                   | `cli`, `messages`                                                                      |
 | `src/messages`      | the texts for the user                                                 |                                                                                        |
 | `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                                                           |
+| `src/testing`       | what several tests share. The program never imports it                 |                                                                                        |
 | `tools/guard`       | the guard that protects the repository. It is not part of the product  |                                                                                        |
 | `tools/language`    | the check that keeps the repository in English                         |                                                                                        |
 | `tools/messages.ts` | the texts of the tools                                                 |                                                                                        |

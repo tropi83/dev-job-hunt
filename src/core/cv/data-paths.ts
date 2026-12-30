@@ -1,0 +1,19 @@
+import { posix, win32 } from "node:path";
+import { currentVersion } from "./migrations.ts";
+
+/** Where each thing lives in the data folder. The names it receives have been checked. */
+export interface DataPaths {
+  readonly cv: (name: string) => string;
+  readonly schema: string;
+}
+
+export function dataPaths(
+  folder: string,
+  platform: NodeJS.Platform,
+): DataPaths {
+  const { join } = platform === "win32" ? win32 : posix;
+  return {
+    cv: (name) => join(folder, "cvs", `${name}.json`),
+    schema: join(folder, "schemas", `cv-${String(currentVersion)}.json`),
+  };
+}
