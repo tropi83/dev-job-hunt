@@ -4,9 +4,9 @@ order: 10
 issue: 42
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.553Z
+  pr: 53
+  merged_at: 2026-12-30T17:07:52Z
+  synced_at: 2026-12-30T17:08:14.179Z
 ---
 
 # Keep every export
