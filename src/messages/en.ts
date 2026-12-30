@@ -65,6 +65,7 @@ const checkMessages = {
   fonts:
     "a font is not one of the theme, or it is not embedded as it should be",
   tags: "the tags do not follow the titles, or hold a figure or a form field",
+  links: "the links are not those of the CV, or not in its order",
 } satisfies Record<PdfCheck, string>;
 
 export function problemReport(problem: MakingProblem): string {

@@ -3,15 +3,18 @@ import type { Titled } from "../theme/manifest.ts";
 import type { Theme } from "../theme/theme.ts";
 import type { Cv, Section, Text } from "./format.ts";
 import {
+  addressesOf,
   box,
   countTags,
   escapeHtml,
   leavesOf,
+  link,
   toHtml,
   type Box,
   type Leaf,
   type Node,
 } from "./html.ts";
+import { addressIn } from "./link.ts";
 
 /*
  * The classes of the page, for the style sheet of a theme:
@@ -26,6 +29,7 @@ import {
  *     cv-item              cv-head (cv-dates, cv-item-title, cv-item-place, cv-item-location)
  *     cv-keywords          cv-keyword
  *     cv-lines             cv-line, which every line of running text bears
+ *     cv-link              inside the text that leads somewhere
  *     cv-bold
  */
 
@@ -34,6 +38,8 @@ export interface Page {
   /** What the PDF has to hold, in the order of reading. */
   readonly texts: readonly Leaf[];
   readonly titles: number;
+  /** The addresses of its links, in the same order. */
+  readonly links: readonly string[];
 }
 
 /** Writes the page of a CV. It loads nothing: the fonts and the drawings are in it. */
@@ -65,7 +71,12 @@ export function writePage(cv: Cv, theme: Theme): Page {
 <body>${body}</body>
 </html>
 `;
-  return { html, texts: leavesOf(sheet), titles: countTags(sheet, "h2") };
+  return {
+    html,
+    texts: leavesOf(sheet),
+    titles: countTags(sheet, "h2"),
+    links: addressesOf(sheet),
+  };
 }
 
 const policy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
@@ -79,6 +90,7 @@ const baseStyle = `
 .cv-bold { position: static }
 .cv { width: 210mm; height: 297mm; print-color-adjust: exact }
 .cv ul { list-style: none }
+.cv-link { color: inherit; text-decoration: none }
 .cv svg { display: block; width: 100%; height: 100% }
 .cv-drawing { position: absolute; inset: 0; overflow: hidden }
 `;
@@ -109,12 +121,17 @@ function header({ firstName, lastName, label }: Cv["basics"]): Box {
 function contacts(basics: Cv["basics"], theme: Theme): Box[] {
   if (basics.contacts.length === 0) return [];
   const title = basics.contactsTitle;
-  const items = basics.contacts.map(({ type, text }, index) =>
+  const items = basics.contacts.map(({ type, text, url }, index) =>
     box("li", `cv-contact cv-contact-${type}`, [
       box("span", "cv-icon", [{ svg: theme.icons[type] }]),
-      box("span", "cv-contact-text", [
-        ...words(text, ["basics", "contacts", index, "text"]),
-      ]),
+      box(
+        "span",
+        "cv-contact-text",
+        linked(
+          url ?? addressIn(type, text),
+          words(text, ["basics", "contacts", index, "text"]),
+        ),
+      ),
     ]),
   );
   return [
@@ -164,6 +181,7 @@ type TextField =
 /** What the items of the sections have, all together: each section only has some of it. */
 type Item = Readonly<Partial<Record<TextField, Text | undefined>>> & {
   readonly dates?: string | undefined;
+  readonly url?: string | undefined;
   readonly description?: Text | undefined;
   readonly keywords?: readonly Text[] | undefined;
   readonly highlights?: readonly Text[] | undefined;
@@ -183,6 +201,14 @@ const headFields: Readonly<
   languages: ["language", "fluency"],
   interests: ["name"],
 };
+
+/** What bears the link of an item: the first of these fields that it has. */
+const linkFields: readonly TextField[] = [
+  "institution",
+  "name",
+  "position",
+  "studyType",
+];
 
 const headClasses = ["cv-item-title", "cv-item-place", "cv-item-location"];
 
@@ -215,11 +241,15 @@ function itemBox(
     item.dates === undefined
       ? []
       : [box("span", "cv-dates", words(item.dates, [...path, "dates"]))];
+  const linkField = linkFields.find((field) => item[field] !== undefined);
   const others = fields.flatMap((field, index) => {
     const text = field === undefined ? undefined : item[field];
     if (field === undefined || text === undefined) return [];
     const className = headClasses[index] ?? "";
-    return [box("span", className, words(text, [...path, field]))];
+    const address = field === linkField ? item.url : undefined;
+    return [
+      box("span", className, linked(address, words(text, [...path, field]))),
+    ];
   });
   const head = [...dates, ...others].flatMap((it): Node[] => [
     it,
@@ -276,6 +306,12 @@ function drawings(
       ({ of }) => of === null || (titled !== undefined && of.includes(titled)),
     )
     .map(({ svg }) => box("span", `cv-drawing cv-drawing-${place}`, [{ svg }]));
+}
+
+function linked(address: string | null | undefined, text: Node[]): Node[] {
+  return address === null || address === undefined
+    ? text
+    : [link(address, text)];
 }
 
 function words(text: Text, path: Path): Node[] {

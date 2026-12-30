@@ -84,6 +84,63 @@ test("the drawings and the icons change neither the text nor the tags", async ()
   assert.ok(withAll.roles.includes("H1"));
 });
 
+test("the links are in the PDF as they were written, each with its tag", async () => {
+  const { links, roles } = await pdfOf(page.html);
+  assert.deepEqual(links, [
+    "mailto:camille@example.com",
+    "https://camille.example.com/",
+    "https://atlas.example.com/",
+    "https://institute.example.com/accessible-web",
+  ]);
+  assert.deepEqual(links, page.links);
+  assert.equal(roles.filter((role) => role === "Link").length, links.length);
+});
+
+test("a link on several lines, with bold in it, passes every check", async () => {
+  const long = "a title that goes on and on ".repeat(6);
+  const url = "https://example.com/%C3%A9?a=%27b%27&c=%22";
+  const longPage = writePage(
+    {
+      ...exampleCv,
+      sections: [
+        {
+          type: "projects",
+          title: "Projects",
+          items: [
+            { name: [long, { bold: "with bold " }, long], url },
+            { name: "Another", url: "https://example.com/" },
+          ],
+        },
+      ],
+    },
+    theme,
+  );
+  const pdf = await pdfOf(longPage.html);
+  assert.ok(pdf.links.filter((it) => it === url).length > 1);
+  assert.equal(checkPdf(pdf, longPage, theme.fonts), null);
+});
+
+test("the links change neither the text nor its place", async () => {
+  const bare = page.html
+    .replace(/<a class="cv-link" [^>]*>/gu, "")
+    .replaceAll("</a>", "");
+  const [withLinks, without] = [await pdfOf(page.html), await pdfOf(bare)];
+  assert.deepEqual(without.links, []);
+  assert.equal(withLinks.text, without.text);
+  assert.deepEqual(withLinks.boxes, without.boxes);
+  assert.equal(checkPdf(without, page, theme.fonts), "links");
+});
+
+test("an address that is not the one of the engine is refused", async () => {
+  const other = page.html.replace(
+    "https://atlas.example.com/",
+    "javascript:alert(1)",
+  );
+  const pdf = await pdfOf(other);
+  assert.ok(pdf.links.includes("javascript:alert(1)"));
+  assert.equal(checkPdf(pdf, page, theme.fonts), "links");
+});
+
 test("a text that the style sheet adds, hides or moves is refused", async () => {
   assert.equal(await styled('.cv-label::after { content: "more" }'), "text");
   assert.equal(await styled(".cv-label { display: none }"), "text");

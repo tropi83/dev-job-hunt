@@ -1,12 +1,12 @@
 ---
 title: Check the links
 order: 4
-issue: null
+issue: 61
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 65
+  merged_at: 2026-12-30T22:15:32Z
+  synced_at: 2026-12-30T22:15:53.874Z
 ---
 
 # Check the links

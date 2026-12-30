@@ -1,12 +1,12 @@
 ---
 title: Accept an address
 order: 1
-issue: null
+issue: 58
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 62
+  merged_at: 2026-12-30T22:10:24Z
+  synced_at: 2026-12-30T22:10:51.624Z
 ---
 
 # Accept an address

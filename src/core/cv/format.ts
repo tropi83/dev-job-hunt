@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { readAddress } from "./link.ts";
 import { currentVersion } from "./migrations.ts";
 import { isName } from "./name.ts";
 
@@ -45,6 +46,12 @@ export type Text = z.output<typeof text>;
 
 const texts = z.array(text).min(1);
 
+/** Where a link leads, written in the form that the PDF holds. */
+const address = z
+  .string()
+  .refine((it) => readAddress(it) !== null)
+  .overwrite((it) => readAddress(it) ?? it);
+
 const month = z.string().regex(/^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/u);
 
 const dated = {
@@ -69,11 +76,13 @@ const anySection = z.discriminatedUnion("type", [
     position: text,
     name: text.optional(),
     location: text.optional(),
+    url: address.optional(),
     highlights: texts.optional(),
   }),
   section("projects", {
     ...dated,
     name: text,
+    url: address.optional(),
     description: text.optional(),
     highlights: texts.optional(),
   }),
@@ -81,10 +90,16 @@ const anySection = z.discriminatedUnion("type", [
     ...dated,
     studyType: text,
     institution: text.optional(),
+    url: address.optional(),
     lines: texts.optional(),
     column: z.literal([1, 2]).optional(),
   }),
-  section("certificates", { ...dated, name: text, issuer: text.optional() }),
+  section("certificates", {
+    ...dated,
+    name: text,
+    issuer: text.optional(),
+    url: address.optional(),
+  }),
   section("languages", { language: text, fluency: text.optional() }),
   section("interests", { name: text }),
   z.strictObject({ type: z.literal("other"), title: plain, lines: texts }),
@@ -105,7 +120,13 @@ export const cvFormat = z.strictObject({
     lastName: plain,
     label: plain,
     contactsTitle: plain.optional(),
-    contacts: z.array(z.strictObject({ type: z.enum(contactTypes), text })),
+    contacts: z.array(
+      z.strictObject({
+        type: z.enum(contactTypes),
+        text,
+        url: address.optional(),
+      }),
+    ),
     summary: z.strictObject({ title: plain, text }).optional(),
   }),
   sections: z.array(anySection).superRefine((sections, context) => {

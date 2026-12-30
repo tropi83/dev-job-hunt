@@ -20,6 +20,8 @@ export interface PdfContent {
   /** The tags, in their order. None when the PDF has no tags. */
   readonly roles: readonly string[];
   readonly hasFields: boolean;
+  /** The address of each zone that can be clicked. A link on two lines has two zones. */
+  readonly links: readonly string[];
 }
 
 export type ReadPdf = (bytes: Uint8Array) => Promise<PdfContent>;

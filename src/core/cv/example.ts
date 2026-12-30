@@ -68,6 +68,7 @@ export const exampleCv: Cv = {
         {
           dates: "2025",
           name: "Invented Atlas",
+          url: "https://atlas.example.com/",
           description: "A map of places that do not exist",
           highlights: ["Read by three imaginary schools"],
         },
@@ -96,7 +97,12 @@ export const exampleCv: Cv = {
       type: "certificates",
       title: "Certificates",
       items: [
-        { dates: "2024", name: "Accessible web", issuer: "Example Institute" },
+        {
+          dates: "2024",
+          name: "Accessible web",
+          issuer: "Example Institute",
+          url: "https://institute.example.com/accessible-web",
+        },
       ],
     },
     {
