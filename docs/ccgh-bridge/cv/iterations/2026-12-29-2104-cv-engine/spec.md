@@ -1,9 +1,11 @@
 ---
 title: Cv engine
-status: draft
+status: ready
 depends_on: []
 impacts:
   - app
+validated_by: tropi83
+validated_at: 2026-12-30T16:24:15.417Z
 ---
 
 # Cv engine
