@@ -3,10 +3,10 @@ title: Write the page
 order: 5
 issue: 37
 github:
-  state: open
+  state: closed
   pr: 48
   merged_at: 2026-12-30T16:42:46Z
-  synced_at: 2026-12-30T16:43:05.683Z
+  synced_at: 2026-12-30T19:40:46.973Z
 ---
 
 # Write the page

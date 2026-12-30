@@ -3,10 +3,10 @@ title: Read a theme
 order: 4
 issue: 36
 github:
-  state: open
+  state: closed
   pr: 47
   merged_at: 2026-12-30T16:40:05Z
-  synced_at: 2026-12-30T16:40:24.705Z
+  synced_at: 2026-12-30T19:40:46.975Z
 ---
 
 # Read a theme

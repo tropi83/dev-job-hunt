@@ -3,10 +3,10 @@ title: Keep every export
 order: 10
 issue: 42
 github:
-  state: open
+  state: closed
   pr: 53
   merged_at: 2026-12-30T17:07:52Z
-  synced_at: 2026-12-30T17:08:14.179Z
+  synced_at: 2026-12-30T19:40:46.972Z
 ---
 
 # Keep every export

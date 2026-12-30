@@ -3,10 +3,10 @@ title: Bring the default theme
 order: 6
 issue: 38
 github:
-  state: open
+  state: closed
   pr: 49
   merged_at: 2026-12-30T16:45:56Z
-  synced_at: 2026-12-30T16:46:31.785Z
+  synced_at: 2026-12-30T19:40:46.974Z
 ---
 
 # Bring the default theme

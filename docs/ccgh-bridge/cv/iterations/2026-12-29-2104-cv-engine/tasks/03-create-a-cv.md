@@ -3,10 +3,10 @@ title: Create a CV
 order: 3
 issue: 35
 github:
-  state: open
+  state: closed
   pr: 46
   merged_at: 2026-12-30T16:37:39Z
-  synced_at: 2026-12-30T16:38:01.238Z
+  synced_at: 2026-12-30T19:40:46.967Z
 ---
 
 # Create a CV
