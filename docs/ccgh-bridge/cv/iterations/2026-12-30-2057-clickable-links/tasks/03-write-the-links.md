@@ -4,9 +4,9 @@ order: 3
 issue: 60
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T22:10:51.624Z
+  pr: 64
+  merged_at: 2026-12-30T22:13:54Z
+  synced_at: 2026-12-30T22:14:10.926Z
 ---
 
 # Write the links
