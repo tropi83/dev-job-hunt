@@ -4,9 +4,9 @@ order: 3
 issue: 35
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.548Z
+  pr: 46
+  merged_at: 2026-12-30T16:37:39Z
+  synced_at: 2026-12-30T16:38:01.238Z
 ---
 
 # Create a CV
