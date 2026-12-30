@@ -1,9 +1,11 @@
 ---
 title: Clickable links
-status: draft
+status: ready
 depends_on: []
 impacts:
   - app
+validated_by: tropi83
+validated_at: 2026-12-30T22:00:43.672Z
 ---
 
 # Clickable links
