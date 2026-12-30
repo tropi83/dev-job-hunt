@@ -4,3 +4,7 @@ engineStrict: true
 minimumReleaseAge: 10080
 # One store per checkout, outside AppData, which some Windows applications see as a private copy.
 storeDir: .pnpm-store
+
+# pdfjs-dist only draws pages with it, and its Windows binary is not signed: app/decisions/004.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"
