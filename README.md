@@ -8,7 +8,7 @@ order: the PDF of a CV, the skills, the France Travail API, the dashboard.
 
 ## Install
 
-You need git, [Node 26](https://nodejs.org) and pnpm 11:
+You need git, [Node 26](https://nodejs.org), [Google Chrome](https://www.google.com/chrome/), which makes the PDF, and pnpm 11:
 
 ```
 npm install -g pnpm@11.29.1

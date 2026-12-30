@@ -90,13 +90,15 @@ const anySection = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("other"), title: plain, lines: texts }),
 ]);
 
+export const smallestScale = 0.5;
+
 /** Version 1 of the format, with the names of JSON Resume where they mean the same thing. */
 export const cvFormat = z.strictObject({
   $schema: z.string().optional(),
   version: z.literal(currentVersion),
   language: z.string().regex(/^[a-z]{2,3}(?:-[A-Z]{2})?$/u),
   theme: name.default("default"),
-  scale: z.number().min(0.5).max(1.5).default(1),
+  scale: z.number().min(smallestScale).max(1.5).default(1),
   from: name.optional(),
   basics: z.strictObject({
     firstName: plain,

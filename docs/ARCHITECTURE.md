@@ -48,7 +48,7 @@ ESLint refuses the imports of the right column: see `eslint.config.js`.
 ## The tests
 
 They are beside the code, in `*.test.ts`. Those of `core` and `cli` invent a machine in memory. Those of the adapters and of
-`main.ts` work in a temporary folder. People, companies and paths are invented.
+`main.ts` work in a temporary folder, and with the Google Chrome of the machine. People, companies and paths are invented.
 
 ## The decisions
 
