@@ -4,9 +4,9 @@ order: 1
 issue: 33
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 44
+  merged_at: 2026-12-30T16:31:35Z
+  synced_at: 2026-12-30T16:31:58.612Z
 ---
 
 # Refuse design files
