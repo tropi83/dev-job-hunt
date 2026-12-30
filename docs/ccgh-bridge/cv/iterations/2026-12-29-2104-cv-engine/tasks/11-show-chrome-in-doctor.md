@@ -4,9 +4,9 @@ order: 11
 issue: 43
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.552Z
+  pr: 54
+  merged_at: 2026-12-30T17:11:41Z
+  synced_at: 2026-12-30T17:12:02.958Z
 ---
 
 # Show Chrome in doctor
