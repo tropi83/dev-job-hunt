@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readAddress } from "./link.ts";
+import type { ContactType, Text } from "./format.ts";
+import { addressIn, readAddress } from "./link.ts";
 
 // No country has a code that starts with 0: nobody has the phone numbers of these tests.
 const accepted: [string, string][] = [
@@ -64,3 +65,61 @@ test("an address that holds a password is refused", () => {
   url.password = "invented";
   assert.equal(readAddress(url.href), null);
 });
+
+const addresses: [ContactType, Text, string][] = [
+  ["email", "camille@example.com", "mailto:camille@example.com"],
+  ["email", " camille@example.com ", "mailto:camille@example.com"],
+  [
+    "email",
+    ["camille", { bold: "@example.com" }],
+    "mailto:camille@example.com",
+  ],
+  ["phone", "+0 123-45.67 89", "tel:+0123456789"],
+  ["phone", "+0\u00a0123\u202f4567", "tel:+01234567"],
+  ["url", "camille.example.com", "https://camille.example.com/"],
+  ["url", "http://example.com/a", "http://example.com/a"],
+  ["url", "HTTPS://example.com", "https://example.com/"],
+  ["github", "github.com/camille", "https://github.com/camille"],
+  ["github", "gist.github.com/camille", "https://gist.github.com/camille"],
+  [
+    "linkedin",
+    "www.linkedin.com/in/camille",
+    "https://www.linkedin.com/in/camille",
+  ],
+];
+
+for (const [type, text, address] of addresses) {
+  test(`a contact ${type} that reads ${JSON.stringify(text)} is an address`, () => {
+    assert.equal(addressIn(type, text), address);
+  });
+}
+
+const others: [ContactType, Text][] = [
+  ["email", "camille"],
+  ["email", "Write to camille@example.com"],
+  ["email", "camille@example.com?subject=Hello"],
+  ["email", ["camille@", { break: true }, "example.com"]],
+  ["phone", "123 45 67 89"],
+  ["phone", "+0 (0)123 45 67"],
+  ["phone", "+0 123 45"],
+  ["phone", "+0 123 4567 or later"],
+  ["phone", "+1234567890123456"],
+  ["url", "My portfolio"],
+  ["url", "portfolio"],
+  ["url", "camille@example.com"],
+  ["url", "ftp://example.com"],
+  ["url", "javascript:alert(1)"],
+  ["url", ["example.com", { break: true }, "/a"]],
+  ["github", "camille"],
+  ["github", "camille.example.com"],
+  ["github", "notgithub.com/camille"],
+  ["github", "github.com.example.com/camille"],
+  ["linkedin", "camille.exemple"],
+  ["location", "example.com"],
+];
+
+for (const [type, text] of others) {
+  test(`a contact ${type} that reads ${JSON.stringify(text)} is not one`, () => {
+    assert.equal(addressIn(type, text), null);
+  });
+}
