@@ -4,9 +4,9 @@ order: 9
 issue: 41
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.552Z
+  pr: 52
+  merged_at: 2026-12-30T17:04:15Z
+  synced_at: 2026-12-30T17:04:36.677Z
 ---
 
 # Preview a CV
