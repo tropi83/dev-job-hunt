@@ -4,9 +4,9 @@ order: 2
 issue: 59
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T22:10:51.624Z
+  pr: 63
+  merged_at: 2026-12-30T22:12:16Z
+  synced_at: 2026-12-30T22:12:34.193Z
 ---
 
 # Read the address of a contact
