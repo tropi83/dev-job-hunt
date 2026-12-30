@@ -161,3 +161,11 @@ test(
     assert.deepEqual(readdirSync(parent), []);
   },
 );
+
+test("the names of a folder are read, hidden ones included", async (t) => {
+  const path = folder(t);
+  await disk.createFile(join(path, ".prepared-1", "a.txt"), "");
+  await disk.createFile(join(path, "web.pdf"), "");
+  assert.deepEqual(await disk.readNames(path), [".prepared-1", "web.pdf"]);
+  assert.deepEqual(await disk.readNames(join(path, "absent")), []);
+});

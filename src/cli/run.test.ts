@@ -228,7 +228,7 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(
     text.stdout,
-    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nEverything is ready\.\n$/,
+    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nGoogle Chrome: 1\.2\.3\nEverything is ready\.\n$/,
   );
 
   assert.deepEqual(
@@ -238,8 +238,50 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
       ok: true,
       errors: [],
       dataDir: { path: "/data", source: "variable", exists: true },
+      browser: { name: "chrome", version: "1.2.3" },
+      leftovers: [],
     },
   );
+});
+
+test("doctor closes the browser it opened", async () => {
+  const log: string[] = [];
+  const openBrowser = inventedBrowser({ log });
+  await run(["doctor"], machineWith({}, { openBrowser }));
+  assert.deepEqual(log, ["close"]);
+});
+
+test("doctor shows every problem, and not only the first one", async () => {
+  const openBrowser = () => Promise.resolve(null);
+  const ports = { ...machine("data"), openBrowser };
+  const text = await run(["doctor"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.match(text.stdout, /must be absolute/);
+  assert.match(text.stdout, /Google Chrome is not installed/);
+  assert.doesNotMatch(text.stdout, /ready/);
+
+  const json = await run(["doctor", "--json"], ports);
+  const { errors, browser } = JSON.parse(json.stdout) as Record<
+    string,
+    unknown
+  >;
+  assert.deepEqual(errors, ["data-dir-relative", "browser-not-found"]);
+  assert.equal(browser, null);
+});
+
+test("doctor shows what an export that was cut has left, and leaves it there", async () => {
+  const path = "/data/exports/.prepared-1";
+  const disk = memoryDisk({ [`${path}/a.pdf`]: "" });
+  const ports = machineWith({}, { disk });
+  const text = await run(["doctor"], ports);
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.ok(text.stdout.includes(`  ${path}\n`));
+  const json = await run(["doctor", "--json"], ports);
+  assert.deepEqual(
+    (JSON.parse(json.stdout) as { leftovers: unknown }).leftovers,
+    [path],
+  );
+  assert.ok(disk.files.has(`${path}/a.pdf`));
 });
 
 test("cv new shows the path of the new CV", async () => {

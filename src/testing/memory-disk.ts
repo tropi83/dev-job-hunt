@@ -30,6 +30,12 @@ export function memoryDisk(
         ]);
       return Promise.resolve(inside.length === 0 ? null : new Map(inside));
     },
+    readNames: (path) => {
+      const names = [...files.keys()]
+        .filter((it) => it.startsWith(`${path}/`))
+        .map((it) => it.slice(path.length + 1).split("/")[0] ?? "");
+      return Promise.resolve([...new Set(names)]);
+    },
     createFile: (path, content) => {
       if (files.has(path)) return Promise.resolve(false);
       files.set(path, content);

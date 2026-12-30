@@ -1,3 +1,6 @@
+/** How the name of what waits for its place starts. A program that is cut leaves it behind. */
+export const preparedPrefix = ".prepared-";
+
 /** What the core asks of the disk to keep somebody's data. The folders that miss are created. */
 export interface Disk {
   /** The text of a file, or null when there is none. */
@@ -6,6 +9,8 @@ export interface Disk {
   readonly readFolder: (
     path: string,
   ) => Promise<ReadonlyMap<string, Uint8Array> | null>;
+  /** The names in a folder, in their order. None when it does not exist. */
+  readonly readNames: (path: string) => Promise<readonly string[]>;
   /** Never replaces a file: false when there is one already. */
   readonly createFile: (path: string, content: string) => Promise<boolean>;
   /** Writes beside the place of a file, which does not change yet. */

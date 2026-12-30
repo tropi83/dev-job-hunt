@@ -104,12 +104,17 @@ function detailsOf(problem: MakingProblem): readonly string[] {
   }
 }
 
+export interface DoctorReport {
+  readonly dataDir: DataDirReport;
+  readonly browserVersion: string | null;
+  readonly leftovers: readonly string[];
+}
+
 export function doctorReport({
-  path,
-  source,
-  exists,
-  problem,
-}: DataDirReport): string {
+  dataDir: { path, source, exists, problem },
+  browserVersion,
+  leftovers,
+}: DoctorReport): string {
   const origin =
     source === "variable"
       ? "the variable DEV_JOB_HUNT_DATA_DIR"
@@ -118,8 +123,18 @@ export function doctorReport({
   return [
     `Data folder: ${path}`,
     `Chosen by: ${origin}`,
-    ...(problem === null
-      ? [`State: ${state}`, "Everything is ready."]
-      : [`Problem: ${errorMessages[problem]}`]),
+    problem === null ? `State: ${state}` : `Problem: ${errorMessages[problem]}`,
+    browserVersion === null
+      ? `Problem: ${errorMessages["browser-not-found"]}`
+      : `Google Chrome: ${browserVersion}`,
+    ...(leftovers.length === 0
+      ? []
+      : [
+          "Left by an export or a preview that was cut. Delete it if none is running:",
+          ...leftovers.map((it) => `  ${it}`),
+        ]),
+    ...(problem === null && browserVersion !== null
+      ? ["Everything is ready."]
+      : []),
   ].join("\n");
 }

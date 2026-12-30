@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import type { Disk, PreparedFile, PreparedFolder } from "../core/disk.ts";
+import {
+  preparedPrefix,
+  type Disk,
+  type PreparedFile,
+  type PreparedFolder,
+} from "../core/disk.ts";
 import { fileSystem } from "./file-system.ts";
 import { orElse } from "./or-else.ts";
 
@@ -12,6 +17,8 @@ export const disk: Disk = {
   readText: (path) =>
     orElse(["ENOENT", "ENOTDIR"], readFile(path, "utf8"), null),
   readFolder: (path) => orElse(["ENOENT", "ENOTDIR"], readFiles(path), null),
+  readNames: async (path) =>
+    (await orElse(["ENOENT"], readdir(path), [])).toSorted(),
   createFile: (path, content) =>
     orElse(["EEXIST"], writeNew(path, content), false),
   prepareFile,
@@ -30,7 +37,7 @@ async function prepareFile(
   path: string,
   content: string | Uint8Array,
 ): Promise<PreparedFile> {
-  const prepared = join(dirname(path), `.prepared-${randomUUID()}`);
+  const prepared = join(dirname(path), preparedPrefix + randomUUID());
   await writeNew(prepared, content);
   return {
     read: () => readFile(prepared),
@@ -86,7 +93,7 @@ async function prepareFolder(
   parent: string,
   files: ReadonlyMap<string, string | Uint8Array>,
 ): Promise<PreparedFolder> {
-  const prepared = join(parent, `.prepared-${randomUUID()}`);
+  const prepared = join(parent, preparedPrefix + randomUUID());
   const discard = () => rm(prepared, { recursive: true, force: true });
   try {
     for (const [name, content] of files) {

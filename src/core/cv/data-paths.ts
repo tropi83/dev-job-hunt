@@ -6,6 +6,9 @@ export interface DataPaths {
   readonly cv: (name: string) => string;
   readonly schema: string;
   readonly theme: (name: string) => string;
+  readonly previews: string;
+  /** Whatever the folder of the previews holds. */
+  readonly previewed: (file: string) => string;
   readonly preview: (name: string) => string;
   readonly exports: string;
   /** An export, or one of its files. */
@@ -21,6 +24,8 @@ export function dataPaths(
     cv: (name) => join(folder, "cvs", `${name}.json`),
     schema: join(folder, "schemas", `cv-${String(currentVersion)}.json`),
     theme: (name) => join(folder, "themes", name),
+    previews: join(folder, "previews"),
+    previewed: (file) => join(folder, "previews", file),
     preview: (name) => join(folder, "previews", `${name}.pdf`),
     exports: join(folder, "exports"),
     exported: (name, file = "") => join(folder, "exports", name, file),
