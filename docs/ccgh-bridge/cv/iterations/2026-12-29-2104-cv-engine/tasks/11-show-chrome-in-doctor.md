@@ -1,7 +1,7 @@
 ---
 title: Show Chrome in doctor
 order: 11
-issue: null
+issue: 43
 github:
   state: null
   pr: null

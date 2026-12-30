@@ -1,7 +1,7 @@
 ---
 title: Make the PDF with Chrome
 order: 7
-issue: null
+issue: 39
 github:
   state: null
   pr: null

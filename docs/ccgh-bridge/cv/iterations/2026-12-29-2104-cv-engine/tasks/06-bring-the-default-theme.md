@@ -1,7 +1,7 @@
 ---
 title: Bring the default theme
 order: 6
-issue: null
+issue: 38
 github:
   state: null
   pr: null

@@ -1,7 +1,7 @@
 ---
 title: Create a CV
 order: 3
-issue: null
+issue: 35
 github:
   state: null
   pr: null

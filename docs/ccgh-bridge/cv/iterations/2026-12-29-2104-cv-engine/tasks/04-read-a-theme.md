@@ -1,7 +1,7 @@
 ---
 title: Read a theme
 order: 4
-issue: null
+issue: 36
 github:
   state: null
   pr: null

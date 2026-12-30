@@ -1,7 +1,7 @@
 ---
 title: Check every PDF
 order: 8
-issue: null
+issue: 40
 github:
   state: null
   pr: null

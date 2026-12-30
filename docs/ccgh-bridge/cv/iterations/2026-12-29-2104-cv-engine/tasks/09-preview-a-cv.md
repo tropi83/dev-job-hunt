@@ -1,7 +1,7 @@
 ---
 title: Preview a CV
 order: 9
-issue: null
+issue: 41
 github:
   state: null
   pr: null
