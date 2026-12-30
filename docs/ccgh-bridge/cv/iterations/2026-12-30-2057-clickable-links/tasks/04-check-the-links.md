@@ -4,9 +4,9 @@ order: 4
 issue: 61
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T22:10:51.622Z
+  pr: 65
+  merged_at: 2026-12-30T22:15:32Z
+  synced_at: 2026-12-30T22:15:53.874Z
 ---
 
 # Check the links
