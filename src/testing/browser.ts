@@ -41,6 +41,7 @@ export function inventedBrowser({
 export const readInventedPdf: ReadPdf = (bytes) => {
   const html = new TextDecoder().decode(bytes);
   const titles = html.match(/<h2 /gu) ?? [];
+  const links = html.matchAll(/ href="([^"]*)"/gu);
   return Promise.resolve({
     pages: [{ width: 595, height: 842 }],
     text: visibleText(html),
@@ -48,5 +49,6 @@ export const readInventedPdf: ReadPdf = (bytes) => {
     fonts: [{ name: "Invented-Regular", isEmbedded: true, isType3: false }],
     roles: ["Document", "H1", ...titles.map(() => "H2")],
     hasFields: false,
+    links: [...links].map(([, address = ""]) => address),
   });
 };

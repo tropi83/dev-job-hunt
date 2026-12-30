@@ -3,9 +3,11 @@ import { test } from "node:test";
 import type { PdfContent } from "../pdf.ts";
 import { checkPdf } from "./pdf-check.ts";
 
+const [mail, site] = ["mailto:camille@example.com", "https://example.com/"];
 const page = {
   texts: [{ text: "Camille" }, { text: "Stra\u00dfe, \u0153uvre" }],
   titles: 1,
+  links: [mail, site],
 };
 const fonts = [{ postScriptName: "Invented-Regular" }];
 
@@ -18,6 +20,7 @@ const good: PdfContent = {
   ],
   roles: ["Document", "H1", "H2", "P"],
   hasFields: false,
+  links: [mail, site],
 };
 
 const check = (changes: Partial<PdfContent> = {}) =>
@@ -29,7 +32,7 @@ test("a PDF that holds what the engine wrote is accepted", () => {
 
 test("capitals, spaces and joined letters make no difference", () => {
   assert.equal(check({ text: "CAMILLE\nSTRASSE,\u00a0\u0152UVRE" }), null);
-  const joined = { texts: [{ text: "office" }], titles: 1 };
+  const joined = { ...page, texts: [{ text: "office" }] };
   assert.equal(checkPdf({ ...good, text: "o\ufb03ce" }, joined, fonts), null);
 });
 
@@ -84,4 +87,24 @@ test("the tags hold each title, no figure and no form", () => {
   assert.equal(check({ roles: [...good.roles, "Figure"] }), "tags");
   assert.equal(check({ roles: [...good.roles, "Form"] }), "tags");
   assert.equal(check({ hasFields: true }), "tags");
+});
+
+test("a link that is missing, added, changed or moved is refused", () => {
+  for (const links of [
+    [],
+    [mail],
+    [mail, site, "https://other.example.com/"],
+    [mail, "https://example.com/other"],
+    [mail, "javascript:alert(1)"],
+    [site, mail],
+    [mail, site, mail],
+  ]) {
+    assert.equal(check({ links }), "links", JSON.stringify(links));
+  }
+});
+
+test("the zones of one link that follow each other are one link", () => {
+  assert.equal(check({ links: [mail, site, site, site] }), null);
+  const twice = { ...page, links: [mail, site, site] };
+  assert.equal(checkPdf(good, twice, fonts), null);
 });
