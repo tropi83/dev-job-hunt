@@ -4,9 +4,9 @@ order: 4
 issue: 36
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.557Z
+  pr: 47
+  merged_at: 2026-12-30T16:40:05Z
+  synced_at: 2026-12-30T16:40:24.705Z
 ---
 
 # Read a theme
