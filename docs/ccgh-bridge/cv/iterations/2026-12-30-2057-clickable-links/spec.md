@@ -1,6 +1,6 @@
 ---
 title: Clickable links
-status: active
+status: shipped
 depends_on: []
 impacts:
   - app

@@ -3,10 +3,10 @@ title: Read the address of a contact
 order: 2
 issue: 59
 github:
-  state: open
+  state: closed
   pr: 63
   merged_at: 2026-12-30T22:12:16Z
-  synced_at: 2026-12-30T22:12:34.193Z
+  synced_at: 2026-12-30T22:20:33.856Z
 ---
 
 # Read the address of a contact
