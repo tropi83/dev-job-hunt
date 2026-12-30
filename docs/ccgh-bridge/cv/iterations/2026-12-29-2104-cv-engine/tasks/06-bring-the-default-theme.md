@@ -4,9 +4,9 @@ order: 6
 issue: 38
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.556Z
+  pr: 49
+  merged_at: 2026-12-30T16:45:56Z
+  synced_at: 2026-12-30T16:46:31.785Z
 ---
 
 # Bring the default theme
