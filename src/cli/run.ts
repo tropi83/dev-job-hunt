@@ -2,14 +2,17 @@ import { parseArgs } from "node:util";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
+import type { Disk } from "../core/disk.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
+import { isCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
 export interface Ports {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
+  readonly disk: Disk;
 }
 
 export async function run(
@@ -27,9 +30,21 @@ export async function run(
     };
   }
   const [command, ...rest] = parsed.positionals;
-  if (command !== "doctor") return usageError("command-unknown", json);
-  if (rest.length > 0) return usageError("arguments-invalid", json);
-  return await doctor(json, ports);
+  const { from } = parsed.values;
+  if (command === "doctor") {
+    if (rest.length > 0 || from !== undefined) {
+      return usageError("arguments-invalid", json);
+    }
+    return await doctor(json, ports);
+  }
+  const [action, name, ...others] = rest;
+  if (command !== "cv" || !isCvAction(action)) {
+    return usageError("command-unknown", json);
+  }
+  if (name === undefined || others.length > 0) {
+    return usageError("arguments-invalid", json);
+  }
+  return await runCv(action, { name, from, json }, ports);
 }
 
 async function doctor(
@@ -58,7 +73,11 @@ function parse(args: readonly string[]) {
     return parseArgs({
       args: [...args],
       allowPositionals: true,
-      options: { json: { type: "boolean" }, help: { type: "boolean" } },
+      options: {
+        json: { type: "boolean" },
+        help: { type: "boolean" },
+        from: { type: "string" },
+      },
     });
   } catch (error) {
     if (isParseArgsError(error)) return null;

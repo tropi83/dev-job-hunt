@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -92,4 +98,21 @@ test("doctor refuses a real folder in a git repository, and does not create it",
   assert.equal(status, 20);
   assert.match(stdout, /git repository/);
   assert.equal(existsSync(dataDir), false);
+});
+
+test("cv new writes a CV in a real folder, then a copy of it", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-new-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  assert.equal(start(["cv", "new", "web"], { env }).status, 0);
+  const copy = start(["cv", "new", "copy", "--from", "web"], { env });
+  assert.equal(copy.status, 0);
+  assert.ok(copy.stdout.includes(join(dataDir, "cvs", "copy.json")));
+  assert.deepEqual(readdirSync(join(dataDir, "cvs")).toSorted(), [
+    "copy.json",
+    "web.json",
+  ]);
+  assert.deepEqual(readdirSync(join(dataDir, "schemas")), ["cv-1.json"]);
 });

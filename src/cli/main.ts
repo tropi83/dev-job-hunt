@@ -1,3 +1,4 @@
+import { disk } from "../adapters/disk.ts";
 import { readEnvironment } from "../adapters/environment.ts";
 import { fileSystem } from "../adapters/file-system.ts";
 import type { Outcome } from "./outcome.ts";
@@ -8,7 +9,8 @@ const args = process.argv.slice(2);
 
 async function outcomeOf(): Promise<Outcome> {
   try {
-    return await run(args, { environment: readEnvironment(), fileSystem });
+    const environment = readEnvironment();
+    return await run(args, { environment, fileSystem, disk });
   } catch (error) {
     return describeUnexpected(error, {
       json: asksForJson(args),
