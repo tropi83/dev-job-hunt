@@ -1,12 +1,12 @@
 ---
 title: Keep every export
 order: 10
-issue: null
+issue: 42
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 53
+  merged_at: 2026-12-30T17:07:52Z
+  synced_at: 2026-12-30T17:08:14.179Z
 ---
 
 # Keep every export

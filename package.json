@@ -26,5 +26,10 @@
     "secretlint": "15.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438",
+    "playwright-core": "1.66.1",
+    "zod": "4.6.7"
   }
 }

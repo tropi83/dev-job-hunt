@@ -1,12 +1,12 @@
 ---
 title: Show Chrome in doctor
 order: 11
-issue: null
+issue: 43
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 54
+  merged_at: 2026-12-30T17:11:41Z
+  synced_at: 2026-12-30T17:12:02.958Z
 ---
 
 # Show Chrome in doctor

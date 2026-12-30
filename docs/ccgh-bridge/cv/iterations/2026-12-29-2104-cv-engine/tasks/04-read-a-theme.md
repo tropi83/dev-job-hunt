@@ -1,12 +1,12 @@
 ---
 title: Read a theme
 order: 4
-issue: null
+issue: 36
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 47
+  merged_at: 2026-12-30T16:40:05Z
+  synced_at: 2026-12-30T16:40:24.705Z
 ---
 
 # Read a theme

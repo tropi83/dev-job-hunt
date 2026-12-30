@@ -1,13 +1,18 @@
 import { parseArgs } from "node:util";
+import type { OpenBrowser } from "../core/browser.ts";
+import { dataPaths } from "../core/cv/data-paths.ts";
+import { findLeftovers } from "../core/cv/leftovers.ts";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
+import type { Exporter } from "../core/cv/export-cv.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
+import { isCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
-export interface Ports {
+export interface Ports extends Omit<Exporter, "paths"> {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
 }
@@ -27,25 +32,60 @@ export async function run(
     };
   }
   const [command, ...rest] = parsed.positionals;
-  if (command !== "doctor") return usageError("command-unknown", json);
-  if (rest.length > 0) return usageError("arguments-invalid", json);
-  return await doctor(json, ports);
+  const { from } = parsed.values;
+  if (command === "doctor") {
+    if (rest.length > 0 || from !== undefined) {
+      return usageError("arguments-invalid", json);
+    }
+    return await doctor(json, ports);
+  }
+  const [action, name, ...others] = rest;
+  if (command !== "cv" || !isCvAction(action)) {
+    return usageError("command-unknown", json);
+  }
+  const isTooMuch =
+    others.length > 0 || (from !== undefined && action !== "new");
+  if (name === undefined || isTooMuch) {
+    return usageError("arguments-invalid", json);
+  }
+  return await runCv(action, { name, from, json }, ports);
 }
 
 async function doctor(
   json: boolean,
-  { environment, fileSystem }: Ports,
+  { environment, fileSystem, disk, openBrowser }: Ports,
 ): Promise<Outcome> {
+  const { platform } = environment;
   const location = locateDataDir(environment);
-  const report = await checkDataDir(location, environment.platform, fileSystem);
+  const report = await checkDataDir(location, platform, fileSystem);
   const { problem, ...dataDir } = report;
+  const paths = dataPaths(location.path, platform);
+  // Nothing is looked for in a folder that must not be used.
+  const leftovers =
+    problem === null ? await findLeftovers({ disk, paths }) : [];
+  const browserVersion = await versionOf(openBrowser);
+  const errors: ErrorName[] = [
+    ...(problem === null ? [] : [problem]),
+    ...(browserVersion === null ? (["browser-not-found"] as const) : []),
+  ];
+  const browser =
+    browserVersion === null
+      ? null
+      : { name: "chrome", version: browserVersion };
   return {
-    exitCode: problem === null ? exitCodes.ok : exitCodes.problemFound,
+    exitCode: errors.length === 0 ? exitCodes.ok : exitCodes.problemFound,
     stdout: json
-      ? toJson(problem === null ? [] : [problem], { dataDir })
-      : `${doctorReport(report)}\n`,
+      ? toJson(errors, { dataDir, browser, leftovers })
+      : `${doctorReport({ dataDir: report, browserVersion, leftovers })}\n`,
     stderr: "",
   };
+}
+
+/** Opens the browser for real: one that cannot start would not make a PDF either. */
+async function versionOf(openBrowser: OpenBrowser): Promise<string | null> {
+  const browser = await openBrowser();
+  await browser?.close();
+  return browser?.version ?? null;
 }
 
 /** Read apart from the other arguments: a wrong option must not turn the JSON off. */
@@ -58,7 +98,11 @@ function parse(args: readonly string[]) {
     return parseArgs({
       args: [...args],
       allowPositionals: true,
-      options: { json: { type: "boolean" }, help: { type: "boolean" } },
+      options: {
+        json: { type: "boolean" },
+        help: { type: "boolean" },
+        from: { type: "string" },
+      },
     });
   } catch (error) {
     if (isParseArgsError(error)) return null;

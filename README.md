@@ -3,12 +3,12 @@
 Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
 applications, while their data stays at home.
 
-**State**: the skeleton. A single command, `doctor`, says whether the tool is ready. Next, in this order: the CV engine, the
-skills, the France Travail API, the dashboard.
+**State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv preview` shows its PDF, and
+`cv export` makes and keeps the one to send. Next, in this order: the skills, the France Travail API, the dashboard.
 
 ## Install
 
-You need git, [Node 26](https://nodejs.org) and pnpm 11:
+You need git, [Node 26](https://nodejs.org), [Google Chrome](https://www.google.com/chrome/), which makes the PDF, and pnpm 11:
 
 ```
 npm install -g pnpm@11.29.1
@@ -37,7 +37,7 @@ This command runs every check: types, rules, format, guard, language and tests. 
 ## Your data stays at home
 
 The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
-machine, and documents such as PDF files. It gives the file and the line, never the value.
+machine, documents such as PDF files, and design files (`.ai`, `.eps`, `.psd`). It gives the file and the line, never the value.
 
 To make it refuse words of your own too, such as your name or some companies, write them in `guard-words.txt`, one on each
 line, in the folder that `doctor` shows. Save it in UTF-8, otherwise the guard refuses the commit. This file never enters the
@@ -65,4 +65,5 @@ Everything in the repository is in English. Two barriers help, and neither repla
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE), except for two parts of the default theme, which keep their own license beside them: the
+[Roboto](themes/default/fonts/LICENSE) fonts (OFL 1.1) and the [Tabler](themes/default/icons/LICENSE) icons (MIT).

@@ -1,12 +1,12 @@
 ---
 title: Check every PDF
 order: 8
-issue: null
+issue: 40
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 51
+  merged_at: 2026-12-30T17:00:56Z
+  synced_at: 2026-12-30T17:01:32.443Z
 ---
 
 # Check every PDF

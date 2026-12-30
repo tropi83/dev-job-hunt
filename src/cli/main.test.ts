@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -92,4 +100,82 @@ test("doctor refuses a real folder in a git repository, and does not create it",
   assert.equal(status, 20);
   assert.match(stdout, /git repository/);
   assert.equal(existsSync(dataDir), false);
+});
+
+test("cv new writes a CV in a real folder, then a copy of it", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-new-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  assert.equal(start(["cv", "new", "web"], { env }).status, 0);
+  const copy = start(["cv", "new", "copy", "--from", "web"], { env });
+  assert.equal(copy.status, 0);
+  assert.ok(copy.stdout.includes(join(dataDir, "cvs", "copy.json")));
+  assert.deepEqual(readdirSync(join(dataDir, "cvs")).toSorted(), [
+    "copy.json",
+    "web.json",
+  ]);
+  assert.deepEqual(readdirSync(join(dataDir, "schemas")), ["cv-1.json"]);
+});
+
+test("cv preview makes a real PDF, and keeps it when the next one is refused", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-preview-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  start(["cv", "new", "web"], { env });
+  const { status, stdout, stderr } = start(["cv", "preview", "web", "--json"], {
+    env,
+  });
+  const path = join(dataDir, "previews", "web.pdf");
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.equal((JSON.parse(stdout) as { path: string }).path, path);
+  const pdf = readFileSync(path);
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+
+  const cv = join(dataDir, "cvs", "web.json");
+  const content = readFileSync(cv, "utf8");
+  writeFileSync(cv, content.replace('"Web developer"', '"\u4e16"'));
+  assert.equal(start(["cv", "preview", "web"], { env }).status, 20);
+  assert.deepEqual(readFileSync(path), pdf);
+  assert.deepEqual(readdirSync(join(dataDir, "previews")), ["web.pdf"]);
+});
+
+test("cv export makes its own PDF, whatever the preview holds", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-export-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  start(["cv", "new", "web"], { env });
+  mkdirSync(join(dataDir, "previews"));
+  writeFileSync(join(dataDir, "previews", "web.pdf"), "falsified");
+  const { status, stderr } = start(["cv", "export", "web"], { env });
+  assert.deepEqual([status, stderr], [0, ""]);
+
+  const [folder = "", ...others] = readdirSync(join(dataDir, "exports"));
+  assert.match(folder, /^\d{4}-\d\d-\d\d_\d{6}_web_web-developer$/u);
+  assert.deepEqual(others, []);
+  const path = join(dataDir, "exports", folder);
+  assert.deepEqual(readdirSync(path).toSorted(), [
+    "CV_Camille_EXEMPLE_Web_developer.pdf",
+    "cv-exemple-camille.json",
+    "export.json",
+  ]);
+  const pdf = readFileSync(join(path, "CV_Camille_EXEMPLE_Web_developer.pdf"));
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+});
+
+test("doctor shows the version of the real Chrome", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "doctor-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const { status, stdout, stderr } = start(["doctor"], {
+    env: { DEV_JOB_HUNT_DATA_DIR: dataDir },
+  });
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.match(stdout, /^Google Chrome: \d+\.[\d.]+$/m);
 });

@@ -2,10 +2,29 @@
 
 ```
 node src/cli/main.ts doctor [--json]
+node src/cli/main.ts cv new <name> [--from <name>] [--json]
+node src/cli/main.ts cv preview <name> [--json]
+node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts --help
 ```
 
-`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it.
+`doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it. It opens Google
+Chrome and shows its version. It also shows what an export or a preview that was cut has left in this folder, whose name starts with
+`.prepared-`: it is yours to delete, once no other export is running.
+
+`cv new` creates a CV to fill in the folder of your data, and never replaces one. It starts from the CV of an invented person.
+With `--from`, it copies one of yours instead, and the copy keeps the name of its origin.
+
+`cv preview` makes the PDF of a CV with the Google Chrome of the machine, always in the same file, to look at it while you write.
+It reads this PDF again before it replaces the old one: a PDF that fails a check is not kept. **Look at it all the same**: a text
+that is white on white passes the checks.
+
+`cv export` makes the PDF to send, always from the CV, never from a preview. Each export has a folder of its own, which is never
+replaced nor deleted, with three files: the PDF, the content it was made from, and `export.json`. This last one holds the date, the
+theme and its fingerprint, the version of Chrome, and the version of the tool, with its commit when it is known.
+
+The name of a CV holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is not one that
+Windows keeps for itself, such as `con` or `nul`.
 
 This page is the only place that describes the exit codes and the names of errors. A test compares it with the code.
 
@@ -33,20 +52,45 @@ With `--json`, the standard output only holds JSON, on one line:
 - `schema` changes when a field disappears or changes its meaning. A field that is added does not change it.
 - `errors` holds names of the list below. It is empty when `ok` is `true`.
 
-`doctor` adds `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
+`doctor` adds `browser`, with its `name` and its `version`, or `null`, `leftovers`, the paths of what was left by a cut, and
+`dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
 do not publish this output.
+
+The `cv` commands add `path`, the one of what they wrote: do not publish it either. Some errors add what explains them, never a
+text of the CV:
+
+- `cv-invalid` and `cv-character-unsupported`: `fields`, the path of each field, such as `basics.contacts[0].text`.
+- `cv-too-long`: `fit`, with the largest `scale` that fits and the size of the text in `points`, or `null` when the text has to be
+  shortened.
+- `cv-text-too-small`: `points`, the size that the text would have. The least is 7.2.
+- `theme-invalid`: `file`, and `refused`, what was refused in it, or `null` when it is missing or cannot be read.
+- `pdf-check-failed`: `check`, which is `page`, `area`, `text`, `fonts` or `tags`.
 
 ## Names of errors
 
-| Name                    | Code | When                                                           |
-| ----------------------- | ---- | -------------------------------------------------------------- |
-| `unexpected`            | `1`  | an error that the program did not expect                       |
-| `command-unknown`       | `2`  | the command does not exist, or it is missing                   |
-| `arguments-invalid`     | `2`  | an option or an argument is not recognized                     |
-| `data-dir-relative`     | `20` | the path of the data folder is not absolute                    |
-| `data-dir-in-git-repo`  | `20` | the folder is in a git repository, once its links are resolved |
-| `data-dir-not-a-folder` | `20` | this path is a file, or a link that leads nowhere              |
-| `data-dir-not-writable` | `20` | the folder exists, but it cannot be written                    |
+| Name                       | Code | When                                                           |
+| -------------------------- | ---- | -------------------------------------------------------------- |
+| `unexpected`               | `1`  | an error that the program did not expect                       |
+| `command-unknown`          | `2`  | the command does not exist, or it is missing                   |
+| `arguments-invalid`        | `2`  | an option or an argument is not recognized                     |
+| `data-dir-relative`        | `20` | the path of the data folder is not absolute                    |
+| `data-dir-in-git-repo`     | `20` | the folder is in a git repository, once its links are resolved |
+| `data-dir-not-a-folder`    | `20` | this path is a file, or a link that leads nowhere              |
+| `data-dir-not-writable`    | `20` | the folder exists, but it cannot be written                    |
+| `cv-name-invalid`          | `2`  | the name of a CV is not accepted                               |
+| `cv-not-found`             | `20` | no CV has this name                                            |
+| `cv-already-exists`        | `20` | `cv new` would replace a CV                                    |
+| `cv-unreadable`            | `20` | the file of the CV is not JSON                                 |
+| `cv-invalid`               | `20` | fields of the CV are missing, empty or wrong                   |
+| `cv-version-newer`         | `20` | the CV comes from a newer version of the tool                  |
+| `cv-character-unsupported` | `20` | the fonts of the theme lack a character of the CV              |
+| `cv-too-long`              | `20` | the text leaves the area that the theme gives it               |
+| `cv-text-too-small`        | `20` | the scale of the CV makes its running text smaller than 7.2 pt |
+| `theme-not-found`          | `20` | no theme has this name                                         |
+| `theme-invalid`            | `20` | a file of the theme is missing or refused                      |
+| `browser-not-found`        | `20` | Google Chrome is not installed                                 |
+| `pdf-check-failed`         | `20` | the PDF fails a check: it is not kept                          |
+| `output-locked`            | `20` | another program holds what has to be replaced                  |
 
 ## The data folder
 
@@ -60,6 +104,21 @@ The variable `DEV_JOB_HUNT_DATA_DIR` chooses another one, by an absolute path. W
 
 On Windows, a program started from some applications sees a private copy of `%APPDATA%`. If your data seems to be missing, compare
 with what `doctor` shows in a terminal, and choose a folder with the variable.
+
+It holds:
+
+| Path              | Holds                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| cvs/              | your CVs, one JSON file each                                                                  |
+| schemas/cv-1.json | the description of this format, which helps an editor to complete and to check them           |
+| themes/           | your themes, one folder each. `default` is always the one of the tool                         |
+| previews/         | the last preview of each CV                                                                   |
+| exports/          | each CV made to be sent, in a folder named after its date, its time, the CV and the job title |
+
+The fingerprint of a theme says whether two exports used the same one. In its folder, with Git Bash or on Linux:
+`find * -type f | LC_ALL=C sort | xargs sha256sum -t | sha256sum`.
+
+On Linux and macOS, the tool creates these files for you only. On Windows, they take the rights of the folder that holds them.
 
 ## Seeing the whole of an unexpected error
 

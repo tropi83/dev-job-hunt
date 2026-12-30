@@ -1,0 +1,275 @@
+.cv {
+  --navy: #0a1d3f;
+  --blue: #2563d6;
+  --sky: #8fb6ff;
+  --chip: #eef3fc;
+  --line: #dfe6f2;
+  --ink: #1b2333;
+  --muted: #5b6579;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-content: start;
+  column-gap: 7mm;
+  padding: 0 15mm;
+  background: #fff;
+  color: var(--ink);
+  font-family: Roboto;
+  font-size: calc(9.3pt * var(--cv-scale));
+  line-height: 1.38;
+}
+
+.cv-bold {
+  font-weight: 700;
+}
+
+/* The banner */
+
+.cv-header,
+.cv-contacts {
+  grid-column: 1 / -1;
+  margin: 0 -15mm;
+  padding: 0 15mm;
+  background: var(--navy);
+  color: #fff;
+}
+
+.cv-header {
+  padding-top: 11mm;
+  padding-bottom: 1px;
+  overflow: hidden;
+}
+
+/* Two slanted bands. */
+.cv-header::before,
+.cv-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 38mm;
+  width: 16mm;
+  height: 100%;
+  background: var(--sky);
+  opacity: 0.16;
+  transform: skewX(-25deg);
+}
+
+.cv-header::after {
+  right: 14mm;
+  width: 10mm;
+  opacity: 0.1;
+}
+
+.cv-first-name,
+.cv-last-name {
+  display: block;
+}
+
+.cv-first-name {
+  font-size: 15pt;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.cv-last-name {
+  font-size: 27pt;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.cv-label {
+  width: fit-content;
+  margin-top: 3mm;
+  padding: 1.2mm 3.5mm;
+  border: 1px solid var(--sky);
+  border-radius: 5mm;
+  background: #18469b;
+  font-size: 10.5pt;
+  font-weight: 700;
+}
+
+.cv-contacts {
+  margin-top: -1px;
+  padding-top: 5mm;
+  padding-bottom: 6mm;
+  border-bottom: 2mm solid var(--blue);
+}
+
+.cv-contacts .cv-title {
+  margin-top: 0;
+  color: #fff;
+}
+
+.cv-contact-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5mm 6.5mm;
+}
+
+.cv-contact {
+  display: flex;
+  align-items: center;
+  gap: 1.8mm;
+}
+
+.cv-icon {
+  flex: none;
+  width: 3.6mm;
+  height: 3.6mm;
+  color: var(--sky);
+}
+
+/* The sections */
+
+.cv-section {
+  grid-column: span 12;
+}
+
+.cv-certificates {
+  grid-column: span 6;
+}
+
+.cv-languages,
+.cv-interests {
+  grid-column: span 3;
+}
+
+.cv-title {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  margin: 4.4mm 0 2mm;
+  padding-left: 9mm;
+  color: var(--navy);
+  font-size: 1.1em;
+  font-weight: 700;
+}
+
+.cv-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.cv-drawing-title {
+  inset: auto;
+  left: 0;
+  width: 6mm;
+  height: 1.6mm;
+}
+
+.cv-item + .cv-item {
+  margin-top: 1.8mm;
+}
+
+.cv-head {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr auto;
+  align-items: baseline;
+}
+
+.cv-item-title {
+  color: var(--navy);
+  font-size: 1.05em;
+  font-weight: 700;
+}
+
+.cv-item-place,
+.cv-item-location {
+  color: var(--muted);
+}
+
+.cv-item-place::before,
+.cv-item-location::before {
+  content: "";
+  display: inline-block;
+  width: 0.7mm;
+  height: 0.7mm;
+  margin: 0 1.5mm;
+  border-radius: 50%;
+  background: var(--muted);
+  vertical-align: middle;
+}
+
+/* On the right for the eye, and still first for what reads the page. */
+.cv-dates {
+  grid-row: 1;
+  grid-column: 5;
+  margin-left: 3mm;
+  padding: 0.4mm 2.4mm;
+  border-radius: 3mm;
+  background: var(--chip);
+  color: var(--blue);
+  font-size: 0.88em;
+  font-weight: 700;
+}
+
+.cv-lines {
+  margin-top: 0.8mm;
+}
+
+.cv-lines .cv-line {
+  margin-top: 0.4mm;
+  padding-left: 4mm;
+}
+
+.cv-lines .cv-line::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0.4mm;
+  width: 1.3mm;
+  height: 1.3mm;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.cv-work .cv-item {
+  padding-left: 5mm;
+  border-left: 0.5mm solid var(--sky);
+}
+
+.cv-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7mm;
+}
+
+.cv-education .cv-head {
+  display: block;
+}
+
+.cv-education .cv-head > * {
+  display: block;
+  width: fit-content;
+  margin-left: 0;
+}
+
+.cv-education .cv-item-place::before {
+  content: none;
+}
+
+/* The chips */
+
+.cv-skills .cv-item {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+}
+
+.cv-skills .cv-head {
+  flex: none;
+  width: 32mm;
+}
+
+.cv-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2mm 1.8mm;
+}
+
+.cv-keyword {
+  padding: 0.4mm 2.4mm;
+  border-radius: 3mm;
+  background: var(--chip);
+}

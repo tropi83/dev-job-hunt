@@ -1,12 +1,12 @@
 ---
 title: Bring the default theme
 order: 6
-issue: null
+issue: 38
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 49
+  merged_at: 2026-12-30T16:45:56Z
+  synced_at: 2026-12-30T16:46:31.785Z
 ---
 
 # Bring the default theme

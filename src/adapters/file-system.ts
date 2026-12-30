@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, open, realpath, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { FileSystem } from "../core/data-dir/ports.ts";
+import { orElse } from "./or-else.ts";
 
 export const fileSystem: FileSystem = {
   exists: (path) =>
@@ -25,24 +26,4 @@ async function createThenRemove(folder: string): Promise<true> {
     await rm(path, { force: true });
   }
   return true;
-}
-
-/** The fallback for the system errors expected here. Any other one is unexpected. */
-async function orElse<T, F>(
-  codes: string[],
-  result: Promise<T>,
-  fallback: F,
-): Promise<T | F> {
-  try {
-    return await result;
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      codes.includes(String(error.code))
-    ) {
-      return fallback;
-    }
-    throw error;
-  }
 }

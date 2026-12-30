@@ -1,12 +1,12 @@
 ---
 title: Write the page
 order: 5
-issue: null
+issue: 37
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 48
+  merged_at: 2026-12-30T16:42:46Z
+  synced_at: 2026-12-30T16:43:05.683Z
 ---
 
 # Write the page

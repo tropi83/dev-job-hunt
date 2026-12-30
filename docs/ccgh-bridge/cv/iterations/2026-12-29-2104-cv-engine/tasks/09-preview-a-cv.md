@@ -1,12 +1,12 @@
 ---
 title: Preview a CV
 order: 9
-issue: null
+issue: 41
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 52
+  merged_at: 2026-12-30T17:04:15Z
+  synced_at: 2026-12-30T17:04:36.677Z
 ---
 
 # Preview a CV

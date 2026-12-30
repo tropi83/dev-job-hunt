@@ -1,12 +1,12 @@
 ---
 title: Create a CV
 order: 3
-issue: null
+issue: 35
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 46
+  merged_at: 2026-12-30T16:37:39Z
+  synced_at: 2026-12-30T16:38:01.238Z
 ---
 
 # Create a CV

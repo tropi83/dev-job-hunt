@@ -5,12 +5,22 @@ const accepted = new Set([
   "invent\u00e9e",
 ]);
 
+/** A license has to show the name of its author, and is not ours to change. */
+const acceptedInFile: ReadonlyMap<string, string> = new Map([
+  ["themes/default/icons/LICENSE", "Pawe\u0142"],
+]);
+
 /** The lines that hold a letter English does not have. French without accents is not seen. */
-export function findAccentedLines(text: string): number[] {
+export function findAccentedLines(
+  text: string,
+  path: string | null = null,
+): number[] {
+  const author = path === null ? undefined : acceptedInFile.get(path);
+  const isRefused = (word: string) => isAccented(word) && word !== author;
   return text
     .split("\n")
     .flatMap((line, index) =>
-      wordsOf(line).some(isAccented) ? [index + 1] : [],
+      wordsOf(line).some(isRefused) ? [index + 1] : [],
     );
 }
 

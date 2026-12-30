@@ -1,14 +1,33 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { exampleCv } from "../core/cv/example.ts";
 import { errorNames, type ErrorName } from "../core/error-names.ts";
+import { inventedBrowser, readInventedPdf } from "../testing/browser.ts";
+import { memoryDisk } from "../testing/memory-disk.ts";
+import { themeIn } from "../testing/theme.ts";
 import { exitCodes, type ExitCode } from "./outcome.ts";
 import { run, type Ports } from "./run.ts";
 
 /** An invented machine: the paths listed exist, and are folders unless their name says otherwise. */
-function machine(dataDir: string, existing: readonly string[] = []): Ports {
+function machine(
+  dataDir: string,
+  existing: readonly string[] = [],
+  disk = memoryDisk(),
+): Ports {
   const exists = (path: string) => path === "/" || existing.includes(path);
   return {
+    disk,
+    defaultTheme: "/tool/theme",
+    openBrowser: inventedBrowser(),
+    readPdf: readInventedPdf,
+    now: () => new Date(2026, 11, 30, 14, 32, 7),
+    describeTool: () =>
+      Promise.resolve({
+        version: "1.0.0",
+        commit: null,
+        hasUncommittedChanges: null,
+      }),
     environment: {
       platform: "linux",
       homeDir: "/home/example",
@@ -22,6 +41,25 @@ function machine(dataDir: string, existing: readonly string[] = []): Ports {
     },
   };
 }
+
+/** A machine whose data folder is ready, with these CVs in it. */
+function machineWith(
+  cvs: Readonly<Record<string, string>>,
+  changes: Partial<Ports> = {},
+  locked: readonly string[] = [],
+): Ports {
+  const files: Record<string, string | Uint8Array> = themeIn("/tool/theme");
+  for (const [name, content] of Object.entries(cvs)) {
+    files[`/data/cvs/${name}.json`] = content;
+  }
+  const disk = memoryDisk(files, { locked });
+  return { ...machine("/data", ["/data"], disk), ...changes };
+}
+
+/** The example, changed, under the name "web". */
+const web = (changes: object = {}) => ({
+  web: JSON.stringify({ ...exampleCv, ...changes }),
+});
 
 interface Scenario {
   readonly args: readonly string[];
@@ -56,6 +94,91 @@ const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
     args: ["doctor"],
     exitCode: exitCodes.problemFound,
     ports: machine("/read-only", ["/read-only"]),
+  },
+  "cv-name-invalid": {
+    args: ["cv", "new", "My CV"],
+    exitCode: exitCodes.usage,
+    ports: machineWith({}),
+  },
+  "cv-not-found": {
+    args: ["cv", "new", "web", "--from", "absent"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({}),
+  },
+  "cv-already-exists": {
+    args: ["cv", "new", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({ web: "{}" }),
+  },
+  "cv-unreadable": {
+    args: ["cv", "new", "web", "--from", "broken"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({ broken: "{" }),
+  },
+  "cv-invalid": {
+    args: ["cv", "new", "web", "--from", "wrong"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({ wrong: JSON.stringify({ ...exampleCv, scale: 9 }) }),
+  },
+  "cv-version-newer": {
+    args: ["cv", "new", "web", "--from", "newer"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({ newer: '{ "version": 99 }' }),
+  },
+  "cv-character-unsupported": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(
+      web({ basics: { ...exampleCv.basics, label: "\u0416" } }),
+    ),
+  },
+  "cv-too-long": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {
+      openBrowser: inventedBrowser({ height: 900 }),
+    }),
+  },
+  "cv-text-too-small": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), { openBrowser: inventedBrowser({ size: 7 }) }),
+  },
+  "theme-not-found": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web({ theme: "absent" })),
+  },
+  "theme-invalid": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: {
+      ...machineWith({}),
+      disk: memoryDisk({
+        "/data/cvs/web.json": web().web,
+        ...themeIn("/tool/theme", { "style.css": '@import "other.css";' }),
+      }),
+    },
+  },
+  "browser-not-found": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), { openBrowser: () => Promise.resolve(null) }),
+  },
+  "pdf-check-failed": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {
+      readPdf: async (bytes) => ({
+        ...(await readInventedPdf(bytes)),
+        text: "changed",
+      }),
+    }),
+  },
+  "output-locked": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {}, ["/data/previews/web.pdf"]),
   },
 };
 
@@ -105,7 +228,7 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(
     text.stdout,
-    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nEverything is ready\.\n$/,
+    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nGoogle Chrome: 1\.2\.3\nEverything is ready\.\n$/,
   );
 
   assert.deepEqual(
@@ -115,8 +238,159 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
       ok: true,
       errors: [],
       dataDir: { path: "/data", source: "variable", exists: true },
+      browser: { name: "chrome", version: "1.2.3" },
+      leftovers: [],
     },
   );
+});
+
+test("doctor closes the browser it opened", async () => {
+  const log: string[] = [];
+  const openBrowser = inventedBrowser({ log });
+  await run(["doctor"], machineWith({}, { openBrowser }));
+  assert.deepEqual(log, ["close"]);
+});
+
+test("doctor shows every problem, and not only the first one", async () => {
+  const openBrowser = () => Promise.resolve(null);
+  const ports = { ...machine("data"), openBrowser };
+  const text = await run(["doctor"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.match(text.stdout, /must be absolute/);
+  assert.match(text.stdout, /Google Chrome is not installed/);
+  assert.doesNotMatch(text.stdout, /ready/);
+
+  const json = await run(["doctor", "--json"], ports);
+  const { errors, browser } = JSON.parse(json.stdout) as Record<
+    string,
+    unknown
+  >;
+  assert.deepEqual(errors, ["data-dir-relative", "browser-not-found"]);
+  assert.equal(browser, null);
+});
+
+test("doctor shows what an export that was cut has left, and leaves it there", async () => {
+  const path = "/data/exports/.prepared-1";
+  const disk = memoryDisk({ [`${path}/a.pdf`]: "" });
+  const ports = machineWith({}, { disk });
+  const text = await run(["doctor"], ports);
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.ok(text.stdout.includes(`  ${path}\n`));
+  const json = await run(["doctor", "--json"], ports);
+  assert.deepEqual(
+    (JSON.parse(json.stdout) as { leftovers: unknown }).leftovers,
+    [path],
+  );
+  assert.ok(disk.files.has(`${path}/a.pdf`));
+});
+
+test("cv new shows the path of the new CV", async () => {
+  const text = await run(["cv", "new", "web"], machineWith({}));
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.match(text.stdout, /\/data\/cvs\/web\.json\n$/);
+
+  const json = await run(["cv", "new", "web", "--json"], machineWith({}));
+  assert.deepEqual(JSON.parse(json.stdout), {
+    schema: 1,
+    ok: true,
+    errors: [],
+    path: "/data/cvs/web.json",
+  });
+});
+
+test("a wrong field is shown by its path, in text and in JSON", async () => {
+  const { args, ports } = scenarios["cv-invalid"];
+  assert.ok(ports);
+  assert.match((await run(args, ports)).stderr, /^ {2}scale$/m);
+  const json = await run([...args, "--json"], ports);
+  assert.deepEqual((JSON.parse(json.stdout) as { fields: string[] }).fields, [
+    "scale",
+  ]);
+});
+
+test("cv preview shows the path of the PDF", async () => {
+  const text = await run(["cv", "preview", "web"], machineWith(web()));
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.match(text.stdout, /\/data\/previews\/web\.pdf\n$/);
+});
+
+test("cv export shows the path of the PDF, in its own folder", async () => {
+  const { exitCode, stdout } = await run(
+    ["cv", "export", "web", "--json"],
+    machineWith(web()),
+  );
+  assert.equal(exitCode, exitCodes.ok);
+  assert.equal(
+    (JSON.parse(stdout) as { path: string }).path,
+    "/data/exports/2026-12-30_143207_web_web-developer/CV_Camille_EXEMPLE_Web_developer.pdf",
+  );
+});
+
+test("each problem says what to do, and its JSON holds the details", async () => {
+  const expected: [ErrorName, RegExp, object][] = [
+    [
+      "cv-too-long",
+      /"scale": 0\.88.* 8\.8 pt/,
+      { fit: { scale: 0.88, points: 8.8 } },
+    ],
+    ["cv-text-too-small", /7 pt.* 7\.2 pt/, { points: 7 }],
+    [
+      "theme-invalid",
+      /style\.css: @import/,
+      { file: "style.css", refused: "@import" },
+    ],
+    ["pdf-check-failed", /the text/, { check: "text" }],
+    [
+      "cv-character-unsupported",
+      /^ {2}basics\.label$/m,
+      { fields: ["basics.label"] },
+    ],
+  ];
+  for (const [name, sentence, details] of expected) {
+    const { args, ports } = scenarios[name as keyof typeof scenarios];
+    assert.ok(ports);
+    assert.match((await run(args, ports)).stderr, sentence);
+    const json = await run([...args, "--json"], ports);
+    assert.deepEqual(JSON.parse(json.stdout), {
+      ...{ schema: 1, ok: false, errors: [name] },
+      ...details,
+    });
+  }
+});
+
+test("a text that cannot be reduced enough has to be shortened", async () => {
+  const openBrowser = inventedBrowser({ height: 2000 });
+  const ports = machineWith(web(), { openBrowser });
+  const { stderr } = await run(["cv", "preview", "web"], ports);
+  assert.match(stderr, /7\.2 pt.*shorten/i);
+});
+
+test("the data folder is checked before a CV is written", async () => {
+  const disk = memoryDisk();
+  const repository = ["/repository", "/repository/.git"];
+  const ports = machine("/repository/data", repository, disk);
+  const { exitCode, stderr } = await run(["cv", "new", "web"], ports);
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /git repository/);
+  assert.equal(disk.files.size, 0);
+});
+
+test("a cv command that is incomplete, or given too much, is a usage error", async () => {
+  const wrong: [string[], ErrorName][] = [
+    [["cv"], "command-unknown"],
+    [["cv", "fly", "web"], "command-unknown"],
+    [["cv", "new"], "arguments-invalid"],
+    [["cv", "new", "web", "again"], "arguments-invalid"],
+    [["cv", "preview", "web", "--from", "other"], "arguments-invalid"],
+    [["doctor", "--from", "web"], "arguments-invalid"],
+  ];
+  for (const [args, error] of wrong) {
+    const json = await run([...args, "--json"], machineWith({}));
+    assert.equal(json.exitCode, exitCodes.usage, args.join(" "));
+    assert.deepEqual((JSON.parse(json.stdout) as { errors: unknown }).errors, [
+      error,
+    ]);
+  }
 });
 
 test("docs/CLI.md documents every exit code and every error name, and nothing else", () => {

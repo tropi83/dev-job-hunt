@@ -32,16 +32,22 @@ export default defineConfig(
     files: ["src/core/**/*.ts"],
     ignores: ["**/*.test.ts"],
     rules: {
-      "no-restricted-imports": refuseImports(
-        [
-          "node:*",
-          "!node:path",
-          "**/adapters/**",
-          "**/cli/**",
-          "**/messages/**",
-        ],
-        "The core does no I/O: declare a port, and let an adapter implement it.",
-      ),
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!\\.{1,2}/|node:path$|zod$)",
+              message:
+                "The core does no I/O: declare a port, and let an adapter implement it.",
+            },
+            {
+              group: ["**/adapters/**", "**/cli/**", "**/messages/**"],
+              message: "The core knows no other folder.",
+            },
+          ],
+        },
+      ],
       "no-restricted-globals": ["error", "process", "console", "fetch"],
     },
   },
