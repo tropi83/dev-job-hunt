@@ -3,10 +3,10 @@ title: Check every PDF
 order: 8
 issue: 40
 github:
-  state: open
+  state: closed
   pr: 51
   merged_at: 2026-12-30T17:00:56Z
-  synced_at: 2026-12-30T17:01:32.443Z
+  synced_at: 2026-12-30T19:40:46.970Z
 ---
 
 # Check every PDF

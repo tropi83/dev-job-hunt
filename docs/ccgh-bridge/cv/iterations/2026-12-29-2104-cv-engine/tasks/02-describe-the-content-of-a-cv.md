@@ -3,10 +3,10 @@ title: Describe the content of a CV
 order: 2
 issue: 34
 github:
-  state: open
+  state: closed
   pr: 45
   merged_at: 2026-12-30T16:34:38Z
-  synced_at: 2026-12-30T16:35:01.952Z
+  synced_at: 2026-12-30T19:40:46.973Z
 ---
 
 # Describe the content of a CV

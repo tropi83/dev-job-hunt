@@ -3,10 +3,10 @@ title: Refuse design files
 order: 1
 issue: 33
 github:
-  state: open
+  state: closed
   pr: 44
   merged_at: 2026-12-30T16:31:35Z
-  synced_at: 2026-12-30T16:32:04.554Z
+  synced_at: 2026-12-30T19:40:46.972Z
 ---
 
 # Refuse design files

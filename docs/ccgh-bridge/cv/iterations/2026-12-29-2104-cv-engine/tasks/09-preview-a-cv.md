@@ -3,10 +3,10 @@ title: Preview a CV
 order: 9
 issue: 41
 github:
-  state: open
+  state: closed
   pr: 52
   merged_at: 2026-12-30T17:04:15Z
-  synced_at: 2026-12-30T17:04:36.677Z
+  synced_at: 2026-12-30T19:40:46.971Z
 ---
 
 # Preview a CV
