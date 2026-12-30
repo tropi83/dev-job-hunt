@@ -13,6 +13,14 @@ export const errorNames = [
   "cv-unreadable",
   "cv-invalid",
   "cv-version-newer",
+  "cv-character-unsupported",
+  "cv-too-long",
+  "cv-text-too-small",
+  "theme-not-found",
+  "theme-invalid",
+  "browser-not-found",
+  "pdf-check-failed",
+  "output-locked",
 ] as const;
 
 export type ErrorName = (typeof errorNames)[number];

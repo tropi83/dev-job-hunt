@@ -1,18 +1,17 @@
 import { parseArgs } from "node:util";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
+import type { Studio } from "../core/cv/make-cv.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
-import type { Disk } from "../core/disk.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { isCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
-export interface Ports {
+export interface Ports extends Omit<Studio, "paths"> {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
-  readonly disk: Disk;
 }
 
 export async function run(
@@ -41,7 +40,9 @@ export async function run(
   if (command !== "cv" || !isCvAction(action)) {
     return usageError("command-unknown", json);
   }
-  if (name === undefined || others.length > 0) {
+  const isTooMuch =
+    others.length > 0 || (from !== undefined && action !== "new");
+  if (name === undefined || isTooMuch) {
     return usageError("arguments-invalid", json);
   }
   return await runCv(action, { name, from, json }, ports);

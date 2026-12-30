@@ -5,7 +5,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -115,4 +117,28 @@ test("cv new writes a CV in a real folder, then a copy of it", (t) => {
     "web.json",
   ]);
   assert.deepEqual(readdirSync(join(dataDir, "schemas")), ["cv-1.json"]);
+});
+
+test("cv preview makes a real PDF, and keeps it when the next one is refused", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-preview-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  start(["cv", "new", "web"], { env });
+  const { status, stdout, stderr } = start(["cv", "preview", "web", "--json"], {
+    env,
+  });
+  const path = join(dataDir, "previews", "web.pdf");
+  assert.deepEqual([status, stderr], [0, ""]);
+  assert.equal((JSON.parse(stdout) as { path: string }).path, path);
+  const pdf = readFileSync(path);
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+
+  const cv = join(dataDir, "cvs", "web.json");
+  const content = readFileSync(cv, "utf8");
+  writeFileSync(cv, content.replace('"Web developer"', '"\u4e16"'));
+  assert.equal(start(["cv", "preview", "web"], { env }).status, 20);
+  assert.deepEqual(readFileSync(path), pdf);
+  assert.deepEqual(readdirSync(join(dataDir, "previews")), ["web.pdf"]);
 });

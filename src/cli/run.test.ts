@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { exampleCv } from "../core/cv/example.ts";
 import { errorNames, type ErrorName } from "../core/error-names.ts";
+import { inventedBrowser, readInventedPdf } from "../testing/browser.ts";
 import { memoryDisk } from "../testing/memory-disk.ts";
+import { themeIn } from "../testing/theme.ts";
 import { exitCodes, type ExitCode } from "./outcome.ts";
 import { run, type Ports } from "./run.ts";
 
@@ -16,6 +18,9 @@ function machine(
   const exists = (path: string) => path === "/" || existing.includes(path);
   return {
     disk,
+    defaultTheme: "/tool/theme",
+    openBrowser: inventedBrowser(),
+    readPdf: readInventedPdf,
     environment: {
       platform: "linux",
       homeDir: "/home/example",
@@ -31,17 +36,23 @@ function machine(
 }
 
 /** A machine whose data folder is ready, with these CVs in it. */
-function machineWith(cvs: Readonly<Record<string, string>>): Ports {
-  const files = Object.entries(cvs).map(([name, content]) => [
-    `/data/cvs/${name}.json`,
-    content,
-  ]);
-  return machine(
-    "/data",
-    ["/data"],
-    memoryDisk(Object.fromEntries(files) as Record<string, string>),
-  );
+function machineWith(
+  cvs: Readonly<Record<string, string>>,
+  changes: Partial<Ports> = {},
+  locked: readonly string[] = [],
+): Ports {
+  const files: Record<string, string | Uint8Array> = themeIn("/tool/theme");
+  for (const [name, content] of Object.entries(cvs)) {
+    files[`/data/cvs/${name}.json`] = content;
+  }
+  const disk = memoryDisk(files, { locked });
+  return { ...machine("/data", ["/data"], disk), ...changes };
 }
+
+/** The example, changed, under the name "web". */
+const web = (changes: object = {}) => ({
+  web: JSON.stringify({ ...exampleCv, ...changes }),
+});
 
 interface Scenario {
   readonly args: readonly string[];
@@ -106,6 +117,61 @@ const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
     args: ["cv", "new", "web", "--from", "newer"],
     exitCode: exitCodes.problemFound,
     ports: machineWith({ newer: '{ "version": 99 }' }),
+  },
+  "cv-character-unsupported": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(
+      web({ basics: { ...exampleCv.basics, label: "\u0416" } }),
+    ),
+  },
+  "cv-too-long": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {
+      openBrowser: inventedBrowser({ height: 900 }),
+    }),
+  },
+  "cv-text-too-small": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), { openBrowser: inventedBrowser({ size: 7 }) }),
+  },
+  "theme-not-found": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web({ theme: "absent" })),
+  },
+  "theme-invalid": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: {
+      ...machineWith({}),
+      disk: memoryDisk({
+        "/data/cvs/web.json": web().web,
+        ...themeIn("/tool/theme", { "style.css": '@import "other.css";' }),
+      }),
+    },
+  },
+  "browser-not-found": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), { openBrowser: () => Promise.resolve(null) }),
+  },
+  "pdf-check-failed": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {
+      readPdf: async (bytes) => ({
+        ...(await readInventedPdf(bytes)),
+        text: "changed",
+      }),
+    }),
+  },
+  "output-locked": {
+    args: ["cv", "preview", "web"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith(web(), {}, ["/data/previews/web.pdf"]),
   },
 };
 
@@ -193,6 +259,51 @@ test("a wrong field is shown by its path, in text and in JSON", async () => {
   ]);
 });
 
+test("cv preview shows the path of the PDF", async () => {
+  const text = await run(["cv", "preview", "web"], machineWith(web()));
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.match(text.stdout, /\/data\/previews\/web\.pdf\n$/);
+});
+
+test("each problem says what to do, and its JSON holds the details", async () => {
+  const expected: [ErrorName, RegExp, object][] = [
+    [
+      "cv-too-long",
+      /"scale": 0\.88.* 8\.8 pt/,
+      { fit: { scale: 0.88, points: 8.8 } },
+    ],
+    ["cv-text-too-small", /7 pt.* 7\.2 pt/, { points: 7 }],
+    [
+      "theme-invalid",
+      /style\.css: @import/,
+      { file: "style.css", refused: "@import" },
+    ],
+    ["pdf-check-failed", /the text/, { check: "text" }],
+    [
+      "cv-character-unsupported",
+      /^ {2}basics\.label$/m,
+      { fields: ["basics.label"] },
+    ],
+  ];
+  for (const [name, sentence, details] of expected) {
+    const { args, ports } = scenarios[name as keyof typeof scenarios];
+    assert.ok(ports);
+    assert.match((await run(args, ports)).stderr, sentence);
+    const json = await run([...args, "--json"], ports);
+    assert.deepEqual(JSON.parse(json.stdout), {
+      ...{ schema: 1, ok: false, errors: [name] },
+      ...details,
+    });
+  }
+});
+
+test("a text that cannot be reduced enough has to be shortened", async () => {
+  const openBrowser = inventedBrowser({ height: 2000 });
+  const ports = machineWith(web(), { openBrowser });
+  const { stderr } = await run(["cv", "preview", "web"], ports);
+  assert.match(stderr, /7\.2 pt.*shorten/i);
+});
+
 test("the data folder is checked before a CV is written", async () => {
   const disk = memoryDisk();
   const repository = ["/repository", "/repository/.git"];
@@ -209,6 +320,7 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["cv", "fly", "web"], "command-unknown"],
     [["cv", "new"], "arguments-invalid"],
     [["cv", "new", "web", "again"], "arguments-invalid"],
+    [["cv", "preview", "web", "--from", "other"], "arguments-invalid"],
     [["doctor", "--from", "web"], "arguments-invalid"],
   ];
   for (const [args, error] of wrong) {

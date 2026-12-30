@@ -87,3 +87,26 @@ test("a folder is read whole, with paths written the same way on every system", 
   assert.equal(await disk.readFolder(join(path, "absent")), null);
   assert.equal(await disk.readFolder(join(path, "theme.json")), null);
 });
+
+test("a prepared file is beside its place, then in it, and leaves nothing", async (t) => {
+  const path = folder(t);
+  const file = join(path, "web.pdf");
+  writeFileSync(file, "old");
+  const prepared = await disk.prepareFile(file, "new");
+  assert.equal(Buffer.from(await prepared.read()).toString(), "new");
+  assert.equal(readFileSync(file, "utf8"), "old");
+  assert.match(readdirSync(path).join(" "), /^\.prepared-[\w-]+ web\.pdf$/u);
+  assert.equal(await prepared.place(), true);
+  await prepared.discard();
+  assert.equal(readFileSync(file, "utf8"), "new");
+  assert.deepEqual(readdirSync(path), ["web.pdf"]);
+});
+
+test("a prepared file that is discarded leaves the old one", async (t) => {
+  const path = folder(t);
+  const file = join(path, "web.pdf");
+  writeFileSync(file, "old");
+  await (await disk.prepareFile(file, "new")).discard();
+  assert.equal(readFileSync(file, "utf8"), "old");
+  assert.deepEqual(readdirSync(path), ["web.pdf"]);
+});

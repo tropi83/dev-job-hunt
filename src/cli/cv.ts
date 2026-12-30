@@ -1,7 +1,8 @@
 import { createCv, type NewCv } from "../core/cv/create-cv.ts";
 import { dataPaths } from "../core/cv/data-paths.ts";
-import type { CvStore } from "../core/cv/load-cv.ts";
-import type { CvProblem } from "../core/cv/problems.ts";
+import type { Studio } from "../core/cv/make-cv.ts";
+import { previewCv } from "../core/cv/preview-cv.ts";
+import type { MakingProblem } from "../core/cv/problems.ts";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
 import type { Result } from "../core/result.ts";
@@ -11,10 +12,15 @@ import type { Ports } from "./run.ts";
 
 export type CvAction = keyof typeof actions;
 
+type Action = (
+  order: NewCv,
+  studio: Studio,
+) => Promise<Result<string, MakingProblem>>;
+
 const actions = {
-  new: (order: NewCv, store: CvStore): Promise<Result<string, CvProblem>> =>
-    createCv(order, store),
-};
+  new: createCv,
+  preview: previewCv,
+} satisfies Record<string, Action>;
 
 export function isCvAction(text: string | undefined): text is CvAction {
   return text !== undefined && Object.hasOwn(actions, text);
@@ -26,7 +32,7 @@ export async function runCv(
   { json, ...order }: NewCv & { readonly json: boolean },
   ports: Ports,
 ): Promise<Outcome> {
-  const { environment, fileSystem, disk } = ports;
+  const { environment, fileSystem, ...tools } = ports;
   const { platform } = environment;
   const location = locateDataDir(environment);
   const { problem } = await checkDataDir(location, platform, fileSystem);
@@ -38,7 +44,7 @@ export async function runCv(
     };
   }
   const paths = dataPaths(location.path, platform);
-  const result = await actions[action](order, { disk, paths });
+  const result = await actions[action](order, { ...tools, paths });
   if (!result.ok) return problemOutcome(result.problem, json);
   const path = result.value;
   return {
@@ -48,7 +54,7 @@ export async function runCv(
   };
 }
 
-function problemOutcome(problem: CvProblem, json: boolean): Outcome {
+function problemOutcome(problem: MakingProblem, json: boolean): Outcome {
   const { name, ...details } = problem;
   return {
     exitCode:
