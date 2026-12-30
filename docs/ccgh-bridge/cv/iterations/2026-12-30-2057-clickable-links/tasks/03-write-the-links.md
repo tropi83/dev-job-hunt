@@ -3,10 +3,10 @@ title: Write the links
 order: 3
 issue: 60
 github:
-  state: open
+  state: closed
   pr: 64
   merged_at: 2026-12-30T22:13:54Z
-  synced_at: 2026-12-30T22:14:10.926Z
+  synced_at: 2026-12-30T22:20:33.858Z
 ---
 
 # Write the links

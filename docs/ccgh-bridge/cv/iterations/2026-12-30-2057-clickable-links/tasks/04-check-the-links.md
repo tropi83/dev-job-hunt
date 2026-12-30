@@ -3,10 +3,10 @@ title: Check the links
 order: 4
 issue: 61
 github:
-  state: open
+  state: closed
   pr: 65
   merged_at: 2026-12-30T22:15:32Z
-  synced_at: 2026-12-30T22:15:53.874Z
+  synced_at: 2026-12-30T22:20:33.859Z
 ---
 
 # Check the links
