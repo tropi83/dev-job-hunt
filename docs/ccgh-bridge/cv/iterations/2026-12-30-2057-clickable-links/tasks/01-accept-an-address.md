@@ -1,7 +1,7 @@
 ---
 title: Accept an address
 order: 1
-issue: null
+issue: 58
 github:
   state: null
   pr: null

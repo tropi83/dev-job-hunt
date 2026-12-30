@@ -1,7 +1,7 @@
 ---
 title: Read the address of a contact
 order: 2
-issue: null
+issue: 59
 github:
   state: null
   pr: null
