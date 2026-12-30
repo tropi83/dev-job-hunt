@@ -1,11 +1,25 @@
 ---
 title: Cv engine
-status: ready
+status: active
 depends_on: []
 impacts:
   - app
 validated_by: tropi83
 validated_at: 2026-12-30T16:24:15.417Z
+launched_by: tropi83
+launched_at: 2026-12-30T16:27:57.342Z
+launched_tasks:
+  - tasks/01-refuse-design-files.md
+  - tasks/02-describe-the-content-of-a-cv.md
+  - tasks/03-create-a-cv.md
+  - tasks/04-read-a-theme.md
+  - tasks/05-write-the-page.md
+  - tasks/06-bring-the-default-theme.md
+  - tasks/07-make-the-pdf-with-chrome.md
+  - tasks/08-check-every-pdf.md
+  - tasks/09-preview-a-cv.md
+  - tasks/10-keep-every-export.md
+  - tasks/11-show-chrome-in-doctor.md
 ---
 
 # Cv engine
