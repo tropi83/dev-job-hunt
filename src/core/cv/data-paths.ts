@@ -5,6 +5,8 @@ import { currentVersion } from "./migrations.ts";
 export interface DataPaths {
   readonly cv: (name: string) => string;
   readonly schema: string;
+  readonly theme: (name: string) => string;
+  readonly preview: (name: string) => string;
 }
 
 export function dataPaths(
@@ -15,5 +17,7 @@ export function dataPaths(
   return {
     cv: (name) => join(folder, "cvs", `${name}.json`),
     schema: join(folder, "schemas", `cv-${String(currentVersion)}.json`),
+    theme: (name) => join(folder, "themes", name),
+    preview: (name) => join(folder, "previews", `${name}.pdf`),
   };
 }

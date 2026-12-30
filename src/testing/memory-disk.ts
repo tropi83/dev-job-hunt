@@ -35,6 +35,28 @@ export function memoryDisk(
       files.set(path, content);
       return Promise.resolve(true);
     },
+    prepareFile: (path, content) => {
+      const prepared = `${path}.prepared`;
+      files.set(prepared, content);
+      return Promise.resolve({
+        read: () => {
+          const now = files.get(prepared) ?? "";
+          return Promise.resolve(
+            typeof now === "string" ? new TextEncoder().encode(now) : now,
+          );
+        },
+        place: () => {
+          if (locked.includes(path)) return Promise.resolve(false);
+          files.set(path, content);
+          files.delete(prepared);
+          return Promise.resolve(true);
+        },
+        discard: () => {
+          files.delete(prepared);
+          return Promise.resolve();
+        },
+      });
+    },
     replaceFile: (path, content) => {
       if (locked.includes(path)) return Promise.resolve(false);
       files.set(path, content);

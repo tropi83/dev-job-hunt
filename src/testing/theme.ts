@@ -104,3 +104,18 @@ export function inventedTheme(
     }),
   );
 }
+
+/** The files of the small theme in this folder, with a font that has the letters of English. */
+export function themeIn(
+  folder: string,
+  changes: Parameters<typeof inventedTheme>[0] = {},
+): Record<string, Uint8Array> {
+  const characters = Array.from({ length: 95 }, (_, index) =>
+    String.fromCharCode(32 + index),
+  ).join("");
+  const font = inventedFont({ characters });
+  const files = inventedTheme({ "fonts/regular.ttf": font, ...changes });
+  return Object.fromEntries(
+    [...files].map(([path, bytes]) => [`${folder}/${path}`, bytes]),
+  );
+}

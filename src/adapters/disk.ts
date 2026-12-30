@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
-import { basename, dirname, join, relative, sep } from "node:path";
-import type { Disk } from "../core/disk.ts";
+import { dirname, join, relative, sep } from "node:path";
+import type { Disk, PreparedFile } from "../core/disk.ts";
 import { orElse } from "./or-else.ts";
 
 // What Windows answers when another program holds a file.
@@ -13,23 +13,34 @@ export const disk: Disk = {
   readFolder: (path) => orElse(["ENOENT", "ENOTDIR"], readFiles(path), null),
   createFile: (path, content) =>
     orElse(["EEXIST"], writeNew(path, content), false),
+  prepareFile,
   replaceFile: async (path, content) => {
-    const prepared = join(
-      dirname(path),
-      `.${basename(path)}-${randomUUID()}.tmp`,
-    );
+    const prepared = await prepareFile(path, content);
     try {
-      await writeNew(prepared, content);
-      return await orElse(
-        heldCodes,
-        rename(prepared, path).then(() => true),
-        false,
-      );
+      return await prepared.place();
     } finally {
-      await rm(prepared, { force: true });
+      await prepared.discard();
     }
   },
 };
+
+async function prepareFile(
+  path: string,
+  content: string | Uint8Array,
+): Promise<PreparedFile> {
+  const prepared = join(dirname(path), `.prepared-${randomUUID()}`);
+  await writeNew(prepared, content);
+  return {
+    read: () => readFile(prepared),
+    place: () =>
+      orElse(
+        heldCodes,
+        rename(prepared, path).then(() => true),
+        false,
+      ),
+    discard: () => rm(prepared, { force: true }),
+  };
+}
 
 /** Links are left out: a folder only holds what is really in it. */
 async function readFiles(folder: string): Promise<Map<string, Uint8Array>> {

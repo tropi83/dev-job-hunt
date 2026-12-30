@@ -1,4 +1,6 @@
-import type { CvProblem } from "../core/cv/problems.ts";
+import { smallestPoints } from "../core/cv/length.ts";
+import type { PdfCheck } from "../core/cv/pdf-check.ts";
+import type { MakingProblem } from "../core/cv/problems.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
 
@@ -21,6 +23,17 @@ export const errorMessages = {
   "cv-invalid": "Some fields of the CV are missing, empty or wrong:",
   "cv-version-newer":
     "The CV comes from a newer version of the tool. It is left untouched.",
+  "cv-character-unsupported":
+    "The fonts of the theme lack a character that these fields hold:",
+  "cv-too-long": "The text does not fit in the page.",
+  "cv-text-too-small": "The scale of the CV makes the text too small.",
+  "theme-not-found": "The theme of the CV does not exist.",
+  "theme-invalid": "A file of the theme is missing or refused:",
+  "browser-not-found":
+    "Google Chrome is not installed: it makes the PDF, and no other browser is used instead.",
+  "pdf-check-failed": "The PDF failed a check, and was not kept:",
+  "output-locked":
+    "Another program holds the file or the folder to write. Close it, then try again.",
 } satisfies Record<ErrorName, string>;
 
 export const seeHelp = "For help: node src/cli/main.ts --help";
@@ -28,25 +41,65 @@ export const seeHelp = "For help: node src/cli/main.ts --help";
 export const help = `Usage: node src/cli/main.ts <command> [options]
 
 Commands:
-  doctor           says whether the tool is ready, and where your data lives
-  cv new <name>    creates a CV to fill
+  doctor             says whether the tool is ready, and where your data lives
+  cv new <name>      creates a CV to fill
+  cv preview <name>  makes its PDF, always in the same file, to look at it
 
 Options:
-  --from <name>    with cv new, copies this CV
-  --json           writes the result as JSON
-  --help           shows this help`;
+  --from <name>      with cv new, copies this CV
+  --json             writes the result as JSON
+  --help             shows this help`;
 
 /** What each command says of the file it wrote. */
 export const cvReport = {
   new: (path: string) => `CV created: ${path}`,
+  preview: (path: string) => `Preview made: ${path}`,
 };
 
-export function problemReport(problem: CvProblem): string {
-  const fields = "fields" in problem ? problem.fields : [];
+const checkMessages = {
+  page: "it is not one A4 page",
+  area: "a text is outside the page",
+  text: "the text is not the one of the CV, or not in its order",
+  fonts:
+    "a font is not one of the theme, or it is not embedded as it should be",
+  tags: "the tags do not follow the titles, or hold a figure or a form field",
+} satisfies Record<PdfCheck, string>;
+
+export function problemReport(problem: MakingProblem): string {
   return [
     errorMessages[problem.name],
-    ...fields.map((field) => `  ${field}`),
+    ...detailsOf(problem).map((detail) => `  ${detail}`),
   ].join("\n");
+}
+
+function detailsOf(problem: MakingProblem): readonly string[] {
+  const least = `${String(smallestPoints)} pt`;
+  switch (problem.name) {
+    case "cv-invalid":
+    case "cv-character-unsupported":
+      return problem.fields;
+    case "cv-too-long": {
+      if (problem.fit === null) {
+        return [`Even at ${least}, the least, it does not. Shorten the text.`];
+      }
+      const { scale, points } = problem.fit;
+      return [
+        `Shorten it, or write "scale": ${String(scale)} in the CV: the text will be ${String(points)} pt.`,
+      ];
+    }
+    case "cv-text-too-small":
+      return [
+        `It would be ${String(problem.points)} pt, and the least is ${least}.`,
+      ];
+    case "theme-invalid": {
+      const { file, refused } = problem;
+      return [refused === null ? file : `${file}: ${refused}`];
+    }
+    case "pdf-check-failed":
+      return [checkMessages[problem.check]];
+    default:
+      return [];
+  }
 }
 
 export function doctorReport({
