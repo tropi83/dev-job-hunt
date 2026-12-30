@@ -35,6 +35,37 @@ export function memoryDisk(
       files.set(path, content);
       return Promise.resolve(true);
     },
+    prepareFolder: (parent, contents) => {
+      const prepared = `${parent}/.prepared/`;
+      for (const [name, content] of contents) {
+        files.set(prepared + name, content);
+      }
+      const discard = () => {
+        for (const [name] of contents) files.delete(prepared + name);
+        return Promise.resolve();
+      };
+      return Promise.resolve({
+        read: (name) => {
+          const now = files.get(prepared + name) ?? "";
+          return Promise.resolve(
+            typeof now === "string" ? new TextEncoder().encode(now) : now,
+          );
+        },
+        place: async (path) => {
+          if (locked.includes(path)) return "locked";
+          const isTaken = [...files.keys()].some((it) =>
+            it.startsWith(`${path}/`),
+          );
+          if (isTaken) return "taken";
+          for (const [name, content] of contents) {
+            files.set(`${path}/${name}`, content);
+          }
+          await discard();
+          return "placed";
+        },
+        discard,
+      });
+    },
     prepareFile: (path, content) => {
       const prepared = `${path}.prepared`;
       files.set(prepared, content);

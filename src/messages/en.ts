@@ -44,6 +44,7 @@ Commands:
   doctor             says whether the tool is ready, and where your data lives
   cv new <name>      creates a CV to fill
   cv preview <name>  makes its PDF, always in the same file, to look at it
+  cv export <name>   makes the PDF to send, and keeps it with its content
 
 Options:
   --from <name>      with cv new, copies this CV
@@ -54,6 +55,7 @@ Options:
 export const cvReport = {
   new: (path: string) => `CV created: ${path}`,
   preview: (path: string) => `Preview made: ${path}`,
+  export: (path: string) => `Export made: ${path}`,
 };
 
 const checkMessages = {

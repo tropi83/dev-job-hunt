@@ -4,6 +4,7 @@
 node src/cli/main.ts doctor [--json]
 node src/cli/main.ts cv new <name> [--from <name>] [--json]
 node src/cli/main.ts cv preview <name> [--json]
+node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts --help
 ```
 
@@ -15,6 +16,10 @@ With `--from`, it copies one of yours instead, and the copy keeps the name of it
 `cv preview` makes the PDF of a CV with the Google Chrome of the machine, always in the same file, to look at it while you write.
 It reads this PDF again before it replaces the old one: a PDF that fails a check is not kept. **Look at it all the same**: a text
 that is white on white passes the checks.
+
+`cv export` makes the PDF to send, always from the CV, never from a preview. Each export has a folder of its own, which is never
+replaced nor deleted, with three files: the PDF, the content it was made from, and `export.json`. This last one holds the date, the
+theme and its fingerprint, the version of Chrome, and the version of the tool, with its commit when it is known.
 
 The name of a CV holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is not one that
 Windows keeps for itself, such as `con` or `nul`.
@@ -99,12 +104,16 @@ with what `doctor` shows in a terminal, and choose a folder with the variable.
 
 It holds:
 
-| Path              | Holds                                                                               |
-| ----------------- | ----------------------------------------------------------------------------------- |
-| cvs/              | your CVs, one JSON file each                                                        |
-| schemas/cv-1.json | the description of this format, which helps an editor to complete and to check them |
-| themes/           | your themes, one folder each. `default` is always the one of the tool               |
-| previews/         | the last preview of each CV                                                         |
+| Path              | Holds                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| cvs/              | your CVs, one JSON file each                                                                  |
+| schemas/cv-1.json | the description of this format, which helps an editor to complete and to check them           |
+| themes/           | your themes, one folder each. `default` is always the one of the tool                         |
+| previews/         | the last preview of each CV                                                                   |
+| exports/          | each CV made to be sent, in a folder named after its date, its time, the CV and the job title |
+
+The fingerprint of a theme says whether two exports used the same one. In its folder, with Git Bash or on Linux:
+`find * -type f | LC_ALL=C sort | xargs sha256sum -t | sha256sum`.
 
 On Linux and macOS, the tool creates these files for you only. On Windows, they take the rights of the folder that holds them.
 

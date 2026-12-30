@@ -142,3 +142,28 @@ test("cv preview makes a real PDF, and keeps it when the next one is refused", (
   assert.deepEqual(readFileSync(path), pdf);
   assert.deepEqual(readdirSync(join(dataDir, "previews")), ["web.pdf"]);
 });
+
+test("cv export makes its own PDF, whatever the preview holds", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-export-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  start(["cv", "new", "web"], { env });
+  mkdirSync(join(dataDir, "previews"));
+  writeFileSync(join(dataDir, "previews", "web.pdf"), "falsified");
+  const { status, stderr } = start(["cv", "export", "web"], { env });
+  assert.deepEqual([status, stderr], [0, ""]);
+
+  const [folder = "", ...others] = readdirSync(join(dataDir, "exports"));
+  assert.match(folder, /^\d{4}-\d\d-\d\d_\d{6}_web_web-developer$/u);
+  assert.deepEqual(others, []);
+  const path = join(dataDir, "exports", folder);
+  assert.deepEqual(readdirSync(path).toSorted(), [
+    "CV_Camille_EXEMPLE_Web_developer.pdf",
+    "cv-exemple-camille.json",
+    "export.json",
+  ]);
+  const pdf = readFileSync(join(path, "CV_Camille_EXEMPLE_Web_developer.pdf"));
+  assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+});
