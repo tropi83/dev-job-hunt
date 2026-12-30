@@ -7,6 +7,8 @@ export interface Leaf {
 export interface Box {
   readonly tag: string;
   readonly className: string;
+  /** Where it leads, for a link. */
+  readonly href?: string;
   readonly children: readonly Node[];
 }
 
@@ -22,17 +24,28 @@ export function box(
   return { tag, className, children };
 }
 
+export function link(href: string, children: readonly Node[]): Box {
+  return { ...box("a", "cv-link", children), href };
+}
+
 export function toHtml(node: Node): string {
   if ("text" in node) return escapeHtml(node.text);
   if ("svg" in node) return node.svg;
   if ("mark" in node) return node.mark === "break" ? "<br>" : " ";
-  const { tag, className, children } = node;
-  return `<${tag} class="${className}">${children.map(toHtml).join("")}</${tag}>`;
+  const { tag, className, href, children } = node;
+  const target = href === undefined ? "" : ` href="${escapeHtml(href)}"`;
+  return `<${tag} class="${className}"${target}>${children.map(toHtml).join("")}</${tag}>`;
 }
 
 export function leavesOf(node: Node): Leaf[] {
   if ("text" in node) return [node];
   return "children" in node ? node.children.flatMap(leavesOf) : [];
+}
+
+export function addressesOf(node: Node): string[] {
+  if (!("children" in node)) return [];
+  const own = node.href === undefined ? [] : [node.href];
+  return [...own, ...node.children.flatMap(addressesOf)];
 }
 
 export function countTags(node: Node, tag: string): number {

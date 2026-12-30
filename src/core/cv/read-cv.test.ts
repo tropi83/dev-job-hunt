@@ -40,6 +40,13 @@ test("the example holds each kind of section", () => {
   ]);
 });
 
+test("the example shows how to write an address", () => {
+  const items = exampleCv.sections.flatMap((it) =>
+    "items" in it ? [...it.items] : [],
+  );
+  assert.equal(items.filter((it) => "url" in it).length, 2);
+});
+
 test("the mark that some editors put first in a file is accepted", () => {
   assert.equal(readCv(`\ufeff${JSON.stringify(exampleCv)}`).ok, true);
 });

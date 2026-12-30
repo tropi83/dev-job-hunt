@@ -115,6 +115,93 @@ test("bold and line breaks are the only marks", () => {
   );
 });
 
+const linksOf = (html: string) =>
+  [...html.matchAll(/<a class="cv-link" href="([^"]*)">(.*?)<\/a>/gu)].map(
+    ([, address, text]) => [text, address],
+  );
+
+test("a contact has the link of its text, or the one that is written", () => {
+  const cv = cvWith([], {
+    contacts: [
+      { type: "location", text: "Example City" },
+      { type: "email", text: "camille@example.com" },
+      { type: "phone", text: "123 4567", url: "tel:+01234567" },
+      { type: "url", text: "camille.example.com", url: "https://a.example/" },
+    ],
+  });
+  const { html, links } = writePage(cv, theme);
+  assert.deepEqual(linksOf(html), [
+    ["camille@example.com", "mailto:camille@example.com"],
+    ["123 4567", "tel:+01234567"],
+    ["camille.example.com", "https://a.example/"],
+  ]);
+  assert.deepEqual(
+    links,
+    linksOf(html).map(([, address]) => address),
+  );
+  assert.match(html, /<span class="cv-contact-text"><a class="cv-link" /u);
+});
+
+test("the link of an item is on its place, or on its title when it has none", () => {
+  const url = "https://example.com/";
+  const cv = cvWith([
+    {
+      type: "work",
+      title: "Work",
+      items: [
+        { position: "Developer", name: "Workshop", location: "City", url },
+        { position: "Tester", url },
+      ],
+    },
+    {
+      type: "projects",
+      title: "Projects",
+      items: [{ name: "Atlas", description: "A map", url }],
+    },
+    {
+      type: "education",
+      title: "Education",
+      items: [
+        { studyType: "Degree", institution: "University", url },
+        { studyType: "Diploma", url },
+      ],
+    },
+    {
+      type: "certificates",
+      title: "Certificates",
+      items: [{ name: "Web", issuer: "Institute", url }],
+    },
+  ]);
+  const { html } = writePage(
+    { ...cv, basics: { ...cv.basics, contacts: [] } },
+    theme,
+  );
+  assert.deepEqual(
+    linksOf(html).map(([text]) => text),
+    ["Workshop", "Tester", "Atlas", "University", "Diploma", "Web"],
+  );
+});
+
+test("an address adds nothing to the page, whatever it holds", () => {
+  const url = `https://example.com/?a='b'&c="><script>run()</script>`;
+  const cv = cvWith([], { contacts: [{ type: "url", text: "Site", url }] });
+  const { html, links } = writePage(cv, theme);
+  assert.deepEqual(links, [url]);
+  assert.doesNotMatch(html, /<script/u);
+  assert.equal(linksOf(html).length, 1);
+});
+
+test("the links change neither the texts nor the titles", () => {
+  const contacts = exampleCv.basics.contacts.map(({ text }) => ({
+    type: "location" as const,
+    text,
+  }));
+  const { texts, titles } = writePage(exampleCv, theme);
+  const bare = writePage(cvWith(exampleCv.sections, { contacts }), theme);
+  assert.deepEqual(texts, bare.texts);
+  assert.equal(titles, bare.titles);
+});
+
 test("the page is in the language of the CV, and allows nothing but itself", () => {
   const { html } = writePage({ ...exampleCv, language: "fr-FR" }, theme);
   assert.match(html, /^<!doctype html>\n<html lang="fr-FR">/u);
@@ -122,7 +209,9 @@ test("the page is in the language of the CV, and allows nothing but itself", () 
     html,
     /content="default-src 'none'; style-src 'unsafe-inline'; font-src data:"/u,
   );
-  assert.doesNotMatch(html, /https?:\/\/(?!www\.w3\.org)/u);
+  // The address of a link is only followed by a person: the page itself asks for nothing.
+  const own = html.replace(/ href="[^"]*"/gu, "");
+  assert.doesNotMatch(own, /https?:\/\/(?!www\.w3\.org)/u);
   assert.match(html, /@font-face\{font-family:"Invented";font-weight:400;/u);
   assert.match(html, /style="--cv-scale:1"/u);
 });
