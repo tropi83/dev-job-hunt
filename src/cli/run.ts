@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { checkDataDir } from "../core/data-dir/check.ts";
 import { locateDataDir } from "../core/data-dir/locate.ts";
-import type { Studio } from "../core/cv/make-cv.ts";
+import type { Exporter } from "../core/cv/export-cv.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
@@ -9,7 +9,7 @@ import { isCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
-export interface Ports extends Omit<Studio, "paths"> {
+export interface Ports extends Omit<Exporter, "paths"> {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
 }

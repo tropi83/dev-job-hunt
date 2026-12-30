@@ -1,6 +1,6 @@
 import { createCv, type NewCv } from "../core/cv/create-cv.ts";
 import { dataPaths } from "../core/cv/data-paths.ts";
-import type { Studio } from "../core/cv/make-cv.ts";
+import { exportCv, type Exporter } from "../core/cv/export-cv.ts";
 import { previewCv } from "../core/cv/preview-cv.ts";
 import type { MakingProblem } from "../core/cv/problems.ts";
 import { checkDataDir } from "../core/data-dir/check.ts";
@@ -14,12 +14,13 @@ export type CvAction = keyof typeof actions;
 
 type Action = (
   order: NewCv,
-  studio: Studio,
+  exporter: Exporter,
 ) => Promise<Result<string, MakingProblem>>;
 
 const actions = {
   new: createCv,
   preview: previewCv,
+  export: exportCv,
 } satisfies Record<string, Action>;
 
 export function isCvAction(text: string | undefined): text is CvAction {

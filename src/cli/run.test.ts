@@ -21,6 +21,13 @@ function machine(
     defaultTheme: "/tool/theme",
     openBrowser: inventedBrowser(),
     readPdf: readInventedPdf,
+    now: () => new Date(2026, 11, 30, 14, 32, 7),
+    describeTool: () =>
+      Promise.resolve({
+        version: "1.0.0",
+        commit: null,
+        hasUncommittedChanges: null,
+      }),
     environment: {
       platform: "linux",
       homeDir: "/home/example",
@@ -263,6 +270,18 @@ test("cv preview shows the path of the PDF", async () => {
   const text = await run(["cv", "preview", "web"], machineWith(web()));
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(text.stdout, /\/data\/previews\/web\.pdf\n$/);
+});
+
+test("cv export shows the path of the PDF, in its own folder", async () => {
+  const { exitCode, stdout } = await run(
+    ["cv", "export", "web", "--json"],
+    machineWith(web()),
+  );
+  assert.equal(exitCode, exitCodes.ok);
+  assert.equal(
+    (JSON.parse(stdout) as { path: string }).path,
+    "/data/exports/2026-12-30_143207_web_web-developer/CV_Camille_EXEMPLE_Web_developer.pdf",
+  );
 });
 
 test("each problem says what to do, and its JSON holds the details", async () => {

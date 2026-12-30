@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readdir, readFile, rename, rm } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import type { Disk, PreparedFile } from "../core/disk.ts";
+import type { Disk, PreparedFile, PreparedFolder } from "../core/disk.ts";
+import { fileSystem } from "./file-system.ts";
 import { orElse } from "./or-else.ts";
 
 // What Windows answers when another program holds a file.
@@ -14,6 +15,7 @@ export const disk: Disk = {
   createFile: (path, content) =>
     orElse(["EEXIST"], writeNew(path, content), false),
   prepareFile,
+  prepareFolder,
   replaceFile: async (path, content) => {
     const prepared = await prepareFile(path, content);
     try {
@@ -78,4 +80,42 @@ async function writeNew(
     throw error;
   }
   return true;
+}
+
+async function prepareFolder(
+  parent: string,
+  files: ReadonlyMap<string, string | Uint8Array>,
+): Promise<PreparedFolder> {
+  const prepared = join(parent, `.prepared-${randomUUID()}`);
+  const discard = () => rm(prepared, { recursive: true, force: true });
+  try {
+    for (const [name, content] of files) {
+      await writeNew(join(prepared, name), content);
+    }
+  } catch (error) {
+    await discard();
+    throw error;
+  }
+  return {
+    read: (file) => readFile(join(prepared, file)),
+    place: (path) => placeFolder(prepared, path),
+    discard,
+  };
+}
+
+async function placeFolder(
+  prepared: string,
+  path: string,
+): Promise<"placed" | "taken" | "locked"> {
+  // Linux would put the folder in the place of an empty one, without a word.
+  if (await fileSystem.exists(path)) return "taken";
+  const moved = orElse(
+    heldCodes,
+    rename(prepared, path).then(() => "placed" as const),
+    "locked" as const,
+  );
+  const result = await orElse(["ENOTEMPTY", "EEXIST"], moved, "taken" as const);
+  // Windows gives the same answer for a folder that is held and for a name taken since.
+  const isTaken = result === "locked" && (await fileSystem.exists(path));
+  return isTaken ? "taken" : result;
 }

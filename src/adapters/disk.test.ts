@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   closeSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
@@ -110,3 +111,53 @@ test("a prepared file that is discarded leaves the old one", async (t) => {
   assert.equal(readFileSync(file, "utf8"), "old");
   assert.deepEqual(readdirSync(path), ["web.pdf"]);
 });
+
+const contents = new Map<string, string | Uint8Array>([
+  ["a.txt", "first"],
+  ["b.txt", new Uint8Array([1])],
+]);
+
+test("a prepared folder takes its name in one step", async (t) => {
+  const parent = join(folder(t), "exports");
+  const prepared = await disk.prepareFolder(parent, contents);
+  assert.match(readdirSync(parent).join(" "), /^\.prepared-[\w-]+$/u);
+  assert.deepEqual([...(await prepared.read("b.txt"))], [1]);
+  assert.equal(await prepared.place(join(parent, "one")), "placed");
+  await prepared.discard();
+  assert.deepEqual(readdirSync(parent), ["one"]);
+  assert.deepEqual(readdirSync(join(parent, "one")), ["a.txt", "b.txt"]);
+});
+
+test("a folder never replaces another one, even an empty one", async (t) => {
+  const parent = folder(t);
+  await disk.createFile(join(parent, "one", "mine.txt"), "mine");
+  mkdirSync(join(parent, "empty"));
+  const prepared = await disk.prepareFolder(parent, contents);
+  assert.equal(await prepared.place(join(parent, "one")), "taken");
+  assert.equal(await prepared.place(join(parent, "empty")), "taken");
+  assert.equal(await prepared.place(join(parent, "two")), "placed");
+  assert.deepEqual(readdirSync(join(parent, "one")), ["mine.txt"]);
+  assert.deepEqual(readdirSync(join(parent, "empty")), []);
+});
+
+test("a prepared folder that is discarded leaves nothing", async (t) => {
+  const parent = folder(t);
+  await (await disk.prepareFolder(parent, contents)).discard();
+  assert.deepEqual(readdirSync(parent), []);
+});
+
+test(
+  "a prepared folder with an open file cannot take its place",
+  { skip: process.platform !== "win32" && "only Windows locks an open file" },
+  async (t) => {
+    const parent = folder(t);
+    const prepared = await disk.prepareFolder(parent, contents);
+    const [name = ""] = readdirSync(parent);
+    const held = openSync(join(parent, name, "a.txt"), "r");
+    const placed = await prepared.place(join(parent, "one"));
+    closeSync(held);
+    await prepared.discard();
+    assert.equal(placed, "locked");
+    assert.deepEqual(readdirSync(parent), []);
+  },
+);

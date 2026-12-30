@@ -13,6 +13,11 @@ export interface Disk {
     path: string,
     content: string | Uint8Array,
   ) => Promise<PreparedFile>;
+  /** Writes a whole folder in this one, under a name that nobody looks for. */
+  readonly prepareFolder: (
+    parent: string,
+    files: ReadonlyMap<string, string | Uint8Array>,
+  ) => Promise<PreparedFolder>;
   /** In one step: the old file, or the whole new one. False when another program holds the old one. */
   readonly replaceFile: (
     path: string,
@@ -26,6 +31,15 @@ export interface PreparedFile {
   readonly read: () => Promise<Uint8Array>;
   /** In one step. False when another program holds the old file, which is then intact. */
   readonly place: () => Promise<boolean>;
+  /** Removes it, unless it has its place. */
+  readonly discard: () => Promise<void>;
+}
+
+/** A folder that waits for its name. */
+export interface PreparedFolder {
+  readonly read: (file: string) => Promise<Uint8Array>;
+  /** In one step, and never over another folder, which is then `taken`. */
+  readonly place: (path: string) => Promise<"placed" | "taken" | "locked">;
   /** Removes it, unless it has its place. */
   readonly discard: () => Promise<void>;
 }
