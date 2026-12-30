@@ -37,7 +37,7 @@ This command runs every check: types, rules, format, guard, language and tests. 
 ## Your data stays at home
 
 The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
-machine, and documents such as PDF files. It gives the file and the line, never the value.
+machine, documents such as PDF files, and design files (`.ai`, `.eps`, `.psd`). It gives the file and the line, never the value.
 
 To make it refuse words of your own too, such as your name or some companies, write them in `guard-words.txt`, one on each
 line, in the folder that `doctor` shows. Save it in UTF-8, otherwise the guard refuses the commit. This file never enters the

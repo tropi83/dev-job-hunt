@@ -61,6 +61,9 @@ test("files that hold personal data by nature are forbidden", () => {
     "Letter.DOCX",
     "exports/cv.odt",
     "key.pem",
+    "themes/mine/drawings/wave.ai",
+    "Banner.EPS",
+    "photo.psd",
   ];
   for (const path of forbidden) assert.equal(isForbiddenFile(path), true, path);
   for (const path of [".env.example", "src/env.ts", "docs/pdf.md"]) {
