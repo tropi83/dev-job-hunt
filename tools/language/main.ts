@@ -11,7 +11,7 @@ const places = repositorySubjects().flatMap(({ label, path, content }) => {
   // Binary: there is no line to read.
   const lines = content.includes(0)
     ? []
-    : findAccentedLines(content.toString("utf8"));
+    : findAccentedLines(content.toString("utf8"), path);
   return [
     ...(nameIsRefused ? [shownLabel] : []),
     ...lines.map((line) => `${shownLabel}:${String(line)}`),

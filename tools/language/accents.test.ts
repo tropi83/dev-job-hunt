@@ -38,3 +38,23 @@ for (const [title, text] of accepted) {
     assert.deepEqual(findAccentedLines(text), []);
   });
 }
+
+const license = "themes/default/icons/LICENSE";
+const author = "Pawe\u0142";
+
+test("the author of the icons is accepted in their license", () => {
+  const line = `Copyright (c) 2020-2026 ${author} Kuna`;
+  assert.deepEqual(findAccentedLines(line, license), []);
+});
+
+test("the same name is refused anywhere else", () => {
+  for (const path of [null, "README.md", `other/${license}`]) {
+    assert.deepEqual(findAccentedLines(author, path), [1], String(path));
+  }
+});
+
+test("any other word with the same letter is refused in this license", () => {
+  for (const word of ["Micha\u0142", `${author}s`, "\u0142"]) {
+    assert.deepEqual(findAccentedLines(word, license), [1], word);
+  }
+});

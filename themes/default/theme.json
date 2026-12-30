@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "fonts": [
+    { "family": "Roboto", "weight": 400, "file": "fonts/Roboto-Regular.ttf" },
+    { "family": "Roboto", "weight": 700, "file": "fonts/Roboto-Bold.ttf" }
+  ],
+  "drawings": [
+    { "place": "page", "file": "drawings/page.svg" },
+    { "place": "title", "file": "drawings/title.svg" }
+  ],
+  "area": { "left": 42, "right": 554, "top": 28, "bottom": [[0, 818]] }
+}

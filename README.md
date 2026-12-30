@@ -65,4 +65,5 @@ Everything in the repository is in English. Two barriers help, and neither repla
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE), except for two parts of the default theme, which keep their own license beside them: the
+[Roboto](themes/default/fonts/LICENSE) fonts (OFL 1.1) and the [Tabler](themes/default/icons/LICENSE) icons (MIT).
