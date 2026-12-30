@@ -4,9 +4,9 @@ order: 2
 issue: 34
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.554Z
+  pr: 45
+  merged_at: 2026-12-30T16:34:38Z
+  synced_at: 2026-12-30T16:35:01.952Z
 ---
 
 # Describe the content of a CV
