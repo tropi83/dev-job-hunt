@@ -70,11 +70,11 @@ function isInventedOrRobotHome(path: string): boolean {
   return /[\\/](?:exemple|example|runner|runneradmin)$/iu.test(path);
 }
 
-/** Files that hold secrets or somebody's documents by nature, whatever is written in them. */
+/** Files that hold secrets, somebody's documents or somebody's design by nature, whatever is written in them. */
 export function isForbiddenFile(path: string): boolean {
   const name = path.split("/").at(-1) ?? path;
   return (
     (/^\.env(?:\.|$)/iu.test(name) && name !== ".env.example") ||
-    /\.(?:pdf|docx?|odt|rtf|pem|key|p12|pfx|sqlite|db)$/iu.test(name)
+    /\.(?:pdf|docx?|odt|rtf|ai|eps|psd|pem|key|p12|pfx|sqlite|db)$/iu.test(name)
   );
 }
