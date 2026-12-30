@@ -4,9 +4,9 @@ order: 7
 issue: 39
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2026-12-30T16:32:04.555Z
+  pr: 50
+  merged_at: 2026-12-30T16:49:29Z
+  synced_at: 2026-12-30T16:50:00.004Z
 ---
 
 # Make the PDF with Chrome
