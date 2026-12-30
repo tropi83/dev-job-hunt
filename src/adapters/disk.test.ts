@@ -76,3 +76,14 @@ test(
     assert.deepEqual(readdirSync(path), ["web.pdf"]);
   },
 );
+
+test("a folder is read whole, with paths written the same way on every system", async (t) => {
+  const path = folder(t);
+  await disk.createFile(join(path, "theme.json"), "{}");
+  await disk.createFile(join(path, "fonts", "a.ttf"), "font");
+  const files = await disk.readFolder(path);
+  assert.deepEqual([...(files?.keys() ?? [])], ["fonts/a.ttf", "theme.json"]);
+  assert.equal(Buffer.from(files?.get("fonts/a.ttf") ?? []).toString(), "font");
+  assert.equal(await disk.readFolder(join(path, "absent")), null);
+  assert.equal(await disk.readFolder(join(path, "theme.json")), null);
+});
