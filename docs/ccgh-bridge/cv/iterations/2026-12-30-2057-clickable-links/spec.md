@@ -1,11 +1,18 @@
 ---
 title: Clickable links
-status: ready
+status: active
 depends_on: []
 impacts:
   - app
 validated_by: tropi83
 validated_at: 2026-12-30T22:00:43.672Z
+launched_by: tropi83
+launched_at: 2026-12-30T22:06:17.960Z
+launched_tasks:
+  - tasks/01-accept-an-address.md
+  - tasks/02-read-the-address-of-a-contact.md
+  - tasks/03-write-the-links.md
+  - tasks/04-check-the-links.md
 ---
 
 # Clickable links
