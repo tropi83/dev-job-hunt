@@ -4,9 +4,9 @@ order: 1
 issue: 58
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 62
+  merged_at: 2026-12-30T22:10:24Z
+  synced_at: 2026-12-30T22:10:44.762Z
 ---
 
 # Accept an address
