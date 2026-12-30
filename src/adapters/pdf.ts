@@ -32,6 +32,7 @@ async function readWith(
       fonts: pages.flatMap(({ fonts }) => fonts),
       roles: pages.flatMap(({ roles }) => roles),
       hasFields: (await pdf.getFieldObjects()) !== null,
+      links: pages.flatMap(({ links }) => links),
     };
   } finally {
     await task.destroy();
@@ -69,6 +70,7 @@ async function readPage(page: Pdfjs.PDFPageProxy, setFont: number) {
       }),
     fonts: [...fontIds].map((id) => readFont(page.commonObjs.get(id))),
     roles: rolesOf((await page.getStructTree()) as Tag | null),
+    links: (await page.getAnnotations()).flatMap(addressOf),
   };
 }
 
@@ -84,6 +86,15 @@ function readFont(font: unknown): PdfContent["fonts"][number] {
     isEmbedded: missingFile !== true,
     isType3: isType3Font === true,
   };
+}
+
+/** `unsafeUrl` is what the PDF holds: `url` leaves out the addresses that pdfjs-dist would not open. */
+function addressOf(annotation: unknown): string[] {
+  const { subtype, unsafeUrl } = annotation as {
+    readonly subtype?: string;
+    readonly unsafeUrl?: string;
+  };
+  return subtype === "Link" ? [unsafeUrl ?? ""] : [];
 }
 
 interface Tag {

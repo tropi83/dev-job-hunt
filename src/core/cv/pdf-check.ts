@@ -1,10 +1,11 @@
 import type { PdfContent } from "../pdf.ts";
 
-export type PdfCheck = "page" | "area" | "text" | "fonts" | "tags";
+export type PdfCheck = "page" | "area" | "text" | "fonts" | "tags" | "links";
 
 interface Expected {
   readonly texts: readonly { readonly text: string }[];
   readonly titles: number;
+  readonly links: readonly string[];
 }
 
 /** A4, in points. */
@@ -26,6 +27,7 @@ export function checkPdf(
     ],
     ["fonts", pdf.fonts.every((font) => isAccepted(font, names))],
     ["tags", areRight(pdf, page.titles)],
+    ["links", zonesAsOne(pdf.links) === zonesAsOne(page.links)],
   ];
   return passed.find(([, isRight]) => !isRight)?.[0] ?? null;
 }
@@ -71,4 +73,9 @@ function areRight({ roles, hasFields }: PdfContent, titles: number): boolean {
     !roles.includes("Form") &&
     !hasFields
   );
+}
+
+/** Chrome cuts a link at each line and at each bold part. An address holds no line break. */
+function zonesAsOne(links: readonly string[]): string {
+  return links.filter((it, index) => it !== links[index - 1]).join("\n");
 }

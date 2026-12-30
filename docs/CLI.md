@@ -17,7 +17,9 @@ With `--from`, it copies one of yours instead, and the copy keeps the name of it
 
 `cv preview` makes the PDF of a CV with the Google Chrome of the machine, always in the same file, to look at it while you write.
 It reads this PDF again before it replaces the old one: a PDF that fails a check is not kept. **Look at it all the same**: a text
-that is white on white passes the checks.
+that is white on white passes the checks. Click on each link too: the tool never uses the Internet, so it cannot say that an address is
+the right one. A contact whose text is a whole address has a link by itself. For another contact, a company, a project, a school or a
+certificate, write its address in `url`.
 
 `cv export` makes the PDF to send, always from the CV, never from a preview. Each export has a folder of its own, which is never
 replaced nor deleted, with three files: the PDF, the content it was made from, and `export.json`. This last one holds the date, the
@@ -64,7 +66,7 @@ text of the CV:
   shortened.
 - `cv-text-too-small`: `points`, the size that the text would have. The least is 7.2.
 - `theme-invalid`: `file`, and `refused`, what was refused in it, or `null` when it is missing or cannot be read.
-- `pdf-check-failed`: `check`, which is `page`, `area`, `text`, `fonts` or `tags`.
+- `pdf-check-failed`: `check`, which is `page`, `area`, `text`, `fonts`, `tags` or `links`.
 
 ## Names of errors
 
