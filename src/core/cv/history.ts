@@ -5,16 +5,23 @@ type Identity = Pick<Cv["basics"], "firstName" | "lastName" | "label">;
 
 /** The folder of an export. In the order of the names, it is in the order of time. */
 export function folderName(date: Date, name: string, label: string): string {
-  const two = (value: number) => String(value).padStart(2, "0");
-  const day = [
+  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
+    .map(two)
+    .join("");
+  return [dayOf(date), time, name, slug([label])].filter(Boolean).join("_");
+}
+
+/** The date of the machine, such as 2027-01-04. The one of UTC may be the day before or after. */
+export function dayOf(date: Date): string {
+  return [
     String(date.getFullYear()),
     two(date.getMonth() + 1),
     two(date.getDate()),
   ].join("-");
-  const time = [date.getHours(), date.getMinutes(), date.getSeconds()]
-    .map(two)
-    .join("");
-  return [day, time, name, slug([label])].filter(Boolean).join("_");
+}
+
+function two(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 /** The name that the person who receives the CV sees. */

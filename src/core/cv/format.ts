@@ -115,13 +115,16 @@ const anySection = z.discriminatedUnion("type", [
 export const smallestScale = 0.5;
 export const largestScale = 1.5;
 
+/** The size of the text, where 1 is the one that the theme was drawn with. */
+export const scale = z.number().min(smallestScale).max(largestScale);
+
 /** Version 1 of the format, with the names of JSON Resume where they mean the same thing. */
 export const cvFormat = z.strictObject({
   $schema: z.string().optional(),
   version: z.literal(currentVersion),
   language: z.string().regex(/^[a-z]{2,3}(?:-[A-Z]{2})?$/u),
   theme: name.default("default"),
-  scale: z.number().min(smallestScale).max(largestScale).default(1),
+  scale: scale.default(1),
   from: name.optional(),
   basics: z.strictObject({
     firstName: plain,
