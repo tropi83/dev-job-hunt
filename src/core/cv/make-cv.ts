@@ -1,6 +1,7 @@
 import type { OpenBrowser } from "../browser.ts";
 import type { ReadPdf } from "../pdf.ts";
 import { fail, succeed, type Result } from "../result.ts";
+import type { ThemeProblem } from "../theme/problems.ts";
 import { loadTheme, type Theme } from "../theme/theme.ts";
 import { findUnsupported } from "./characters.ts";
 import type { Cv } from "./format.ts";
@@ -27,13 +28,26 @@ export interface MadeCv {
   readonly check: (bytes: Uint8Array) => Promise<PdfCheck | null>;
 }
 
+/** The theme that a CV names: the one of the tool, or one of the person. */
+export async function loadThemeOf(
+  cv: Cv,
+  {
+    disk,
+    paths,
+    defaultTheme,
+  }: Pick<Studio, "disk" | "paths" | "defaultTheme">,
+): Promise<Result<Theme, ThemeProblem>> {
+  const folder = cv.theme === "default" ? defaultTheme : paths.theme(cv.theme);
+  return await loadTheme(folder, disk);
+}
+
 /** Makes the PDF of a CV in memory. What costs nothing is checked before the browser opens. */
 export async function makeCv(
   cv: Cv,
-  { disk, paths, defaultTheme, openBrowser, readPdf }: Studio,
+  studio: Studio,
 ): Promise<Result<MadeCv, MakingProblem>> {
-  const folder = cv.theme === "default" ? defaultTheme : paths.theme(cv.theme);
-  const read = await loadTheme(folder, disk);
+  const { openBrowser, readPdf } = studio;
+  const read = await loadThemeOf(cv, studio);
   if (!read.ok) return read;
   const theme = read.value;
 

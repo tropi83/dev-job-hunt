@@ -1,4 +1,5 @@
 import { createCv, type NewCv } from "../core/cv/create-cv.ts";
+import type { EditProblem } from "../core/cv/edit/session.ts";
 import { exportCv, type Exporter } from "../core/cv/export-cv.ts";
 import { previewCv } from "../core/cv/preview-cv.ts";
 import {
@@ -63,7 +64,10 @@ export async function runCv(
   });
 }
 
-function problemOutcome(problem: ApplyingProblem, json: boolean): Outcome {
+export function problemOutcome(
+  problem: ApplyingProblem | EditProblem,
+  json: boolean,
+): Outcome {
   const { name, ...details } = problem;
   const isUsage =
     name === "cv-name-invalid" || name === "application-name-invalid";

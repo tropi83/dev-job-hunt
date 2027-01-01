@@ -3,9 +3,10 @@
 Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
 applications. Their data stays on their machine, except [what they let Claude read](#with-claude-code).
 
-**State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv preview` shows its PDF, and
-`cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts offers, and another one adapts a CV to an
-offer and writes the letter. Next: the France Travail API, the editor and the dashboard.
+**State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv edit` changes it on its sheet, in
+your browser, `cv preview` shows its PDF, and `cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts
+offers, and another one adapts a CV to an offer and writes the letter. Next: the rest of the editor, the France Travail API and the
+dashboard.
 
 ## Install
 

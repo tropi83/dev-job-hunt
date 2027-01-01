@@ -9,7 +9,7 @@ const refuseImports = (group, message) => [
 export default defineConfig(
   globalIgnores([".pnpm-store/"]),
   {
-    files: ["**/*.ts"],
+    files: ["**/*.ts", "src/editor/page/*.js"],
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: { parserOptions: { projectService: true } },
     rules: {

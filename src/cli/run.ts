@@ -12,6 +12,7 @@ import type { SkillSource } from "../core/skills/install.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { runList } from "./applications.ts";
 import { findCvAction, runCv } from "./cv.ts";
+import { runEdit, type EditorPorts } from "./edit.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 import { runInstall } from "./skills.ts";
 
@@ -19,6 +20,7 @@ import { runInstall } from "./skills.ts";
 export interface Ports extends Omit<Exporter, "paths">, SkillSource {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
+  readonly editor: EditorPorts;
 }
 
 export async function run(
@@ -55,6 +57,12 @@ export async function run(
       return usageError("arguments-invalid", json);
     }
     return await runInstall(json, ports);
+  }
+  if (command === "cv" && actionName === "edit") {
+    const isTooMuch = json || from !== undefined || others.length > 0;
+    return name === undefined || isTooMuch
+      ? usageError("arguments-invalid", json)
+      : await runEdit(name, ports);
   }
   const action = findCvAction(command, actionName);
   if (action === null) return usageError("command-unknown", json);
