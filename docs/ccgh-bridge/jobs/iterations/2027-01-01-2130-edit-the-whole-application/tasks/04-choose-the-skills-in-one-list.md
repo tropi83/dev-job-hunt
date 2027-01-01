@@ -3,10 +3,10 @@ title: Choose and add skills in one list
 order: 4
 issue: 126
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-01T22:31:50.529Z
 ---
 
 # Choose and add skills in one list

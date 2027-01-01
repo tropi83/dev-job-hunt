@@ -3,10 +3,10 @@ title: Keep whole parts in an application
 order: 1
 issue: 123
 github:
-  state: null
+  state: open
   pr: 131
   merged_at: 2027-01-01T22:31:27Z
-  synced_at: 2027-01-01T22:31:43.859Z
+  synced_at: 2027-01-01T22:31:50.530Z
 ---
 
 # Keep whole parts in an application
