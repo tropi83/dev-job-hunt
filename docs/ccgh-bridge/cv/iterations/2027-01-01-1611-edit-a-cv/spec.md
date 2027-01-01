@@ -1,9 +1,11 @@
 ---
 title: Edit a CV on its sheet
-status: draft
+status: ready
 depends_on: []
 impacts:
   - app
+validated_by: tropi83
+validated_at: 2027-01-01T16:57:43.283Z
 ---
 
 # Edit a CV on its sheet
