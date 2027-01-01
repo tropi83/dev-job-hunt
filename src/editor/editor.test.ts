@@ -429,3 +429,17 @@ test("the language of the CV and the title of its contacts are in the panel", as
   await title.press("Enter");
   await until(() => saved().basics.contactsTitle === undefined, "no title");
 });
+
+test("the answer of the program does not change what is selected in the panel", async (t) => {
+  const { page, saved, state } = await edit(t);
+  const title = page.getByLabel(nameOf("contactsTitle"), { exact: true });
+  await title.fill("Contact");
+  // The whole text of the field before is selected, as for anybody who uses this key.
+  await page.keyboard.press("Shift+Tab");
+  await state(words.saved);
+  await page.keyboard.type("fr");
+  await page.keyboard.press("Enter");
+  await state(words.saved);
+  assert.equal(saved().basics.contactsTitle, "Contact");
+  assert.equal(saved().language, "fr");
+});

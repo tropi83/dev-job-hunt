@@ -274,6 +274,9 @@ export function openItems({ frame, sheet, opening, cvOf, nameOf, change }) {
       active.value !== active.defaultValue;
     if (isTyping) return;
     const key = active instanceof HTMLElement ? active.dataset.key : undefined;
+    const isInput = active instanceof HTMLInputElement;
+    const from = isInput ? active.selectionStart : null;
+    const to = isInput ? active.selectionEnd : null;
     if (valueAt(cvOf(), selected) === undefined) {
       const isThere = (/** @type {string} */ it) =>
         valueAt(cvOf(), it) !== undefined;
@@ -287,7 +290,11 @@ export function openItems({ frame, sheet, opening, cvOf, nameOf, change }) {
       documentBox.replaceChildren(...opening.panelFields.map(inputOf));
     }
     showTools(pointed);
-    if (key !== undefined && active?.isConnected === false) focusKey(key);
+    if (key === undefined || active?.isConnected !== false) return;
+    focusKey(key);
+    // What is typed next takes the place of what was selected.
+    const input = document.activeElement;
+    if (input instanceof HTMLInputElement) input.setSelectionRange(from, to);
   }
 
   /** @param {string} key */
