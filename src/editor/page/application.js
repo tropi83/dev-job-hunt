@@ -1,5 +1,6 @@
 import { button, byId } from "./elements.js";
 import { openFile } from "./file.js";
+import { openLetter } from "./letter.js";
 import { openMaking } from "./making.js";
 import {
   nameIn,
@@ -39,6 +40,8 @@ byId("company", HTMLElement).textContent = offer.company;
 let known = opening.sheet;
 /** The field of the text of the CV that was clicked last, or nothing. */
 let chosen = "";
+/** The tab that is shown, by what it shows. */
+let shown = "frame";
 
 const application = openFile({
   /** @type {ApplicationView} */
@@ -58,13 +61,29 @@ const application = openFile({
     if (focus !== "") sheet.focus(focus);
   },
   show: showView,
-  fail: (hasStopped) => {
-    showState("wrong", hasStopped ? words.stopped : words.failed);
-  },
+  fail: showFailure,
   end: ({ draws }) => {
     if (draws === true) sheet.release();
   },
 });
+const letter = openLetter({
+  words,
+  first: /** @type {import("../../core/jobs/edit/view.ts").LetterView} */ (
+    await call("letter/open")
+  ),
+  start: () => {
+    showState("busy", words.saving);
+  },
+  show: () => {
+    drawPanel();
+    showSaving();
+  },
+  fail: showFailure,
+  save: () => {
+    orders.save();
+  },
+});
+const settle = () => Promise.all([application.settle(), letter.settle()]);
 
 const orders = {
   /** @type {import("./sheet.js").Orders["change"]} */
@@ -76,13 +95,14 @@ const orders = {
     change({ do: "write", field: writable, value });
   },
   undo: () => {
-    void application.ask("undo", undefined, { draws: true });
+    void shownFile()?.ask("undo", undefined, { draws: true });
   },
   redo: () => {
-    void application.ask("redo", undefined, { draws: true });
+    void shownFile()?.ask("redo", undefined, { draws: true });
   },
   save: () => {
     void application.ask("save", undefined, { checks: true });
+    void letter.ask("save");
   },
   leave: () => undefined,
   select: choose,
@@ -129,9 +149,51 @@ const making = openMaking({
   fit: () => {
     void application.ask("fit", undefined, { draws: true });
   },
-  settle: application.settle,
+  settle,
 });
+drawOffer();
+show(shown);
 showView();
+
+/** The file that the tab shows, or null for the offer. */
+function shownFile() {
+  if (shown === "offer") return null;
+  return shown === "letter" ? letter : application;
+}
+
+/** @param {string} tab */
+function show(tab) {
+  shown = tab;
+  /** @type {NodeListOf<HTMLElement>} */
+  const tabs = document.querySelectorAll("[data-tab]");
+  for (const it of tabs) {
+    const { tab: name = "" } = it.dataset;
+    it.ariaPressed = String(name === tab);
+    byId(name, HTMLElement).hidden = name !== tab;
+  }
+  if (tab === "frame") sheet.fit();
+  showSaving();
+}
+
+/** Its text comes from a site: it is never anything else than text. */
+function drawOffer() {
+  byId("description", HTMLElement).textContent = offer.text ?? words.noOffer;
+  if (offer.url === null) return;
+  const link = document.createElement("a");
+  link.href = offer.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = words.openOffer;
+  byId("source", HTMLElement).append(link);
+}
+
+/** The program reads the CV again first: one that is broken cannot be shown. */
+async function openCv() {
+  orders.save();
+  const isDone = await settle();
+  if (isDone.includes(false) || application.view().cvProblem !== null) return;
+  goTo("/", chosen);
+}
 
 /**
  * @param {ApplicationChange | (() => ApplicationChange | null)} asked A function when it depends on
@@ -175,29 +237,44 @@ function choose(field) {
 /** @param {string} field */
 function buttonTo(field) {
   return button(nameOf(field), () => {
+    show("frame");
     if (!sheet.focus(field)) choose(field);
   });
 }
 
 function showView() {
-  const { problem, canUndo, canRedo } = application.view();
-  undoButton.disabled = !canUndo;
-  redoButton.disabled = !canRedo;
-  sheet.showWrong(problem?.fields ?? []);
+  sheet.showWrong(application.view().problem?.fields ?? []);
   sheet.mark(chosen);
   drawPanel();
-  if (application.isBusy()) return;
-  making.draw();
-  if (problem === null) showState("right", words.saved);
+  if (!application.isBusy()) making.draw();
+  showSaving();
+}
+
+/** What is said of the two files together, and the buttons for the one that is shown. */
+function showSaving() {
+  const view = shownFile()?.view();
+  undoButton.disabled = view?.canUndo !== true;
+  redoButton.disabled = view?.canRedo !== true;
+  boldButton.disabled = shown !== "frame";
+  const files = [application, letter];
+  if (files.some((it) => it.isBusy())) return;
+  const isSaved = files.every((it) => it.view().problem === null);
+  if (isSaved) showState("right", words.saved);
   else showState("wrong", words.notSaved);
 }
 
+/** @param {boolean} hasStopped */
+function showFailure(hasStopped) {
+  showState("wrong", hasStopped ? words.stopped : words.failed);
+}
+
 function drawProblems() {
-  const { problem, cvProblem } = application.view();
+  const { cvProblem } = application.view();
   /** @type {HTMLElement[]} */
   const rows = [];
-  if (problem !== null) {
-    const { ask } = application;
+  for (const { view, ask } of [application, letter]) {
+    const { problem } = view();
+    if (problem === null) continue;
     rows.push(...problemRows(problem, { words, buttonTo, ask }));
   }
   if (cvProblem !== null) {
@@ -248,12 +325,20 @@ boldButton.addEventListener("click", sheet.bold);
 sendButton.addEventListener("click", () => {
   void application.ask("send");
 });
+byId("open", HTMLButtonElement).addEventListener("click", () => void openCv());
+for (const it of document.querySelectorAll("[data-tab]")) {
+  it.addEventListener("click", () => {
+    show(it.getAttribute("data-tab") ?? "");
+  });
+}
 
 document.addEventListener("keydown", (event) => takeBack(event, orders));
 
-watch({
+const { goTo } = watch({
   check: orders.save,
-  isBusy: () => application.isBusy() || sheet.isWaiting(),
-  isWrong: () => application.view().problem !== null,
+  isBusy: () =>
+    [application, letter].some((it) => it.isBusy()) ||
+    [sheet, letter].some((it) => it.isWaiting()),
+  isWrong: () => [application, letter].some((it) => it.view().problem !== null),
   frame: sheet.document.defaultView,
 });

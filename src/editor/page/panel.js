@@ -126,10 +126,21 @@ export function watch({ check, isBusy, isWrong, frame }) {
      * Goes to the other page. The program keeps what could not be saved.
      *
      * @param {string} path
+     * @param {string} [field] Where the other page puts the caret.
      */
-    goTo(path) {
+    goTo: (path, field = "") => {
       isLeaving = true;
+      sessionStorage.setItem(fieldKey, field);
       location.assign(path);
     },
   };
+}
+
+const fieldKey = "field";
+
+/** The field that the page before asks for, once, or nothing. */
+export function takeField() {
+  const field = sessionStorage.getItem(fieldKey) ?? "";
+  sessionStorage.removeItem(fieldKey);
+  return field;
 }
