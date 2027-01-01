@@ -1,12 +1,14 @@
 ---
 title: Edit an application
-status: draft
+status: ready
 depends_on:
   - cv/2027-01-01-1611-edit-a-cv
   - jobs/2027-01-01-1213-find-offers-and-apply
 impacts:
   - app
   - cv
+validated_by: tropi83
+validated_at: 2027-01-01T20:14:22.042Z
 ---
 
 # Edit an application
