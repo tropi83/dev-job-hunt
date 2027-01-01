@@ -65,7 +65,7 @@ async function opened({
     return await view("change", { change: asked, revision });
   };
   const write = (field: string, value: string) =>
-    change({ do: "write", field, value });
+    change({ do: "set", field, value });
   const letter = async (name: string, body?: unknown) =>
     (await ask(`letter/${name}`, body)) as LetterView;
   const report = async (name: string) =>
@@ -93,7 +93,10 @@ test("the page receives the sheet of the application, its offer and its texts", 
     ...{ company: "Fictional Workshop", title: "Full stack developer" },
     ...{ url: "https://jobs.example.com/42", text: offer },
   });
-  assert.deepEqual(opening.differs, ["label", "scale"]);
+  assert.deepEqual(
+    opening.differs.map(({ what }) => what),
+    ["label", "scale"],
+  );
   assert.equal(opening.cv.basics.label, "Full stack developer");
   assert.deepEqual(
     [opening.canSend, opening.sentOn, opening.cvProblem],
@@ -106,8 +109,8 @@ test("the calls of a page cannot name a file, and change nothing else", async ()
   const before = [...disk.files];
   const revision = 0;
   for (const change of [
-    { do: "set", field: "sections[1].title", value: "x" },
     { do: "write", field: "sections[1].title", value: "x" },
+    { do: "set", field: "basics.label", value: "x", cv: "other" },
     { do: "send", on: "2027-01-05" },
     { do: "tick", skill: "git", group: "Invented" },
   ]) {
@@ -125,9 +128,9 @@ test("a change gives the new sheet, and a late one is refused", async () => {
   const { accepted, sheet, differs } = await write("basics.label", "Tester");
   assert.ok(accepted);
   assert.match(sheet, />Tester</u);
-  assert.deepEqual(differs, ["label"]);
+  assert.deepEqual(differs, [{ what: "label", isMoved: false }]);
   assert.equal(saved().changes.label, "Tester");
-  const change = { do: "resize", scale: 0.9 };
+  const change = { do: "set", field: "scale", value: 0.9 };
   const late = await view("change", { change, revision: 0 });
   assert.deepEqual([late.accepted, late.cv.scale], [false, 1]);
 });
@@ -265,4 +268,29 @@ test("a CV that only changed elsewhere is opened again, and one that is being ch
   const { cv, problem } = (await ask("open")) as View;
   assert.equal(cv.basics.label, "Tester");
   assert.equal(problem?.name, "cv-changed-elsewhere");
+});
+
+test("the page receives each text that differs, with the one of the CV, and what is left out", async () => {
+  const { write, change } = await opened();
+  const list = "sections[1].items[0].highlights";
+  await change({ do: "remove", field: `${list}[0]` });
+  const { changed, left, places } = await write("basics.label", "Tester");
+  assert.deepEqual(changed, [
+    { field: "basics.label", before: exampleCv.basics.label },
+  ]);
+  assert.deepEqual(left, [
+    {
+      field: `${list}[0]`,
+      text: "Cut the build from 12 to 3 minutes on every branch",
+    },
+  ]);
+  assert.deepEqual(places, { [`${list}[0]`]: `${list}[1]` });
+});
+
+test("the length is measured without the texts that are still empty", async () => {
+  const { change, report } = await opened();
+  const list = "sections[1].items[0].highlights";
+  const { problem } = await change({ do: "add", list });
+  assert.equal(problem, null);
+  assert.equal((await report("measure"))?.isRight, true);
 });

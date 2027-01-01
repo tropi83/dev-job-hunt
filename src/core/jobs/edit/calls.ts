@@ -8,23 +8,17 @@ import {
 } from "../../cv/edit/calls.ts";
 import type { Measurer } from "../../cv/edit/measurer.ts";
 import type { Calls } from "../../cv/edit/page-server.ts";
+import { finishCv } from "../../cv/edit/change-cv.ts";
 import type { EditProblem } from "../../cv/edit/session.ts";
-import {
-  plainKeys,
-  type Report,
-  type ShownProblem,
-} from "../../cv/edit/view.ts";
+import { plainKeys, type Report } from "../../cv/edit/view.ts";
 import { writeEditedPage } from "../../cv/page.ts";
 import type { Result } from "../../result.ts";
 import type { Theme } from "../../theme/theme.ts";
 import { adaptAnyway } from "../adapt-cv.ts";
 import { lastStep } from "../application.ts";
 import type { ApplyingProblem } from "../make-application.ts";
-import {
-  applicationChange,
-  differences,
-  writableFields,
-} from "./change-application.ts";
+import { applicationChange } from "./change-application.ts";
+import { compareSheets, differingParts } from "./compare.ts";
 import type { CvPage } from "./cv-page.ts";
 import type { LetterSession } from "./letter.ts";
 import type { ApplicationEditProblem } from "./problems.ts";
@@ -36,6 +30,13 @@ import type {
   ApplicationWords,
   LetterView,
 } from "./view.ts";
+
+/** What the page writes on the sheet. */
+const writableFields = [
+  "basics.label",
+  "basics.summary.title",
+  "basics.summary.text",
+];
 
 /** A letter that is longer is seldom read to its end. */
 const mostWords = 300;
@@ -88,12 +89,23 @@ export function applicationCalls({
     const own = application.cv();
     const cvProblem = application.cvProblem();
     const { on, state: step } = lastStep(steps);
+    const cv = adapted();
+    const { texts, left } = compareSheets(own, cv);
     return {
-      ...{ ...state, accepted, cv: adapted() },
-      sheet: writeEditedPage(adapted(), theme).sheet,
-      problem: problem && onSheet(showProblem(problem, describe.problem)),
+      ...{ ...state, accepted, cv },
+      sheet: writeEditedPage(cv, theme).sheet,
+      problem: problem && showProblem(problem, describe.problem),
       skills: showSkills(own, changes.skills),
-      differs: differences(changes, own),
+      differs: differingParts(own, cv),
+      changed: texts
+        .filter((it) => !it.isSame)
+        .map(({ field, before }) => ({ field, before })),
+      left: left.map(({ field, text }) => ({ field, text })),
+      places: Object.fromEntries(
+        texts.flatMap(({ field, own: place }) =>
+          place === null || place === field ? [] : [[field, place]],
+        ),
+      ),
       cvProblem: cvProblem && describe.problem(cvProblem),
       canSend: isExported && step === "prepared",
       sentOn: step === "sent" ? on : null,
@@ -133,7 +145,7 @@ export function applicationCalls({
   async function exportFile(): Promise<Report> {
     for (const { finished } of [application, letter]) {
       const all = await finished();
-      if (!all.ok) return onSheet(refusalOf(all.problem, describe.problem));
+      if (!all.ok) return refusalOf(all.problem, describe.problem);
     }
     const ofCv = await cvPage.unsaved();
     if (ofCv !== null) {
@@ -146,9 +158,11 @@ export function applicationCalls({
     return { ...reportOf(null), message: describe.export(exported.value) };
   }
 
-  /** Whether the title and the profile can be drawn: an empty one has no size. */
-  const isReady = () =>
-    application.state().problem?.name !== "application-invalid";
+  /** The sheet without its empty texts, or null when one of them has to be written first. */
+  function finished() {
+    const cv = finishCv(adapted());
+    return cv.ok ? cv.value : null;
+  }
 
   return {
     ...cvPage.calls,
@@ -160,14 +174,17 @@ export function applicationCalls({
         await application.save();
         return view();
       },
-      measure: async () => ({
-        report: isReady() ? reportOf(await measurer.check(adapted())) : null,
-      }),
+      measure: async () => {
+        const cv = finished();
+        return { report: cv && reportOf(await measurer.check(cv)) };
+      },
       fit: async () => {
         const { revision } = application.state();
-        const fit = isReady() ? await measurer.fit(adapted()) : null;
+        const cv = finished();
+        const fit = cv && (await measurer.fit(cv));
         if (fit === null) return view();
-        const change = { do: "resize", scale: fit.scale } as const;
+        const { scale: value } = fit;
+        const change = { do: "set", field: "scale", value } as const;
         return view(await application.change(change, revision));
       },
       export: async () => ({ report: await exportFile() }),
@@ -190,12 +207,4 @@ function under(folder: string, calls: Calls): Calls {
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [`${folder}/${name}`, call]),
   );
-}
-
-/** With the fields of the file as the sheet names them, which has no others. */
-function onSheet<T extends Pick<ShownProblem, "fields">>(shown: T): T {
-  const fields = shown.fields.map((it) => it.replace(/^changes\./u, "basics."));
-  const isOnSheet = (field: string) =>
-    writableFields.some((it) => it === field);
-  return { ...shown, fields: fields.filter(isOnSheet) };
 }

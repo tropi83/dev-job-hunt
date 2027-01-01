@@ -258,7 +258,7 @@ test("application edit serves the real page of an application until it is stoppe
     );
   });
   assert.match(page, /application\.js/u);
-  const change = { do: "write", field: "basics.label", value: "Tester" };
+  const change = { do: "set", field: "basics.label", value: "Tester" };
   await ask("application/change", { change, revision: 0 });
   await ask("letter/change", { change: "Dear team", revision: 0 });
   assert.match(read(...folder, "application.json"), /"label": "Tester"/u);

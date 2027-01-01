@@ -90,9 +90,7 @@ const orders = {
   change: (asked) => {
     // A text is written. Nothing is added to an application from its sheet, nor removed.
     if (asked.do !== "set" || typeof asked.value === "number") return;
-    const { field, value } = asked;
-    const writable = /** @type {"basics.label"} */ (field);
-    change({ do: "write", field: writable, value });
+    change(asked);
   },
   undo: () => {
     void shownFile()?.ask("undo", undefined, { draws: true });
@@ -143,8 +141,8 @@ const making = openMaking({
   resize: (scale) => {
     sheet.resize(scale);
   },
-  choose: (scale) => {
-    change({ do: "resize", scale }, { draws: true });
+  choose: (value) => {
+    change({ do: "set", field: "scale", value }, { draws: true });
   },
   fit: () => {
     void application.ask("fit", undefined, { draws: true });
@@ -290,7 +288,7 @@ function drawDifferences() {
   const { differs } = application.view();
   byId("differences", HTMLElement).hidden = differs.length === 0;
   byId("restore", HTMLElement).replaceChildren(
-    ...differs.map((what) => {
+    ...differs.map(({ what }) => {
       const row = document.createElement("div");
       row.className = "row";
       const name = document.createElement("span");
@@ -310,7 +308,7 @@ function drawCv() {
   const hasProfile = application.view().cv.basics.summary !== undefined;
   const add = button(`+ ${words.parts.summary}`, () => {
     const focus = "basics.summary";
-    change({ do: "addSummary" }, { draws: true, focus });
+    change({ do: "add", list: focus }, { draws: true, focus });
   });
   byId("missing", HTMLElement).replaceChildren(...(hasProfile ? [] : [add]));
 }
