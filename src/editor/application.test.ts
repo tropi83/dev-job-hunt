@@ -552,3 +552,32 @@ test("a CV that cannot be read is not opened", async (t) => {
   await page.locator("#problem").getByText("valid JSON").waitFor();
   assert.equal(new URL(page.url()).pathname, "/application.html");
 });
+
+test("one button puts an added skill in the CV, where every application finds it", async (t) => {
+  const changes: Changes = {
+    skills: [{ name: "Tools", keywords: ["Git", "Invented Tool"] }],
+    added: ["Invented Tool"],
+  };
+  const { disk, page, press, saved } = await edit(t, { changes });
+  const skills = page.locator("#skills");
+  await skills.getByText(words.notInCv).waitFor();
+  await press(`Invented Tool: ${words.shareSkill}`);
+  const box = skills.getByLabel("Invented Tool", { exact: true });
+  await box.waitFor();
+  assert.ok(await box.isChecked());
+  assert.equal(await skills.getByText(words.notInCv).count(), 0);
+  assert.match(String(disk.files.get(cvPath)), /"Invented Tool"/u);
+  assert.deepEqual(saved().changes, changes);
+});
+
+test("without skills in the CV, none can be put there", async (t) => {
+  const sections = exampleCv.sections.filter(({ type }) => type !== "skills");
+  const changes: Changes = {
+    sections: [{ type: "skills", title: "Skills", items: [{ name: "Git" }] }],
+    added: ["Git"],
+  };
+  const cv = { ...exampleCv, sections };
+  const { page } = await edit(t, { changes, cv });
+  await page.locator("#skills").getByText(words.notInCv).waitFor();
+  assert.equal(await page.getByText(words.shareSkill).count(), 0);
+});

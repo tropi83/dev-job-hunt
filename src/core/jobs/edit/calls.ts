@@ -23,7 +23,7 @@ import type { CvPage } from "./cv-page.ts";
 import type { LetterSession } from "./letter.ts";
 import type { ApplicationEditProblem } from "./problems.ts";
 import type { ApplicationSession } from "./session.ts";
-import { showSkills } from "./skills.ts";
+import { shareSkill, showSkills } from "./skills.ts";
 import type {
   ApplicationOpening,
   ApplicationView,
@@ -37,6 +37,9 @@ const writableFields = [
   "basics.summary.title",
   "basics.summary.text",
 ];
+
+/** The `words` of a skill of the application. */
+const shared = z.strictObject({ skill: z.string() });
 
 /** A letter that is longer is seldom read to its end. */
 const mostWords = 300;
@@ -186,6 +189,18 @@ export function applicationCalls({
         const { scale: value } = fit;
         const change = { do: "set", field: "scale", value } as const;
         return view(await application.change(change, revision));
+      },
+      share: async (body) => {
+        const { success, data } = shared.safeParse(body);
+        if (!success) return null;
+        const problem = await cvPage.put((cv) =>
+          shareSkill(cv, adapted(), data.skill),
+        );
+        await application.readCv();
+        const shown = view();
+        return problem === null
+          ? shown
+          : { ...shown, cvProblem: describe.problem(problem) };
       },
       export: async () => ({ report: await exportFile() }),
       send: async () => {

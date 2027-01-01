@@ -23,8 +23,9 @@ import { button, byId } from "./elements.js";
  * @param {() => ShownSkills} page.skillsOf
  * @param {(asked: () => ApplicationChange | null) => void} page.change Calls `asked` once what was
  *   asked before is done.
+ * @param {(skill: string) => void} page.share Puts a skill in the CV, by its `words`.
  */
-export function openSkills({ words, skillsOf, change }) {
+export function openSkills({ words, skillsOf, change, share }) {
   const box = byId("skills", HTMLElement);
   // Without a change, the panel is left alone: somebody may be using it.
   let drawn = "";
@@ -125,8 +126,22 @@ export function openSkills({ words, skillsOf, change }) {
       ...movesOf(skill, (step) => moveSkill(skill.words, step)),
       ...(skill.isOwn
         ? []
-        : [actionOn(remove, remove, skill, tickTo(skill.words, false))]),
+        : [
+            ...(skillsOf().canShare ? [shareButton(skill)] : []),
+            actionOn(remove, remove, skill, tickTo(skill.words, false)),
+          ]),
     ]);
+  }
+
+  /** @param {Skill} skill */
+  function shareButton(skill) {
+    const element = button(words.shareSkill, () => {
+      share(skill.words);
+    });
+    element.ariaLabel = `${skill.text}: ${words.shareSkill}`;
+    // Once it is done, the box of this skill takes the focus.
+    element.dataset.key = skill.words;
+    return element;
   }
 
   /**

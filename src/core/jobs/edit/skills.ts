@@ -66,6 +66,8 @@ export interface ShownSkills {
     /** Those of the sheet, then those of the CV that are left out. */
     readonly skills: readonly Shown[];
   })[];
+  /** Whether the CV has a place for one more skill. */
+  readonly canShare: boolean;
 }
 
 /** All the skills that an application has or could have. */
@@ -116,6 +118,7 @@ export function showSkills(cv: Cv, changes: Changes): ShownSkills {
   );
   return {
     refused,
+    canShare: skillsOf(cv) !== null,
     groups: [
       ...groups,
       ...[...gone].map(([words, name]) => ({
@@ -123,6 +126,18 @@ export function showSkills(cv: Cv, changes: Changes): ShownSkills {
       })),
     ],
   };
+}
+
+/** What to put in the CV for it to hold this skill of the sheet, or null when there is nothing to do. */
+export function shareSkill(cv: Cv, sheet: Cv, words: string) {
+  const own = skillsOf(cv);
+  const choice = leftOut(skillsOf(sheet) ?? [], own ?? []).find(
+    (it) => wordsOfChoice(it) === words,
+  );
+  if (own === null || choice === undefined) return null;
+  const at = cv.sections.findIndex(({ type }) => type === "skills");
+  const field = `sections[${String(at)}].items`;
+  return { field, value: withChoice(own, choice) };
 }
 
 /** The sheet after an action on its skills, or null when it is refused. */

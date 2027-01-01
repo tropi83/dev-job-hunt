@@ -74,6 +74,7 @@ export interface ApplicationWords extends EditorWords {
   readonly skills: string;
   readonly unknownSkills: string;
   readonly keepSkill: string;
+  readonly shareSkill: string;
   /** Said of what the CV does not hold. */
   readonly notInCv: string;
   readonly leaveGroup: string;

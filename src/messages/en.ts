@@ -248,6 +248,7 @@ export const applicationWords: ApplicationWords = {
   unknownSkills:
     "Your CV does not hold these, and you did not add them. Keep them only if they are true:",
   keepSkill: "Keep it",
+  shareSkill: "Add to your CV",
   notInCv: "Not in your CV",
   leaveGroup: "Leave out",
   addSkill: "Add a skill",

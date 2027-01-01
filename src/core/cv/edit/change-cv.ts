@@ -45,6 +45,13 @@ export const changeFormat = z.discriminatedUnion("do", [
 
 export type Change = z.output<typeof changeFormat>;
 
+/** Only the program asks for it: a whole value in a field. */
+export interface Put {
+  readonly do: "put";
+  readonly field: string;
+  readonly value: unknown;
+}
+
 /** What the editor keeps as it is. */
 const fixedFields = /^(?:version|theme|from|sections\[\d+\]\.type)$/u;
 
@@ -52,7 +59,8 @@ const fixedFields = /^(?:version|theme|from|sections\[\d+\]\.type)$/u;
  * The draft after a change, or null when it is refused. A draft is a CV whose texts may be empty, or
  * wrong where somebody types an address or a date: `finishCv` says which.
  */
-export function changeCv(draft: Cv, change: Change): Cv | null {
+export function changeCv(draft: Cv, change: Change | Put): Cv | null {
+  if (change.do === "put") return putIn(draft, change.field, change.value);
   const cv = structuredClone(draft);
   return makeChange(cv, change) && isPossible(cv) ? cv : null;
 }

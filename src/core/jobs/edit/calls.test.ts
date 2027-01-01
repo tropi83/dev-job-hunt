@@ -294,3 +294,68 @@ test("the length is measured without the texts that are still empty", async () =
   assert.equal(problem, null);
   assert.equal((await report("measure"))?.isRight, true);
 });
+
+const added = { do: "addSkill", group: "Tools", skill: "Invented Tool" };
+const share = { skill: "invented tool" };
+const toolsIn = (content: unknown) => {
+  const { sections } = JSON.parse(String(content)) as typeof exampleCv;
+  const [part] = sections;
+  return part?.type === "skills" ? part.items[1]?.keywords : undefined;
+};
+
+test("a skill is put in the CV, and nothing else of the application", async () => {
+  const { disk, change, view, ask } = await opened();
+  await change(added);
+  await change({ do: "set", field: "basics.label", value: "Tester" });
+  const before = disk.files.get(path);
+  const { skills, cvProblem } = await view("share", share);
+  assert.equal(cvProblem, null);
+  assert.deepEqual(toolsIn(disk.files.get(cvPath)), [
+    ...["Node.js", "PostgreSQL", "Git", "Invented Tool"],
+  ]);
+  const { basics } = JSON.parse(
+    String(disk.files.get(cvPath)),
+  ) as typeof exampleCv;
+  assert.deepEqual(basics, exampleCv.basics);
+  assert.equal(disk.files.get(path), before);
+  assert.ok(skills.groups[1]?.skills.every(({ isOwn }) => isOwn));
+  // Undo belongs to the application, and the history of the CV to its own page.
+  await view("undo");
+  assert.equal(toolsIn(disk.files.get(cvPath))?.length, 4);
+  await ask("undo");
+  assert.equal(toolsIn(disk.files.get(cvPath))?.length, 3);
+});
+
+test("a skill that is there already, or that no application has, is not put in the CV", async () => {
+  const { disk, ask, view } = await opened();
+  const before = disk.files.get(cvPath);
+  await view("share", { skill: "git" });
+  await view("share", share);
+  for (const body of [null, {}, { skill: 1 }, { ...share, cv: "other" }]) {
+    assert.equal(await ask("application/share", body), null);
+  }
+  assert.equal(disk.files.get(cvPath), before);
+});
+
+test("nothing is added to a CV that waits for something, and the page says why", async () => {
+  const { disk, ask, change, view } = await opened();
+  await change(added);
+  const { revision } = (await ask("open")) as View;
+  const emptied = { do: "set", field: "basics.firstName", value: "" };
+  await ask("change", { change: emptied, revision });
+  const before = disk.files.get(cvPath);
+  const { cvProblem } = await view("share", share);
+  assert.match(cvProblem ?? "", /missing, empty or wrong/u);
+  assert.equal(disk.files.get(cvPath), before);
+  await ask("undo");
+  disk.files.set(cvPath, "{");
+  assert.ok((await view("share", share)).cvProblem);
+  assert.equal(disk.files.get(cvPath), "{");
+});
+
+test("a page of the CV cannot put a whole value in it", async () => {
+  const { ask } = await opened();
+  const { revision } = (await ask("open")) as View;
+  const change = { do: "put", field: "sections", value: [] };
+  assert.equal(await ask("change", { change, revision }), null);
+});
