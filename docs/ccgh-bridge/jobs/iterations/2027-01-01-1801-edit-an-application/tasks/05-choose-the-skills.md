@@ -3,10 +3,10 @@ title: Choose the skills in the panel
 order: 5
 issue: 110
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-01T20:26:10.654Z
 ---
 
 # Choose the skills in the panel
