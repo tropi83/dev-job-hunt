@@ -268,6 +268,8 @@ export async function openSheet(
     bold,
     focus,
     isWaiting: () => waiting !== null,
+    /** Once the frame is shown again: one that is hidden has no height. */
+    fit: fitFrame,
 
     /** Keeps what is typed until `release`. */
     hold() {

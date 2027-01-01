@@ -42,6 +42,7 @@
         <div>
           <p id="chosen" role="status" data-word="ofCv" hidden></p>
           <div id="missing" class="row"></div>
+          <button type="button" id="open" data-word="openCv"></button>
         </div>
       </section>
       <section id="differences" hidden>
@@ -54,7 +55,24 @@
       </section>
     </aside>
     <main id="desk">
+      <div id="tabs" class="row">
+        <button type="button" data-tab="frame" data-word="cvTab"></button>
+        <button type="button" data-tab="letter" data-word="letterTab"></button>
+        <button type="button" data-tab="offer" data-word="offerTab"></button>
+      </div>
       <iframe id="frame" sandbox="allow-same-origin"></iframe>
+      <div id="letter" class="paper" hidden>
+        <div class="row">
+          <button type="button" id="copy" data-word="copy"></button>
+          <span id="copied" role="status"></span>
+        </div>
+        <textarea id="text" rows="24" spellcheck="true"></textarea>
+        <p id="count" role="status"></p>
+      </div>
+      <div id="offer" class="paper" hidden>
+        <p id="source"></p>
+        <p id="description"></p>
+      </div>
     </main>
   </body>
 </html>

@@ -7,6 +7,7 @@ import {
   problemRows,
   showState,
   showWords,
+  takeField,
   watch,
   whenReleased,
 } from "./panel.js";
@@ -150,9 +151,21 @@ boldButton.addEventListener("click", sheet.bold);
 
 document.addEventListener("keydown", (event) => takeBack(event, orders));
 
-watch({
+const { goTo } = watch({
   check: orders.save,
   isBusy: () => file.isBusy() || sheet.isWaiting(),
   isWrong: () => file.view().problem !== null,
   frame: sheet.document.defaultView,
 });
+
+if (opening.isOfApplication) {
+  byId("shared", HTMLElement).hidden = false;
+  byId("export", HTMLButtonElement).hidden = true;
+  byId("back", HTMLButtonElement).addEventListener("click", () => {
+    void file.settle().then((isDone) => {
+      if (isDone) goTo("/application.html");
+    });
+  });
+}
+const wanted = takeField();
+if (wanted !== "" && !sheet.focus(wanted)) items.focus(wanted);

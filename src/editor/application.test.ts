@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test, type TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
+import { chromium, type Page } from "playwright-core";
 import { openChrome } from "../adapters/chrome.ts";
 import { servePage } from "../adapters/page-server.ts";
 import { exampleCv } from "../core/cv/example.ts";
@@ -10,7 +10,11 @@ import { writePage } from "../core/cv/page.ts";
 import { adaptAnyway, lettersOf } from "../core/jobs/adapt-cv.ts";
 import type { Application, Changes } from "../core/jobs/application.ts";
 import { succeed } from "../core/result.ts";
-import { applicationWords as words, pageReport } from "../messages/en.ts";
+import {
+  letterReport,
+  pageReport,
+  applicationWords as words,
+} from "../messages/en.ts";
 import { openWorkshop } from "../testing/application-editor.ts";
 import { exampleApplication } from "../testing/application.ts";
 import { loadDefaultTheme } from "../testing/default-theme.ts";
@@ -338,4 +342,168 @@ test("a click on a skill of the sheet goes to this skill in the panel", async (t
   await group.and(page.locator(":focus")).waitFor();
   await text("sections[0].title").click();
   await page.getByText(words.ofCv).waitFor();
+});
+
+const letterPath = `${source}/letter.txt`;
+const offerPath = `${source}/offer.md`;
+
+const openTab = (page: Page, name: string) =>
+  page.locator("#tabs").getByRole("button", { name, exact: true }).click();
+
+test("the letter is saved as it is written, with its own history", async (t) => {
+  const { disk, page, text, saved, state, press } = await edit(t);
+  await text("basics.label").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await openTab(page, words.letterTab);
+  await state(words.saved);
+  assert.equal(disk.files.has(letterPath), false);
+  await page.locator("#text").click();
+  await page.keyboard.type("Dear team,");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Hello");
+  await until(
+    () => disk.files.get(letterPath) === "Dear team,\nHello",
+    "a letter",
+  );
+  await page.locator("#count").getByText(letterReport(3, 300)).waitFor();
+  await state(words.saved);
+  await page.keyboard.press("Control+z");
+  await until(() => disk.files.get(letterPath) !== "Dear team,\nHello", "back");
+  await page.click("#redo");
+  await until(
+    () => disk.files.get(letterPath) === "Dear team,\nHello",
+    "again",
+  );
+  assert.equal(saved().changes.label, "Web developer!");
+  // An export does not wait for the next pause.
+  await state(words.saved);
+  await page.locator("#text").press("Control+End");
+  await page.keyboard.type(" you");
+  await press(words.export);
+  await page.locator("#exported").getByText("/data/exports/CV.pdf").waitFor();
+  assert.equal(disk.files.get(letterPath), "Dear team,\nHello you");
+  await page.reload();
+  await openTab(page, words.letterTab);
+  assert.equal(
+    await page.locator("#text").inputValue(),
+    "Dear team,\nHello you",
+  );
+});
+
+test("one button copies the letter, or selects it when the browser refuses", async (t) => {
+  const files = { [letterPath]: "Dear team" };
+  const { page } = await edit(t, { files });
+  await openTab(page, words.letterTab);
+  // The clipboard of the developer is left alone.
+  await page.evaluate(`navigator.clipboard.writeText = (text) => {
+    window.copied = text;
+    return Promise.resolve();
+  }`);
+  await page.click("#copy");
+  await page.getByText(words.copied, { exact: true }).waitFor();
+  assert.equal(await page.evaluate("window.copied"), "Dear team");
+  await page.evaluate(
+    "navigator.clipboard.writeText = () => Promise.reject(new Error())",
+  );
+  await page.click("#copy");
+  await page.getByText(words.notCopied).waitFor();
+  assert.equal(await page.evaluate("getSelection().toString()"), "Dear team");
+  await page.locator("#text").fill("");
+  await page.locator("#copy:disabled").waitFor();
+});
+
+test("the offer is shown as text, whatever it holds", async (t) => {
+  const offer = `# The job\n\n<img src="x" onerror="document.title = 'run'">`;
+  const { page } = await edit(t, { files: { [offerPath]: offer } });
+  await openTab(page, words.offerTab);
+  assert.equal(await page.locator("#description").innerText(), offer);
+  assert.equal(await page.locator("#offer img").count(), 0);
+  const link = page.getByRole("link", { name: words.openOffer });
+  assert.deepEqual(
+    [await link.getAttribute("href"), await link.getAttribute("rel")],
+    ["https://jobs.example.com/42", "noopener noreferrer"],
+  );
+  assert.equal(await page.title(), words.title);
+  for (const id of ["#undo", "#redo", "#bold"]) {
+    assert.ok(await page.locator(id).isDisabled());
+  }
+});
+
+test("an application without an offer nor an address says it", async (t) => {
+  const { url, ...offer } = exampleApplication.offer;
+  assert.ok(url);
+  const files = {
+    [path]: JSON.stringify({ ...exampleApplication, offer }),
+  };
+  const { page } = await edit(t, { files });
+  await openTab(page, words.offerTab);
+  await page.getByText(words.noOffer).waitFor();
+  assert.equal(await page.getByRole("link").count(), 0);
+});
+
+test("a letter changed elsewhere asks which one to keep, and the CV is saved meanwhile", async (t) => {
+  const files = { [letterPath]: "Mine" };
+  const { disk, page, text, saved, state, press } = await edit(t, { files });
+  disk.files.set(letterPath, "From Claude");
+  await openTab(page, words.letterTab);
+  await page.locator("#text").press("Control+End");
+  await page.keyboard.type(" too");
+  await state(words.notSaved);
+  await page.locator("#problem").getByText("letter.txt").waitFor();
+  await openTab(page, words.cvTab);
+  await text("basics.label").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("!");
+  await until(() => saved().changes.label === "Web developer!", "the title");
+  assert.equal(disk.files.get(letterPath), "From Claude");
+  await press(words.take);
+  await state(words.saved);
+  await openTab(page, words.letterTab);
+  assert.equal(await page.locator("#text").inputValue(), "From Claude");
+  await page.click("#undo");
+  await until(() => disk.files.get(letterPath) === "Mine too", "undone");
+});
+
+test("a text of the CV is changed in the CV, and the way back shows it", async (t) => {
+  const { disk, page, text, saved, state, press } = await edit(t);
+  const field = "sections[1].items[0].position";
+  await text(field).click();
+  await press(words.openCv);
+  await page.getByText(words.shared).waitFor();
+  assert.equal(await page.locator("#export").isVisible(), false);
+  await text(field)
+    .and(page.frameLocator("#frame").locator(":focus"))
+    .waitFor();
+  await page.keyboard.type(" again");
+  await press(words.back);
+  await text(field)
+    .getByText(/ again$/u)
+    .waitFor();
+  await state(words.saved);
+  assert.match(String(disk.files.get(cvPath)), / again"/u);
+  assert.deepEqual(saved().changes, {});
+});
+
+test("a CV that waits for a text lets go back, and its last right version is shown", async (t) => {
+  const { page, text, state, press } = await edit(t);
+  await press(words.openCv);
+  await text("basics.firstName").click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await state(words.notSaved);
+  await press(words.back);
+  await page.locator("#tabs").waitFor();
+  const { firstName } = exampleCv.basics;
+  await text("basics.firstName").getByText(firstName).waitFor();
+  await press(words.export);
+  await page.locator('#exported[data-state="wrong"]').waitFor();
+});
+
+test("a CV that cannot be read is not opened", async (t) => {
+  const { disk, page, press } = await edit(t);
+  disk.files.set(cvPath, "{");
+  await press(words.openCv);
+  await page.locator("#problem").getByText("valid JSON").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/application.html");
 });
