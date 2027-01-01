@@ -5,6 +5,8 @@ node src/cli/main.ts doctor [--json]
 node src/cli/main.ts cv new <name> [--from <name>] [--json]
 node src/cli/main.ts cv preview <name> [--json]
 node src/cli/main.ts cv export <name> [--json]
+node src/cli/main.ts application preview <name> [--json]
+node src/cli/main.ts application export <name> [--json]
 node src/cli/main.ts --help
 ```
 
@@ -26,8 +28,14 @@ certificate, write its address in `url`.
 replaced nor deleted, with three files: the PDF, the content it was made from, and `export.json`. This last one holds the date, the
 theme and its fingerprint, the version of Chrome, and the version of the tool, with its commit when it is known.
 
-The name of a CV holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is not one that
-Windows keeps for itself, such as `con` or `nul`.
+`application preview` and `application export` do the same with the CV of an application, which is one of yours with another title,
+another profile and other skills. These changes are in the file `application.json` of the application, and nothing else can change.
+**A skill that your CV does not hold is refused**: add it to your CV first, if it is true. Nothing checks the title, the profile and
+the letter: read them. The export also keeps `letter.txt` when the application has one, and its `export.json` holds the name of the
+application.
+
+The name of a CV or of an application holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is
+not one that Windows keeps for itself, such as `con` or `nul`.
 
 This page is the only place that describes the exit codes and the names of errors. A test compares it with the code.
 
@@ -60,10 +68,11 @@ With `--json`, the standard output only holds JSON, on one line:
 do not publish this output. It also adds `guardWords`, with `exists` and `count`, the number of words of the list, or `null` when the
 list is missing or is not in UTF-8. The whole of `guardWords` is `null` when the data folder has a problem.
 
-The `cv` commands add `path`, the one of what they wrote: do not publish it either. Some errors add what explains them, never a
-text of the CV:
+The `cv` commands, `application preview` and `application export` add `path`, the one of what they wrote: do not publish it either.
+Some errors add what explains them, never a text of the CV:
 
-- `cv-invalid` and `cv-character-unsupported`: `fields`, the path of each field, such as `basics.contacts[0].text`.
+- `cv-invalid`, `cv-character-unsupported`, `application-invalid` and `cv-skill-unknown`: `fields`, the path of each field, such as
+  `basics.contacts[0].text`.
 - `cv-too-long`: `fit`, with the largest `scale` that fits and the size of the text in `points`, or `null` when the text has to be
   shortened.
 - `cv-text-too-small`: `points`, the size that the text would have. The least is 7.2.
@@ -95,6 +104,11 @@ text of the CV:
 | `browser-not-found`        | `20` | Google Chrome is not installed                                 |
 | `pdf-check-failed`         | `20` | the PDF fails a check: it is not kept                          |
 | `output-locked`            | `20` | another program holds what has to be replaced                  |
+| `application-name-invalid` | `2`  | the name of an application is not accepted                     |
+| `application-not-found`    | `20` | no application has this name                                   |
+| `application-unreadable`   | `20` | the `application.json` of the application is not JSON          |
+| `application-invalid`      | `20` | fields of the application are missing, empty or wrong          |
+| `cv-skill-unknown`         | `20` | an application asks for a skill that its CV does not hold      |
 
 ## The data folder
 
@@ -118,6 +132,7 @@ It holds:
 | themes/           | your themes, one folder each. `default` is always the one of the tool                         |
 | previews/         | the last preview of each CV                                                                   |
 | exports/          | each CV made to be sent, in a folder named after its date, its time, the CV and the job title |
+| applications/     | one folder for each application: the offer, the changes of the CV, the steps and the letter   |
 | guard-words.txt   | the words that the guard of the repository refuses, one on each line. You write it yourself   |
 
 The fingerprint of a theme says whether two exports used the same one. In its folder, with Git Bash or on Linux:

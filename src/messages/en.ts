@@ -1,9 +1,9 @@
 import { smallestPoints } from "../core/cv/length.ts";
 import type { PdfCheck } from "../core/cv/pdf-check.ts";
-import type { MakingProblem } from "../core/cv/problems.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { guardWordsFile, type GuardWordsReport } from "../core/guard-words.ts";
+import type { ApplyingProblem } from "../core/jobs/make-application.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
 export const errorMessages = {
@@ -35,6 +35,15 @@ export const errorMessages = {
   "pdf-check-failed": "The PDF failed a check, and was not kept:",
   "output-locked":
     "Another program holds the file or the folder to write. Close it, then try again.",
+  "application-name-invalid":
+    "The name of an application holds lowercase letters without accents, digits and single hyphens, 60 characters at most.",
+  "application-not-found": "No application has this name.",
+  "application-unreadable":
+    "The file application.json of the application is not valid JSON.",
+  "application-invalid":
+    "Some fields of the application are missing, empty or wrong:",
+  "cv-skill-unknown":
+    "The CV of the application does not hold these skills. Remove them, or add them to the CV if they are true:",
 } satisfies Record<ErrorName, string>;
 
 export const seeHelp = "For help: node src/cli/main.ts --help";
@@ -46,6 +55,10 @@ Commands:
   cv new <name>      creates a CV to fill
   cv preview <name>  makes its PDF, always in the same file, to look at it
   cv export <name>   makes the PDF to send, and keeps it with its content
+  application preview <name>
+                     makes the CV adapted to an offer, to look at it
+  application export <name>
+                     makes the one to send, and keeps it with the letter
 
 Options:
   --from <name>      with cv new, copies this CV
@@ -69,18 +82,20 @@ const checkMessages = {
   links: "the links are not those of the CV, or not in its order",
 } satisfies Record<PdfCheck, string>;
 
-export function problemReport(problem: MakingProblem): string {
+export function problemReport(problem: ApplyingProblem): string {
   return [
     errorMessages[problem.name],
     ...detailsOf(problem).map((detail) => `  ${detail}`),
   ].join("\n");
 }
 
-function detailsOf(problem: MakingProblem): readonly string[] {
+function detailsOf(problem: ApplyingProblem): readonly string[] {
   const least = `${String(smallestPoints)} pt`;
   switch (problem.name) {
     case "cv-invalid":
     case "cv-character-unsupported":
+    case "application-invalid":
+    case "cv-skill-unknown":
       return problem.fields;
     case "cv-too-long": {
       if (problem.fit === null) {
