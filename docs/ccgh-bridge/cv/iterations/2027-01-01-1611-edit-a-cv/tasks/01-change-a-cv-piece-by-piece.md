@@ -4,9 +4,9 @@ order: 1
 issue: 91
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 97
+  merged_at: 2027-01-01T17:08:55Z
+  synced_at: 2027-01-01T17:09:12.206Z
 ---
 
 # Change a CV piece by piece
