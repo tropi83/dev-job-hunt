@@ -8,6 +8,8 @@ import type { ErrorName } from "../core/error-names.ts";
 import { guardWordsFile, type GuardWordsReport } from "../core/guard-words.ts";
 import { lastStep } from "../core/jobs/application.ts";
 import type { ApplicationList } from "../core/jobs/list-applications.ts";
+import type { ApplicationEditProblem } from "../core/jobs/edit/problems.ts";
+import type { ApplicationWords } from "../core/jobs/edit/view.ts";
 import type { ApplyingProblem } from "../core/jobs/make-application.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
@@ -51,6 +53,8 @@ export const errorMessages = {
     "The CV of the application does not hold these skills. Remove them, or add them to the CV if they are true:",
   "cv-changed-elsewhere":
     "Another program changed the file of the CV. Nothing was replaced.",
+  "application-changed-elsewhere":
+    "Another program changed this file of the application. Nothing was replaced:",
 } satisfies Record<ErrorName, string>;
 
 export const seeHelp = "For help: node src/cli/main.ts --help";
@@ -93,8 +97,13 @@ export function editing(name: string, address: string): string {
 export const allSaved = "Everything is saved.";
 
 /** What the page says of a problem. It shows the fields itself. */
-export function editProblem(problem: EditProblem): string {
-  const sentence = errorMessages[problem.name];
+export function editProblem(
+  problem: EditProblem | ApplicationEditProblem,
+): string {
+  const sentence =
+    problem.name === "application-changed-elsewhere"
+      ? `Another program changed ${problem.file}. Nothing was replaced.`
+      : errorMessages[problem.name];
   const isRefused = "refused" in problem && problem.refused !== null;
   return isRefused
     ? `${sentence} ${errorMessages[problem.refused.name]}`
@@ -102,7 +111,9 @@ export function editProblem(problem: EditProblem): string {
 }
 
 /** What the page says of the length of the CV, and of what else would refuse the export. */
-export function pageReport(problem: MakingProblem | null): string {
+export function pageReport(
+  problem: MakingProblem | ApplyingProblem | null,
+): string {
   if (problem === null) return "The text fits on the page.";
   switch (problem.name) {
     case "cv-too-long": {
@@ -114,6 +125,8 @@ export function pageReport(problem: MakingProblem | null): string {
     }
     case "cv-character-unsupported":
       return errorMessages[problem.name];
+    case "cv-skill-unknown":
+      return "Your CV does not hold some of these skills. Remove them in the panel.";
     default:
       return problemReport(problem);
   }
@@ -126,6 +139,8 @@ export function exportReport(path: string): string {
 /** What the page of the editor shows. */
 export const editorWords: EditorWords = {
   title: "CV editor",
+  shared: "What you change here changes all your applications.",
+  back: "Back to the application",
   saved: "Saved",
   saving: "Saving...",
   notSaved: "Not saved",
@@ -209,6 +224,43 @@ export const editorWords: EditorWords = {
   },
 };
 
+/** What the page of an application shows. */
+export const applicationWords: ApplicationWords = {
+  ...editorWords,
+  title: "Application editor",
+  cvTab: "CV",
+  letterTab: "Letter",
+  offerTab: "Offer",
+  yourCv: "Your CV",
+  openCv: "Open your CV",
+  ofCv: "This text belongs to your CV. Change it there, for all your applications.",
+  differs: "Not the same as in your CV",
+  restore: "Use the one of the CV",
+  changing: {
+    label: "Job title",
+    summary: "Profile",
+    skills: "Skills",
+    scale: "Size",
+  },
+  skills: "Skills",
+  unknownSkills: "Your CV does not hold these. Remove them to export:",
+  leftSkills: "Left out",
+  leaveGroup: "Leave out",
+  send: "Mark as sent",
+  sendNote: "It only writes the date: you answer the offer yourself.",
+  sentOn: "Marked as sent on",
+  copy: "Copy",
+  copied: "Copied.",
+  notCopied: "Your browser refused. The letter is selected: press Ctrl+C.",
+  openOffer: "Open the page of the offer",
+  noOffer: "This application has no file offer.md.",
+};
+
+export function letterReport(count: number, most: number): string {
+  const words = `${String(count)} ${count === 1 ? "word" : "words"}`;
+  return count > most ? `${words}, more than ${String(most)}.` : `${words}.`;
+}
+
 const checkMessages = {
   page: "it is not one A4 page",
   area: "a text is outside the page",
@@ -251,14 +303,16 @@ export function brokenApplicationLines({ problems }: ApplicationList): string {
     .join("");
 }
 
-export function problemReport(problem: ApplyingProblem | EditProblem): string {
+type AnyProblem = ApplyingProblem | EditProblem | ApplicationEditProblem;
+
+export function problemReport(problem: AnyProblem): string {
   return [
     errorMessages[problem.name],
     ...detailsOf(problem).map((detail) => `  ${detail}`),
   ].join("\n");
 }
 
-function detailsOf(problem: ApplyingProblem | EditProblem): readonly string[] {
+function detailsOf(problem: AnyProblem): readonly string[] {
   const least = `${String(smallestPoints)} pt`;
   switch (problem.name) {
     case "cv-invalid":
@@ -285,6 +339,8 @@ function detailsOf(problem: ApplyingProblem | EditProblem): readonly string[] {
     }
     case "pdf-check-failed":
       return [checkMessages[problem.check]];
+    case "application-changed-elsewhere":
+      return [problem.file];
     default:
       return [];
   }

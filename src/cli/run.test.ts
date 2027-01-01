@@ -116,10 +116,13 @@ interface Scenario {
 }
 
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
-// scenario of "unexpected", which only main.ts can meet. "cv-changed-elsewhere" has its own below:
-// only `cv edit` gives it, and it has no JSON.
+// scenario of "unexpected", which only main.ts can meet. Those of a file that changed elsewhere have
+// their own below: only the editor gives them, and it has no JSON.
 const scenarios: Record<
-  Exclude<ErrorName, "unexpected" | "cv-changed-elsewhere">,
+  Exclude<
+    ErrorName,
+    "unexpected" | "cv-changed-elsewhere" | "application-changed-elsewhere"
+  >,
   Scenario
 > = {
   "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
