@@ -159,8 +159,9 @@ test("a profile is added when the CV has none", async (t) => {
   const { summary, ...basics } = exampleCv.basics;
   assert.ok(summary);
   const cv = { ...exampleCv, basics };
-  const { page, text, saved, press } = await edit(t, { cv });
+  const { page, sheet, text, saved, press } = await edit(t, { cv });
   await press(`+ ${words.parts.summary}`);
+  await sheet.locator(":focus").waitFor();
   await page.keyboard.type("Profile");
   await text("basics.summary.text").click();
   await page.keyboard.type("At ease");
