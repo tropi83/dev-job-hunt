@@ -3,10 +3,10 @@ title: Count the words in doctor
 order: 2
 issue: 70
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-01T11:01:31.893Z
 ---
 
 # Count the words in doctor

@@ -3,10 +3,10 @@ title: Refuse without a list
 order: 1
 issue: 69
 github:
-  state: null
+  state: open
   pr: 71
   merged_at: 2027-01-01T11:01:10Z
-  synced_at: 2027-01-01T11:01:26.165Z
+  synced_at: 2027-01-01T11:01:31.895Z
 ---
 
 # Refuse without a list
