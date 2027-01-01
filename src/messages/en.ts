@@ -3,6 +3,7 @@ import type { PdfCheck } from "../core/cv/pdf-check.ts";
 import type { MakingProblem } from "../core/cv/problems.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
+import { guardWordsFile, type GuardWordsReport } from "../core/guard-words.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
 export const errorMessages = {
@@ -109,12 +110,15 @@ export interface DoctorReport {
   readonly dataDir: DataDirReport;
   readonly browserVersion: string | null;
   readonly leftovers: readonly string[];
+  /** Null when the data folder has a problem: nothing is looked for in it. */
+  readonly guardWords: GuardWordsReport | null;
 }
 
 export function doctorReport({
   dataDir: { path, source, exists, problem },
   browserVersion,
   leftovers,
+  guardWords,
 }: DoctorReport): string {
   const origin =
     source === "variable"
@@ -128,6 +132,9 @@ export function doctorReport({
     browserVersion === null
       ? `Problem: ${errorMessages["browser-not-found"]}`
       : `Google Chrome: ${browserVersion}`,
+    ...(guardWords === null
+      ? []
+      : [`Words that the guard refuses: ${guardWordsState(guardWords)}`]),
     ...(leftovers.length === 0
       ? []
       : [
@@ -138,4 +145,14 @@ export function doctorReport({
       ? ["Everything is ready."]
       : []),
   ].join("\n");
+}
+
+function guardWordsState({ exists, count }: GuardWordsReport): string {
+  if (!exists) {
+    return `no ${guardWordsFile}. You only need it to commit to the repository of this tool.`;
+  }
+  if (count === null) {
+    return `unknown, ${guardWordsFile} is not in UTF-8. Save it again in UTF-8.`;
+  }
+  return count === 0 ? `none, ${guardWordsFile} holds no word` : String(count);
 }
