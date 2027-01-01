@@ -4,9 +4,9 @@ order: 6
 issue: 128
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T22:31:50.530Z
+  pr: 136
+  merged_at: 2027-01-01T22:46:45Z
+  synced_at: 2027-01-01T22:47:00.458Z
 ---
 
 # Write anywhere on the sheet of an application
