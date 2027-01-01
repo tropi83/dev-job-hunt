@@ -54,3 +54,9 @@ test("the example of an application is accepted with the example of a CV", () =>
   assert.ok(application.ok);
   assert.ok(adaptCv(exampleCv, application.value.changes).ok);
 });
+
+test("an application that exists is read again before it is changed", () => {
+  const text = textOf("prepare-application");
+  assert.match(text, /`\{\{tool\}\} application edit <name>`/u);
+  assert.match(text, /read its files again/u);
+});
