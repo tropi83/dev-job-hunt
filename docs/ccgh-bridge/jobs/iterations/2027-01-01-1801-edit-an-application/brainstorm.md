@@ -88,14 +88,12 @@ application.
 
 ## 8. The size of the text belongs to the application
 
-**This choice is a proposal.** It was found while the specification was written, and the maintainer confirms it before the validation.
-
 Another profile may be longer than the one of the CV, and no longer fit on the page. Today an application takes the size of its text from
-the CV, and its file has no place for another.
+the CV, and its file has no place for another. This was found while the specification was written, and put to the maintainer.
 
-**Proposed**: `changes` may hold `scale`. The slider and **Fit to one page** then change this application only.
+**Chosen**: `changes` may hold `scale`. The slider and **Fit to one page** then change this application only.
 
-**The other ways**:
+**Rejected**:
 
 - **Changing the size in the CV.** One long profile would make the text of every application smaller.
 - **No size in an application.** The person shortens the text or keeps fewer skills, even when one line too many would fit at 99 %. It is the

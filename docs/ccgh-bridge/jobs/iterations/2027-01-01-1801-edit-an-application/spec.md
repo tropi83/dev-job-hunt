@@ -59,7 +59,7 @@ One error is new:
 
 | Name | Code | When |
 |---|---|---|
-| `application-changed-elsewhere` | 20 | the editor stops with a change that it did not save, because another program wrote `application.json` or `letter.txt` |
+| `application-changed-elsewhere` | 20 | the editor stops with a change that it did not save, because another program wrote `application.json` or `letter.txt`. Without such a change, nothing is lost, and the code is 0 |
 
 ### `application.json`
 
@@ -105,7 +105,8 @@ The panel shows the skills of the application, group after group, in the order o
 - A group that loses its last skill goes too. The last group cannot be left out, because the format refuses an empty list.
 - The first change copies the skills of the CV in the application. A skill added later to the CV is then shown among those that are left out.
 - A skill that the CV no longer holds is shown first, as a problem, with a button that removes it. It refuses the export, and not the saving
-  of the rest. When nothing else is left, the application takes back the skills of the CV, and the panel says so.
+  of the rest. The name of a group that the CV no longer holds is removed with its whole group. When nothing else is left, the application
+  takes back the skills of the CV, and the panel no longer says that they differ.
 - When the CV has no section of skills, this part of the panel only shows the skills to remove, if there are some.
 
 ### The letter
@@ -114,7 +115,7 @@ The panel shows the skills of the application, group after group, in the order o
 - **Copy** puts the whole letter in the clipboard, and says that it is done. When the browser refuses, the text is selected, and the page
   says to press Ctrl+C.
 - The number of words is shown, and whether it is over 300. It blocks nothing.
-- Without `letter.txt`, the tab is empty, and the file is created at the first word.
+- Without `letter.txt`, the tab is empty, and the file is created at the first change.
 - A letter that is emptied leaves an empty file. An export keeps no letter that has no word.
 
 ### The offer
@@ -175,16 +176,19 @@ the person may have changed them. Claude leaves `scale` to the person.
 |---|---|
 | `src/core/jobs/edit/` | new: the changes that an application accepts, its session, the session of its letter, and what its page may ask |
 | `src/core/jobs/application.ts`, `adapt-cv.ts` | the size; the CV can be drawn with a skill that it does not hold, and the rule that compares two skills is shared |
+| `src/core/jobs/load-application.ts` | new: reading the file of an application leaves `application.ts`, whose types the page can then read |
 | `src/core/jobs/make-application.ts` | no letter without a word in an export |
-| `src/core/cv/edit/session.ts` | the history, the comparison and the saving are shared by the three kinds of files |
-| `src/core/cv/page.ts`, `html.ts` | say which fields can be written, and which ones belong to the CV. The page to print does not change |
+| `src/core/cv/edit/file-session.ts` | new: the history, the comparison and the saving leave `session.ts`, and are shared by the three kinds of files |
+| `src/core/cv/edit/calls.ts` | what a page may ask of any file is shared; the page of a CV can be opened without an export |
 | `src/core/cv/data-paths.ts` | the path of `offer.md` |
+| `src/adapters/page-server.ts` | the address may open another page than `index.html` |
 | `src/editor/page/` | the page of an application, its tabs and its skills; the banner of the CV |
 | `src/cli/`, `src/messages/en.ts`, `src/core/error-names.ts` | the command, its texts, the new name |
 | `skills/prepare-application/SKILL.md` | the command, and reading the files again |
 | `README.md`, `docs/CLI.md`, `docs/ARCHITECTURE.md` | the command |
 
-There is no new dependency.
+The page to print does not change: the page of the editor greys the texts by itself, from the list of the fields that can be written. There is
+no new dependency.
 
 ## What the tests have to prove
 
@@ -208,9 +212,10 @@ Before the last pull request, the whole is also tried by hand with an invented p
 | Situation | What happens |
 |---|---|
 | The CV of the application is not valid, or is gone, when the editor is opened | `cv-invalid` or `cv-not-found`. Nothing opens |
-| The same, while it is open | the sheet keeps the CV that was read last, the panel shows the problem, and the export is refused |
+| The same, while it is open | the sheet keeps the CV that was read last, the panel shows the problem, **Open your CV** stays on the application, and the export is refused |
 | The adapted text is too long | the panel says it. **Fit to one page**, or fewer skills |
 | `application.json` is broken elsewhere | it cannot be taken: its problem is shown, and the other version can be kept |
+| `application.json` now starts from another CV | it cannot be taken either: stop the command, and run it again |
 | The CV is also open in `cv edit`, in another terminal | the one that saves second asks which version to keep |
 | The person marks as sent, then changes a text | nothing stops them. The export keeps what was sent |
 | The application was exported another day | the button is not there. The person tells Claude, or exports again |
@@ -223,9 +228,10 @@ Before the last pull request, the whole is also tried by hand with an invented p
 - **A text that was changed for one offer no longer follows the CV.** The panel says that it differs, never that the CV changed since.
 - **Opening the CV from an application invites to adapt it to one offer.** The banner says what it does, and nothing prevents it.
 - **Three kinds of files share the code that saves.** It was written for a CV alone, so its tests have to stay as they are and pass.
-- **Nothing was tried yet**: neither the clipboard nor the grey. The first task that needs them says whether they hold.
+- **The clipboard was not written for real.** The code of the tasks was tried once in a throwaway copy, with a real Chrome: the grey moves no
+  line, and the browser says that it allows the copy. The tests replace the copy itself, so that they never touch the clipboard of the
+  developer: the trial by hand has to include it.
 
 ## Open questions
 
-One to settle before the validation: whether an application has a size of its own, as written here and in part 8 of the brainstorm. Without
-it, `scale`, the slider and **Fit to one page** leave this specification, and a text that is too long has to be shortened.
+None.
