@@ -1,6 +1,6 @@
 ---
 title: Edit an application
-status: active
+status: shipped
 depends_on:
   - cv/2027-01-01-1611-edit-a-cv
   - jobs/2027-01-01-1213-find-offers-and-apply

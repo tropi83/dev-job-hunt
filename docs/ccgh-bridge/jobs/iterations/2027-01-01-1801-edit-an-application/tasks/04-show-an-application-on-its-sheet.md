@@ -3,10 +3,10 @@ title: Show an application on its sheet
 order: 4
 issue: 109
 github:
-  state: open
+  state: closed
   pr: 116
   merged_at: 2027-01-01T20:37:56Z
-  synced_at: 2027-01-01T20:38:11.266Z
+  synced_at: 2027-01-01T21:23:57.483Z
 ---
 
 # Show an application on its sheet

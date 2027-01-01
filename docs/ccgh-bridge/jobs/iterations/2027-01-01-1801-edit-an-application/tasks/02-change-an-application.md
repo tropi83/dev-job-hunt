@@ -3,10 +3,10 @@ title: Change an application
 order: 2
 issue: 107
 github:
-  state: open
+  state: closed
   pr: 114
   merged_at: 2027-01-01T20:29:33Z
-  synced_at: 2027-01-01T20:29:45.991Z
+  synced_at: 2027-01-01T21:23:57.485Z
 ---
 
 # Change an application

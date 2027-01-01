@@ -3,10 +3,10 @@ title: Answer the page of an application
 order: 3
 issue: 108
 github:
-  state: open
+  state: closed
   pr: 115
   merged_at: 2027-01-01T20:33:29Z
-  synced_at: 2027-01-01T20:33:43.233Z
+  synced_at: 2027-01-01T21:23:57.485Z
 ---
 
 # Answer the page of an application

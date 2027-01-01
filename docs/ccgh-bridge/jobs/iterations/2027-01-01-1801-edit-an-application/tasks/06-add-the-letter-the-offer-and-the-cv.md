@@ -3,10 +3,10 @@ title: Add the letter, the offer and the CV
 order: 6
 issue: 111
 github:
-  state: open
+  state: closed
   pr: 118
   merged_at: 2027-01-01T20:58:34Z
-  synced_at: 2027-01-01T20:58:48.567Z
+  synced_at: 2027-01-01T21:23:57.483Z
 ---
 
 # Add the letter, the offer and the CV
