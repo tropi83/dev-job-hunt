@@ -89,10 +89,12 @@ test("an export keeps the letter, the adapted content, and both names", async ()
   assert.deepEqual({ cv, application }, { cv: "web", application: order.name });
 });
 
-test("an export without a letter is made too", async () => {
-  const it = exporter();
-  assert.ok((await exportApplication(order, it)).ok);
-  assert.equal(it.disk.files.has(`${folder}/letter.txt`), false);
+test("an export without a letter, or with one that has no word, is made too", async () => {
+  for (const files of [{}, { [`${source}/letter.txt`]: " \n" }]) {
+    const it = exporter(files);
+    assert.ok((await exportApplication(order, it)).ok);
+    assert.equal(it.disk.files.has(`${folder}/letter.txt`), false);
+  }
 });
 
 test("a skill that the CV does not hold stops the export before the browser opens", async () => {

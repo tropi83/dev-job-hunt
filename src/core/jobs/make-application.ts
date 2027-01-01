@@ -35,7 +35,8 @@ export async function exportApplication(
   const adapted = await loadAdapted(name, exporter);
   if (!adapted.ok) return adapted;
   const { cv, origin } = adapted.value;
-  const letter = await exporter.disk.readText(exporter.paths.letter(name));
+  const text = await exporter.disk.readText(exporter.paths.letter(name));
+  const letter = text?.trim() === "" ? null : text;
   return await exportContent(
     cv,
     {
