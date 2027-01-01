@@ -1,6 +1,6 @@
 ---
 title: Find offers and apply
-status: active
+status: shipped
 depends_on: []
 impacts:
   - app
