@@ -72,6 +72,8 @@ Commands:
                      makes the CV adapted to an offer, to look at it
   application export <name>
                      makes the one to send, and keeps it with the letter
+  application edit <name>
+                     opens both in Google Chrome, to correct them
   skills install     gives Claude Code its skills, in the folder of your data
 
 Options:
@@ -303,7 +305,7 @@ export function brokenApplicationLines({ problems }: ApplicationList): string {
     .join("");
 }
 
-type AnyProblem = ApplyingProblem | EditProblem | ApplicationEditProblem;
+export type AnyProblem = ApplyingProblem | EditProblem | ApplicationEditProblem;
 
 export function problemReport(problem: AnyProblem): string {
   return [

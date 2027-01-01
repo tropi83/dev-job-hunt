@@ -9,6 +9,7 @@ node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts application list [--json]
 node src/cli/main.ts application preview <name> [--json]
 node src/cli/main.ts application export <name> [--json]
+node src/cli/main.ts application edit <name>
 node src/cli/main.ts skills install [--json]
 node src/cli/main.ts --help
 ```
@@ -54,6 +55,20 @@ another profile and other skills. These changes are in the file `application.jso
 **A skill that your CV does not hold is refused**: add it to your CV first, if it is true. Nothing checks the title, the profile and
 the letter: read them. The export also keeps `letter.txt` when the application has one, and its `export.json` holds the name of the
 application.
+
+`application edit` opens an application in your Google Chrome, as `cv edit` does for a CV, with the same keys. It has three tabs: the CV as it
+will be sent, the letter, and the offer, which is only read.
+
+- On the sheet, you write the title and the profile. The rest is greyed, because it belongs to your CV: **Open your CV** goes there, and what
+  you change there changes all your applications.
+- In the panel, you tick the skills of your CV that you want to show, and move them. A skill that your CV does not hold cannot be added.
+- The size of the text is the one of this application only: `scale` in its `changes`.
+- What differs from your CV is listed, each with a button that takes the one of the CV again. A text that you changed here no longer follows
+  your CV.
+- **Copy** puts the letter in the clipboard. Undo and Redo act on the tab that is shown.
+- **Mark as sent** appears after an export, and writes the date in the application. It sends nothing: you answer the offer yourself.
+
+When you stop it with something that could not be saved, the command says each reason.
 
 `application list` shows each application with its last step, the latest first. One that cannot be read is shown with its problem, and the
 others are shown all the same.
