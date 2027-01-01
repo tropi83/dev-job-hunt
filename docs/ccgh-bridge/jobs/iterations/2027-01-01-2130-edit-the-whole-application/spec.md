@@ -94,11 +94,13 @@ on the dark parts of a theme too. It moves nothing, and is never in the PDF.
   box leaves as soon as somebody writes.
 - When the caret is in this text, the panel shows the same thing, with a button, **Use the one of the CV**. So nothing depends on the mouse.
 - A box to untick, **Show what differs**, hides every mark, to see the sheet as it will leave. It is ticked again at the next opening.
+- A button, **Next change**, goes from one highlighted text to the next on the sheet, then starts again from the first one.
 - A line or a part that only moved is not highlighted: the panel says that the order differs.
 
 The panel also lists what the sheet cannot show: the lines, the experiences and the parts of the CV that the application leaves out. Each one
-has a button, **Put back**, which puts it after the line that comes before it in the CV, or first. For a whole part, **Use the one of the CV**
-takes all of it again.
+has a button, **Put back**, which puts it after the line that comes before it in the CV, or first. The skills that are left out are not in this
+list: they are in the one of the skills. For a whole part, **Use the one of the CV** takes all of it again. It is also the only sign of a field
+that the sheet does not show, such as the address of a link.
 
 The texts are paired each time, from the two contents, and nothing is recorded. In a list:
 
@@ -107,7 +109,8 @@ The texts are paired each time, from the two contents, and nothing is recorded. 
 3. the lines that are left between the same two pairs are pairs, one after the other;
 4. what is still alone was added, or left out.
 
-An experience, a project or an education is paired in the same way, from its title, its name and its dates. Its lines are then paired.
+An experience, a project or an education is paired in the same way, from its title, its name and its dates. Its lines are then paired. A skill
+is only paired with the same one, in any group.
 
 ### The skills
 
@@ -152,6 +155,7 @@ now ask, of an application, what the page of a CV asks of a CV. The program stil
 
 | File | What changes |
 |---|---|
+| `src/core/cv/edit/change-cv.ts`, `session.ts` | the program can put a whole value in a field; no page can ask for it |
 | `src/core/jobs/application.ts` | the new fields |
 | `src/core/jobs/adapt-cv.ts` | puts all the changes in the CV, and the other way: gives the changes between two contents |
 | `src/core/jobs/edit/change-application.ts` | a change of the sheet is one of `changeCv` on the adapted CV; only what differs is kept |
