@@ -1,19 +1,19 @@
 ---
 title: Prepare an application with a skill
 order: 3
-issue: null
+issue: 82
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 86
+  merged_at: 2027-01-01T15:26:29Z
+  synced_at: 2027-01-01T15:27:01.314Z
 ---
 
 # Prepare an application with a skill
 
 A skill tells Claude Code how to go from an offer to a CV and a letter that are ready to send: read the offer and the CV, say what is missing,
-write the application, show all that is free text, and export only after a yes. `skills install` copies it in the data folder, with the path of
-the tool in it, so that Claude works where the CVs are and never in this public repository. The README says what is sent to Anthropic.
+write the application, show all that is free text, and export only after a yes. `skills install` copies it in the data folder, with the whole
+paths of Node and of the tool in it: a version manager may run another Node in that folder. So Claude works where the CVs are and never in this public repository. The README says what is sent to Anthropic.
 
 **Files**
 
@@ -27,8 +27,8 @@ the tool in it, so that Claude works where the CVs are and never in this public 
 - Consumes: `inDataFolder(ports, json, use)` of `src/cli/data-folder.ts`, `readApplication(content)` of `src/core/jobs/application.ts`, `adaptCv(cv,
   changes)` of `src/core/jobs/adapt-cv.ts`, and the commands `application list`, `application preview` and `application export`.
 - Produces, in `src/core/skills/install.ts`: `installSkills(tool: SkillSource, store: CvStore): Promise<Result<string, { name: "output-locked" }>>`,
-  where `SkillSource` is `{ skills: string; program: string }`: the folder of the skills of the tool, and the path of `main.ts`.
-- Produces: in a skill, `{{tool}}` stands for the path of `main.ts`. Every folder of `skills` is installed.
+  where `SkillSource` is `{ skills: string; toolCommand: string }`: the folder of the skills of the tool, and what a shell runs to start it.
+- Produces: in a skill, `{{tool}}` stands for this command, `"<path of Node>" "<path of main.ts>"`. Every folder of `skills` is installed.
 
 - [ ] **Write the failing test**
 
@@ -42,12 +42,12 @@ import { dataPaths } from "../cv/data-paths.ts";
 import { installSkills } from "./install.ts";
 
 const paths = dataPaths("/data", "linux");
-const tool = { skills: "/tool/skills", program: "/tool/src/cli/main.ts" };
-const text = 'Run `node "{{tool}}" doctor`, then `node "{{tool}}" --help`.\n';
+const tool = { skills: "/tool/skills", toolCommand: '"/node" "/tool/main.ts"' };
+const text = "Run `{{tool}} doctor`, then `{{tool}} --help`.\n";
 const source = { "/tool/skills/apply/SKILL.md": text };
 const installed = "/data/.claude/skills/apply/SKILL.md";
 
-test("a skill is written in the data folder, with the path of the tool", async () => {
+test("a skill is written in the data folder, with the command of the tool", async () => {
   const disk = memoryDisk(source);
   assert.deepEqual(await installSkills(tool, { disk, paths }), {
     ok: true,
@@ -55,7 +55,7 @@ test("a skill is written in the data folder, with the path of the tool", async (
   });
   assert.equal(
     disk.files.get(installed),
-    'Run `node "/tool/src/cli/main.ts" doctor`, then `node "/tool/src/cli/main.ts" --help`.\n',
+    'Run `"/node" "/tool/main.ts" doctor`, then `"/node" "/tool/main.ts" --help`.\n',
   );
 });
 
@@ -114,7 +114,7 @@ for (const skill of skills) {
 
   test(`${skill}: the commands and the errors it names exist`, () => {
     const text = textOf(skill);
-    const commands = [...text.matchAll(/`node "\{\{tool\}\}" ([^`]+)`/g)];
+    const commands = [...text.matchAll(/`\{\{tool\}\} ([^`]+)`/g)];
     assert.ok(commands.length > 0);
     for (const [, command = ""] of commands) {
       const shown = `\n  ${command.replace(" --json", "")}`;
@@ -148,7 +148,7 @@ with:
 ```ts
     defaultTheme: "/tool/theme",
     skills: "/tool/skills",
-    program: "/tool/main.ts",
+    toolCommand: "the tool",
     openBrowser: inventedBrowser(),
 ```
 
@@ -172,7 +172,7 @@ test("skills install shows where the skills are, and where to open Claude Code",
     stderr: "",
   });
   const path = "/data/.claude/skills";
-  assert.equal(disk.files.get(`${path}/apply/SKILL.md`), "/tool/main.ts");
+  assert.equal(disk.files.get(`${path}/apply/SKILL.md`), "the tool");
 
   const json = await run(["skills", "install", "--json"], ports);
   assert.deepEqual(JSON.parse(json.stdout), {
@@ -213,10 +213,22 @@ with:
     [["skills", "install", "apply"], "arguments-invalid"],
 ```
 
+In `src/cli/main.test.ts`, replace:
+
+```ts
+import { join } from "node:path";
+```
+
+with:
+
+```ts
+import { join, sep } from "node:path";
+```
+
 In `src/cli/main.test.ts`, add at the end:
 
 ```ts
-test("skills install writes a real path that every shell can read", (t) => {
+test("skills install writes a command that a shell runs from the folder of the data", (t) => {
   const dataDir = mkdtempSync(join(tmpdir(), "skills-"));
   t.after(() => {
     rmSync(dataDir, { recursive: true, force: true });
@@ -228,9 +240,19 @@ test("skills install writes a real path that every shell can read", (t) => {
     join(skills, "prepare-application", "SKILL.md"),
     "utf8",
   );
-  const [, path = ""] = /`node "([^"]+)" doctor/.exec(text) ?? [];
-  assert.doesNotMatch(path, /[\\{]/);
-  assert.ok(existsSync(path));
+  const [, command = ""] = /`([^`]+ doctor --json)`/.exec(text) ?? [];
+  // A version manager may give another Node in this folder: the command names the right one.
+  assert.ok(command.startsWith(`"${process.execPath.replaceAll(sep, "/")}" `));
+  const { stdout } = spawnSync(command, {
+    shell: true,
+    cwd: dataDir,
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+  });
+  const { dataDir: found } = JSON.parse(stdout) as {
+    dataDir: { path: string };
+  };
+  assert.equal(found.path, dataDir);
 });
 ```
 
@@ -268,8 +290,11 @@ You help a person to apply for a job. Speak their language. Their data is in the
 
 ## 1. Check the place
 
-Run `node "{{tool}}" doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
+Run `{{tool}} doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
 stop. When `errors` is not empty, explain it and stop.
+
+In PowerShell, write `& ` before each command of the tool. When the shell finds no such program, Node or the tool has moved: ask the person
+to run `skills install` again, and stop.
 
 ## 2. Read the offer
 
@@ -277,12 +302,12 @@ The person pastes the offer, or gives its link. LinkedIn, HelloWork, Welcome to 
 open their pages, ask the person to paste the text. Do the same for a page that refuses you, that asks to sign in, or that checks whether you
 are a person.
 
-Run `node "{{tool}}" application list --json`. When the same company and the same job are there already, show where that application stands, and
+Run `{{tool}} application list --json`. When the same company and the same job are there already, show where that application stands, and
 ask before going on.
 
 ## 3. Compare it with the CV
 
-The CVs are the files of `cvs/`. With several, propose the closest one and ask. Without any, propose `node "{{tool}}" cv new <name>`, which
+The CVs are the files of `cvs/`. With several, propose the closest one and ask. Without any, propose `{{tool}} cv new <name>`, which
 creates one to fill, and stop.
 
 Read the whole CV. Then tell the person, in a few lines:
@@ -345,7 +370,7 @@ the name of the person.
 
 ## 6. Show it before any export
 
-Run `node "{{tool}}" application preview <name>`. When it fails:
+Run `{{tool}} application preview <name>`. When it fails:
 
 | Error                 | What to do                                          |
 | --------------------- | --------------------------------------------------- |
@@ -367,13 +392,13 @@ Ask whether all of it is true and suits them. Correct and show it again until th
 
 ## 7. Export
 
-Only after their yes, run `node "{{tool}}" application export <name>`. Give the path of the folder: it holds the PDF, and `letter.txt`.
+Only after their yes, run `{{tool}} application export <name>`. Give the path of the folder: it holds the PDF, and `letter.txt`.
 Remind them that nothing has been sent: they answer the offer themselves.
 
 ## 8. Follow it
 
 When the person says what happened, and never before, add a step at the end of `steps`, with its date: `sent`, `interview`, `accepted`, `refused`, or
-`dropped` when they give up. Never remove a step. Then show them `node "{{tool}}" application list`.
+`dropped` when they give up. Never remove a step. Then show them `{{tool}} application list`.
 ````
 
 Create `src/core/skills/install.ts`:
@@ -385,8 +410,8 @@ import { fail, succeed, type Result } from "../result.ts";
 export interface SkillSource {
   /** The folder of the skills that the tool brings. */
   readonly skills: string;
-  /** The path of main.ts, as a shell reads it. */
-  readonly program: string;
+  /** What a shell runs to start the tool, before the name of a command. */
+  readonly toolCommand: string;
 }
 
 /**
@@ -394,7 +419,7 @@ export interface SkillSource {
  * the path of their folder. They replace those of an older version.
  */
 export async function installSkills(
-  { skills, program }: SkillSource,
+  { skills, toolCommand }: SkillSource,
   { disk, paths }: CvStore,
 ): Promise<Result<string, { readonly name: "output-locked" }>> {
   const files = await disk.readFolder(skills);
@@ -402,7 +427,7 @@ export async function installSkills(
   for (const [file, content] of files) {
     const text = new TextDecoder()
       .decode(content)
-      .replaceAll("{{tool}}", () => program);
+      .replaceAll("{{tool}}", () => toolCommand);
     if (!(await disk.replaceFile(paths.skill(file), text))) {
       return fail({ name: "output-locked" });
     }
@@ -557,8 +582,11 @@ with:
 ```ts
       defaultTheme: join(toolFolder, "themes", "default"),
       skills: join(toolFolder, "skills"),
-      // On Windows too, each shell that Claude Code may use reads a path with these bars.
-      program: fileURLToPath(import.meta.url).replaceAll(sep, "/"),
+      // The whole path of Node, because a version manager may give another one in the data folder. On
+      // Windows too, each shell that Claude Code may use reads a path with these bars.
+      toolCommand: [process.execPath, fileURLToPath(import.meta.url)]
+        .map((path) => `"${path.replaceAll(sep, "/")}"`)
+        .join(" "),
 ```
 
 In `src/messages/en.ts`, replace:
@@ -636,7 +664,7 @@ Then open [Claude Code](https://code.claude.com/docs) in the folder of your data
 a job offer, and ask to prepare the application. Claude shows you the title, the profile and the letter before any export: **read them, the
 tool cannot check that they are true**. It never sends anything for you.
 
-Run `skills install` again after each update of the tool, or if you move it.
+Run `skills install` again after each update of the tool or of Node, or if you move the tool.
 ````
 
 In `README.md`, replace:
@@ -687,7 +715,7 @@ with:
 ```md
 `skills install` writes the skills of the tool in the folder of your data, where [Claude Code](../README.md#with-claude-code) finds them
 when you open it there. It replaces those it wrote before, with what you changed in them, and leaves your own skills alone. Run it again
-after an update, or if you move the tool: the skills hold its path.
+after an update of the tool or of Node, or if you move the tool: the skills hold the paths of both.
 
 The name of a CV or of an application holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is
 ```
@@ -740,7 +768,7 @@ In `docs/ARCHITECTURE.md`, replace:
 with:
 
 ```md
-- **A skill**: a folder in `skills`, whose `SKILL.md` names the tool `{{tool}}`. A test checks the commands and the errors it names. What
+- **A skill**: a folder in `skills`, whose `SKILL.md` runs the tool with `{{tool}}`. A test checks the commands and the errors it names. What
   has to be true whatever Claude does is enforced by the code, not by a skill.
 - **An error**: its name in `src/core/error-names.ts`. `tsc` and the tests then ask for its sentence, its scenario and its line in
 ```

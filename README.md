@@ -1,10 +1,11 @@
 # dev-job-hunt
 
 Helps a developer in France find the job offers that suit them, adapt their CV and their letter to each one, and follow their
-applications, while their data stays at home.
+applications. Their data stays on their machine, except [what they let Claude read](#with-claude-code).
 
 **State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv preview` shows its PDF, and
-`cv export` makes and keeps the one to send. Next, in this order: the skills, the France Travail API, the dashboard.
+`cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts offers, and another one adapts a CV to an
+offer and writes the letter. Next: the France Travail API, the editor and the dashboard.
 
 ## Install
 
@@ -16,7 +17,7 @@ pnpm install
 ```
 
 `pnpm install` also turns on the git hooks of the project: run it before your first commit. They ask for a
-[list of your own words](#your-data-stays-at-home).
+[list of your own words](#your-data-never-enters-the-repository).
 
 ## Run
 
@@ -25,6 +26,25 @@ node src/cli/main.ts doctor
 ```
 
 The options, the exit codes, the errors and the folder of your data: [docs/CLI.md](docs/CLI.md).
+
+## With Claude Code
+
+**What Claude reads is sent to Anthropic**: your CV with your name and your contacts, the offers, the letters. How long it is kept, and
+whether it trains models, depends on your account and its settings: see
+[how Claude Code uses data](https://code.claude.com/docs/en/data-usage). The commands of this tool send nothing by themselves.
+
+```
+node src/cli/main.ts skills install
+```
+
+Then open [Claude Code](https://code.claude.com/docs) in the folder of your data, the one that `doctor` shows, not in this repository.
+
+- **Ask it to find offers.** It asks what you look for, sorts what it finds, and keeps each search in `searches/`. LinkedIn, HelloWork,
+  Welcome to the Jungle, Indeed and APEC do not accept programs: paste the offers you like there, and they are sorted with the others.
+- **Give it an offer, and ask to prepare the application.** It shows you the title, the profile and the letter before any export: **read
+  them, the tool cannot check that they are true**. It never sends anything for you.
+
+Run `skills install` again after each update of the tool or of Node, or if you move the tool.
 
 ## Check
 
@@ -35,7 +55,7 @@ pnpm run check
 This command runs every check: types, rules, format, guard, language and tests. `pnpm run check:test` only runs the tests, and
 `pnpm run format` puts the format right.
 
-## Your data stays at home
+## Your data never enters the repository
 
 The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
 machine, documents such as PDF files, and design files (`.ai`, `.eps`, `.psd`). It gives the file and the line, never the value.

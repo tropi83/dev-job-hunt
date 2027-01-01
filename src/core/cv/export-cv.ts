@@ -1,5 +1,7 @@
 import { fail, succeed, type Result } from "../result.ts";
+import type { Cv } from "./format.ts";
 import { fingerprint, folderName, jsonName, pdfName } from "./history.ts";
+import { loadCv } from "./load-cv.ts";
 import { makeCv, type Studio } from "./make-cv.ts";
 import { currentVersion } from "./migrations.ts";
 import type { MakingProblem } from "./problems.ts";
@@ -16,20 +18,42 @@ export interface Exporter extends Studio {
   readonly describeTool: () => Promise<ToolDescription>;
 }
 
+/** What an export says of the CV it was made from. */
+export interface Origin {
+  /** The one that the folder bears. */
+  readonly name: string;
+  /** Where the content comes from, as `export.json` keeps it. */
+  readonly source: { readonly cv: string; readonly application?: string };
+  /** What is kept beside the PDF: the name and the text of each file. */
+  readonly files: readonly (readonly [string, string])[];
+}
+
 /** Makes a CV to send, in a folder of its own, and gives the path of its PDF. */
 export async function exportCv(
   { name }: { readonly name: string },
   exporter: Exporter,
 ): Promise<Result<string, MakingProblem>> {
+  const loaded = await loadCv(name, exporter);
+  if (!loaded.ok) return loaded;
+  const origin = { name, source: { cv: name }, files: [] };
+  return await exportContent(loaded.value, origin, exporter);
+}
+
+/** The same for a CV that is already read. */
+export async function exportContent(
+  cv: Cv,
+  { name, source, files }: Origin,
+  exporter: Exporter,
+): Promise<Result<string, MakingProblem>> {
   const { disk, paths, now, describeTool } = exporter;
-  const made = await makeCv(name, exporter);
+  const made = await makeCv(cv, exporter);
   if (!made.ok) return made;
-  const { cv, theme, pdf, browserVersion, check } = made.value;
+  const { theme, pdf, browserVersion, check } = made.value;
   const date = now();
   const details = {
     version: 1,
     date: date.toISOString(),
-    cv: name,
+    ...source,
     theme: { name: cv.theme, sha256: await fingerprint(theme.files) },
     chrome: browserVersion,
     tool: await describeTool(),
@@ -44,6 +68,7 @@ export async function exportCv(
       [file, pdf],
       [jsonName(cv.basics), `${JSON.stringify(copy, null, 2)}\n`],
       ["export.json", `${JSON.stringify(details, null, 2)}\n`],
+      ...files,
     ]),
   );
   try {

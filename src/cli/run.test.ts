@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { exampleCv } from "../core/cv/example.ts";
 import { errorNames, type ErrorName } from "../core/error-names.ts";
+import { exampleApplication } from "../testing/application.ts";
 import { inventedBrowser, readInventedPdf } from "../testing/browser.ts";
 import { memoryDisk } from "../testing/memory-disk.ts";
 import { themeIn } from "../testing/theme.ts";
@@ -19,6 +20,8 @@ function machine(
   return {
     disk,
     defaultTheme: "/tool/theme",
+    skills: "/tool/skills",
+    toolCommand: "the tool",
     openBrowser: inventedBrowser(),
     readPdf: readInventedPdf,
     now: () => new Date(2026, 11, 30, 14, 32, 7),
@@ -60,6 +63,19 @@ function machineWith(
 const web = (changes: object = {}) => ({
   web: JSON.stringify({ ...exampleCv, ...changes }),
 });
+
+/** A machine that holds the example, and an application to it named "workshop". */
+function machineWithApplication(content: string): Ports {
+  const disk = memoryDisk({
+    ...themeIn("/tool/theme"),
+    "/data/cvs/web.json": web().web,
+    "/data/applications/workshop/application.json": content,
+  });
+  return machineWith({}, { disk });
+}
+
+const application = (changes: object = {}) =>
+  JSON.stringify({ ...exampleApplication, ...changes });
 
 interface Scenario {
   readonly args: readonly string[];
@@ -179,6 +195,33 @@ const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
     args: ["cv", "preview", "web"],
     exitCode: exitCodes.problemFound,
     ports: machineWith(web(), {}, ["/data/previews/web.pdf"]),
+  },
+  "application-name-invalid": {
+    args: ["application", "preview", "My application"],
+    exitCode: exitCodes.usage,
+    ports: machineWith({}),
+  },
+  "application-not-found": {
+    args: ["application", "preview", "absent"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({}),
+  },
+  "application-unreadable": {
+    args: ["application", "preview", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication("{"),
+  },
+  "application-invalid": {
+    args: ["application", "preview", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication(application({ steps: [] })),
+  },
+  "cv-skill-unknown": {
+    args: ["application", "export", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication(
+      application({ changes: { skills: [{ name: "Invented Skill" }] } }),
+    ),
   },
 };
 
@@ -381,6 +424,123 @@ test("cv export shows the path of the PDF, in its own folder", async () => {
   );
 });
 
+test("application preview and export show the path of the PDF", async () => {
+  const ports = machineWithApplication(application());
+  const preview = await run(["application", "preview", "workshop"], ports);
+  assert.equal(preview.exitCode, exitCodes.ok);
+  assert.match(preview.stdout, /previews\/application_workshop\.pdf\n$/);
+
+  const args = ["application", "export", "workshop", "--json"];
+  const { path } = JSON.parse((await run(args, ports)).stdout) as {
+    path: string;
+  };
+  assert.equal(
+    path,
+    "/data/exports/2026-12-30_143207_workshop_full-stack-developer/CV_Camille_EXEMPLE_Full_stack_developer.pdf",
+  );
+});
+
+test("application list shows where each application stands", async () => {
+  const ports = machineWithApplication(application());
+  const text = await run(["application", "list"], ports);
+  assert.deepEqual(text, {
+    exitCode: exitCodes.ok,
+    stdout:
+      "2027-01-04  prepared   workshop: Full stack developer, Fictional Workshop\n",
+    stderr: "",
+  });
+
+  const { cv, offer, steps } = exampleApplication;
+  const json = await run(["application", "list", "--json"], ports);
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: true, errors: [] },
+    applications: [{ name: "workshop", cv, offer, steps }],
+    problems: [],
+  });
+});
+
+test("application list says that there is none yet", async () => {
+  const text = await run(["application", "list"], machineWith({}));
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.equal(text.stdout, "No application yet.\n");
+});
+
+test("application list shows what it cannot read, and ends with the code of a problem", async () => {
+  const ports = machineWithApplication(application({ steps: [] }));
+  const text = await run(["application", "list"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.equal(text.stdout, "");
+  assert.match(text.stderr, /^workshop: Some fields.*\n {2}steps\n$/);
+
+  const json = await run(["application", "list", "--json"], ports);
+  assert.equal(json.exitCode, exitCodes.problemFound);
+  assert.equal(json.stderr, "");
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: false, errors: ["application-invalid"] },
+    applications: [],
+    problems: [
+      {
+        application: "workshop",
+        error: "application-invalid",
+        fields: ["steps"],
+      },
+    ],
+  });
+});
+
+test("application list looks for nothing in a folder that must not be used", async () => {
+  const { exitCode, stderr } = await run(
+    ["application", "list"],
+    machine("data"),
+  );
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /must be absolute/);
+});
+
+test("skills install shows where the skills are, and where to open Claude Code", async () => {
+  const disk = memoryDisk({ "/tool/skills/apply/SKILL.md": "{{tool}}" });
+  const ports = machineWith({}, { disk });
+  const text = await run(["skills", "install"], ports);
+  assert.deepEqual(text, {
+    exitCode: exitCodes.ok,
+    stdout:
+      "Skills installed: /data/.claude/skills\nOpen Claude Code in the data folder to use them.\n",
+    stderr: "",
+  });
+  const path = "/data/.claude/skills";
+  assert.equal(disk.files.get(`${path}/apply/SKILL.md`), "the tool");
+
+  const json = await run(["skills", "install", "--json"], ports);
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: true, errors: [] },
+    path,
+  });
+});
+
+test("skills install says when another program holds a skill", async () => {
+  const disk = memoryDisk(
+    { "/tool/skills/apply/SKILL.md": "new" },
+    { locked: ["/data/.claude/skills/apply/SKILL.md"] },
+  );
+  const ports = machineWith({}, { disk });
+  const text = await run(["skills", "install"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.match(text.stderr, /Another program/);
+  const json = await run(["skills", "install", "--json"], ports);
+  assert.deepEqual((JSON.parse(json.stdout) as { errors: unknown }).errors, [
+    "output-locked",
+  ]);
+});
+
+test("a skill that is refused is shown by its path, and never by its name", async () => {
+  const { args, ports } = scenarios["cv-skill-unknown"];
+  assert.ok(ports);
+  const text = await run(args, ports);
+  assert.match(text.stderr, /^ {2}changes\.skills\[0\]\.name$/m);
+  const json = await run([...args, "--json"], ports);
+  assert.doesNotMatch(text.stderr + json.stdout, /invented skill/i);
+});
+
 test("each problem says what to do, and its JSON holds the details", async () => {
   const expected: [ErrorName, RegExp, object][] = [
     [
@@ -437,6 +597,14 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["cv", "new"], "arguments-invalid"],
     [["cv", "new", "web", "again"], "arguments-invalid"],
     [["cv", "preview", "web", "--from", "other"], "arguments-invalid"],
+    [["application"], "command-unknown"],
+    [["application", "new", "workshop"], "command-unknown"],
+    [["application", "export"], "arguments-invalid"],
+    [["application", "list", "workshop"], "arguments-invalid"],
+    [["application", "list", "--from", "web"], "arguments-invalid"],
+    [["skills"], "command-unknown"],
+    [["skills", "install", "apply"], "arguments-invalid"],
+    [["application", "export", "a", "--from", "web"], "arguments-invalid"],
     [["doctor", "--from", "web"], "arguments-invalid"],
   ];
   for (const [args, error] of wrong) {

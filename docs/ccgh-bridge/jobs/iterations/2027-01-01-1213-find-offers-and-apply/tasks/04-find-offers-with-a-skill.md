@@ -1,12 +1,12 @@
 ---
 title: Find offers with a skill
 order: 4
-issue: null
+issue: 83
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 87
+  merged_at: 2027-01-01T15:35:47Z
+  synced_at: 2027-01-01T15:36:04.640Z
 ---
 
 # Find offers with a skill
@@ -23,7 +23,7 @@ the person and sorted with the others. It gives the chosen offers to the skill `
 
 **Interfaces**
 
-- Consumes: `skills install`, which installs every folder of `skills` and writes the path of the tool in place of `{{tool}}`; the command
+- Consumes: `skills install`, which installs every folder of `skills` and writes the command of the tool in place of `{{tool}}`; the command
   `application list`; the skill `prepare-application`.
 - Produces: in the data folder, `criteria.md` and `searches/<date>.md`, which only the skill and the person read.
 
@@ -109,8 +109,9 @@ dev-job-hunt.
 
 ## 1. Know what they look for
 
-Run `node "{{tool}}" doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
-stop.
+Run `{{tool}} doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
+stop. In PowerShell, write `& ` before each command of the tool. When the shell finds no such program, Node or the tool has moved: ask the
+person to run `skills install` again, and stop.
 
 Read `criteria.md`. When it is missing, ask one question at a time, then write it: the jobs, the places and how far, the kind of contract, the
 remote work, the least pay, and what they refuse. When it is there, show it in a few lines and ask whether it is still right.
@@ -119,7 +120,7 @@ Read the CV of `cvs/`, for the skills and the experience. With several, ask whic
 
 ## 2. Know what they have seen
 
-Run `node "{{tool}}" application list --json`, and read the last files of `searches/`. An offer that was applied to, or that was shown before, is not
+Run `{{tool}} application list --json`, and read the last files of `searches/`. An offer that was applied to, or that was shown before, is not
 new.
 
 ## 3. Search
@@ -137,7 +138,7 @@ These rules were read on 2027-01-01. When a page says otherwise today, the page 
 
 For France Travail, one department at a time, and its number before the `D`:
 
-`https://candidat.francetravail.fr/offres/recherche?domaine=M18&lieux=13D&offresPartenaires=true&range=0-19`
+`https://candidat.francetravail.fr/offres/recherche?domaine=M18&lieux=75D&offresPartenaires=true&range=0-19`
 
 `M18` is the field of computing, and the next page is `range=20-39`. Its `robots.txt` refuses each address that holds `motsCles=`: never use
 one. The list gives the title, the company, the place and an extract. The page of an offer often comes without its text: then ask the person to
@@ -161,8 +162,8 @@ Give the reason of each one, and what is missing. An offer of which you only rea
 Write `searches/<date>.md`, with the date of today, and `-2` at the end when there is one already:
 
 - the criteria of this search;
-- the strong offers, then those to read, the medium ones and the weak ones. For each: the job, the company, the place, the contract, the pay, the
-  remote work, the links, how much of it you read, and the reason;
+- the strong offers, then those to read, the medium ones and the weak ones. For each, a weak one too: the job, the company, the place, the contract, the
+  pay, the remote work, the links, how much of it you read, and the reason;
 - what you searched, and **what you could not read**: each site, and why.
 
 ## 6. Tell the person

@@ -1,12 +1,12 @@
 ---
 title: List the applications
 order: 2
-issue: null
+issue: 81
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 85
+  merged_at: 2027-01-01T15:16:38Z
+  synced_at: 2027-01-01T15:16:52.530Z
 ---
 
 # List the applications

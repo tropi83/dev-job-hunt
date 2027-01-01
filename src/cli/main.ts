@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openChrome } from "../adapters/chrome.ts";
 import { disk } from "../adapters/disk.ts";
@@ -20,6 +20,12 @@ async function outcomeOf(): Promise<Outcome> {
       fileSystem,
       disk,
       defaultTheme: join(toolFolder, "themes", "default"),
+      skills: join(toolFolder, "skills"),
+      // The whole path of Node, because a version manager may give another one in the data folder. On
+      // Windows too, each shell that Claude Code may use reads a path with these bars.
+      toolCommand: [process.execPath, fileURLToPath(import.meta.url)]
+        .map((path) => `"${path.replaceAll(sep, "/")}"`)
+        .join(" "),
       openBrowser: () => openChrome(),
       readPdf,
       now: () => new Date(),

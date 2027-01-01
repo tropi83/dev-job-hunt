@@ -1,12 +1,12 @@
 ---
 title: Make the CV of an application
 order: 1
-issue: null
+issue: 80
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 84
+  merged_at: 2027-01-01T15:12:24Z
+  synced_at: 2027-01-01T15:12:47.058Z
 ---
 
 # Make the CV of an application

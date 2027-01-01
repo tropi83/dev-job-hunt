@@ -21,7 +21,7 @@ function clean(text: string): string {
 }
 
 const cleanString = z.string().overwrite(clean);
-const plain = cleanString.regex(/\S/u);
+export const plain = cleanString.regex(/\S/u);
 const name = z.string().refine(isName);
 
 const piece = z.union([
@@ -61,6 +61,13 @@ const dated = {
   endDate: month.optional(),
 };
 
+const skill = { name: text, keywords: texts.optional() };
+
+/** What a section of skills holds. An application changes it, and the profile below. */
+export const skillItems = z.array(z.strictObject(skill)).min(1);
+
+export const summary = z.strictObject({ title: plain, text });
+
 function section<T extends string, I extends z.ZodRawShape>(type: T, item: I) {
   return z.strictObject({
     type: z.literal(type),
@@ -70,7 +77,7 @@ function section<T extends string, I extends z.ZodRawShape>(type: T, item: I) {
 }
 
 const anySection = z.discriminatedUnion("type", [
-  section("skills", { name: text, keywords: texts.optional() }),
+  section("skills", skill),
   section("work", {
     ...dated,
     position: text,
@@ -127,7 +134,7 @@ export const cvFormat = z.strictObject({
         url: address.optional(),
       }),
     ),
-    summary: z.strictObject({ title: plain, text }).optional(),
+    summary: summary.optional(),
   }),
   sections: z.array(anySection).superRefine((sections, context) => {
     sections.forEach(({ type }, index) => {

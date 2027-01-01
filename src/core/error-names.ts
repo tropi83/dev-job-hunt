@@ -21,6 +21,11 @@ export const errorNames = [
   "browser-not-found",
   "pdf-check-failed",
   "output-locked",
+  "application-name-invalid",
+  "application-not-found",
+  "application-unreadable",
+  "application-invalid",
+  "cv-skill-unknown",
 ] as const;
 
 export type ErrorName = (typeof errorNames)[number];

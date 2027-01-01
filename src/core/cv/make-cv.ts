@@ -5,7 +5,7 @@ import { loadTheme, type Theme } from "../theme/theme.ts";
 import { findUnsupported } from "./characters.ts";
 import type { Cv } from "./format.ts";
 import { checkLength } from "./length.ts";
-import { loadCv, type CvStore } from "./load-cv.ts";
+import type { CvStore } from "./load-cv.ts";
 import { writePage } from "./page.ts";
 import { checkPdf, type PdfCheck } from "./pdf-check.ts";
 import type { MakingProblem } from "./problems.ts";
@@ -29,13 +29,9 @@ export interface MadeCv {
 
 /** Makes the PDF of a CV in memory. What costs nothing is checked before the browser opens. */
 export async function makeCv(
-  name: string,
-  studio: Studio,
+  cv: Cv,
+  { disk, paths, defaultTheme, openBrowser, readPdf }: Studio,
 ): Promise<Result<MadeCv, MakingProblem>> {
-  const { disk, paths, defaultTheme, openBrowser, readPdf } = studio;
-  const loaded = await loadCv(name, studio);
-  if (!loaded.ok) return loaded;
-  const cv = loaded.value;
   const folder = cv.theme === "default" ? defaultTheme : paths.theme(cv.theme);
   const read = await loadTheme(folder, disk);
   if (!read.ok) return read;
