@@ -1,5 +1,5 @@
 import type { Disk } from "../disk.ts";
-import { fail, type Result } from "../result.ts";
+import { fail, succeed, type Result } from "../result.ts";
 import type { DataPaths } from "./data-paths.ts";
 import type { Cv } from "./format.ts";
 import { isName } from "./name.ts";
@@ -14,9 +14,20 @@ export interface CvStore {
 
 export async function loadCv(
   name: string,
-  { disk, paths }: CvStore,
+  store: CvStore,
 ): Promise<Result<Cv, CvProblem>> {
+  const loaded = await loadCvFile(name, store);
+  return loaded.ok ? succeed(loaded.value.cv) : loaded;
+}
+
+/** The same, with the text of the file. */
+export async function loadCvFile(
+  name: string,
+  { disk, paths }: CvStore,
+): Promise<Result<{ content: string; cv: Cv }, CvProblem>> {
   if (!isName(name)) return fail({ name: "cv-name-invalid" });
   const content = await disk.readText(paths.cv(name));
-  return content === null ? fail({ name: "cv-not-found" }) : readCv(content);
+  if (content === null) return fail({ name: "cv-not-found" });
+  const cv = readCv(content);
+  return cv.ok ? succeed({ content, cv: cv.value }) : cv;
 }

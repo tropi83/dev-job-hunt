@@ -4,6 +4,7 @@ import { cvSchema, type Cv } from "./format.ts";
 import { loadCv, type CvStore } from "./load-cv.ts";
 import { isName } from "./name.ts";
 import type { CvProblem } from "./problems.ts";
+import { writeCv } from "./read-cv.ts";
 
 export interface NewCv {
   readonly name: string;
@@ -23,8 +24,7 @@ export async function createCv(
 
   const { disk, paths } = store;
   const path = paths.cv(name);
-  const json = `${JSON.stringify(content.value, null, 2)}\n`;
-  if (!(await disk.createFile(path, json))) {
+  if (!(await disk.createFile(path, writeCv(content.value)))) {
     return fail({ name: "cv-already-exists" });
   }
   await refreshSchema(store);
