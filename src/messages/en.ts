@@ -1,6 +1,7 @@
 import type { EditProblem } from "../core/cv/edit/session.ts";
 import type { EditorWords } from "../core/cv/edit/view.ts";
 import { smallestPoints } from "../core/cv/length.ts";
+import type { MakingProblem } from "../core/cv/problems.ts";
 import type { PdfCheck } from "../core/cv/pdf-check.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
@@ -100,6 +101,28 @@ export function editProblem(problem: EditProblem): string {
     : sentence;
 }
 
+/** What the page says of the length of the CV, and of what else would refuse the export. */
+export function pageReport(problem: MakingProblem | null): string {
+  if (problem === null) return "The text fits on the page.";
+  switch (problem.name) {
+    case "cv-too-long": {
+      if (problem.fit === null) {
+        return "The text does not fit on the page, and no size that can be read makes it fit. Shorten it.";
+      }
+      const percent = String(Math.round(problem.fit.scale * 100));
+      return `The text does not fit on the page. It would at ${percent} %.`;
+    }
+    case "cv-character-unsupported":
+      return errorMessages[problem.name];
+    default:
+      return problemReport(problem);
+  }
+}
+
+export function exportReport(path: string): string {
+  return `Exported: ${path}`;
+}
+
 /** What the page of the editor shows. */
 export const editorWords: EditorWords = {
   title: "CV editor",
@@ -122,6 +145,11 @@ export const editorWords: EditorWords = {
   selected: "Selected",
   missing: "Add a part",
   document: "The CV",
+  page: "The page",
+  size: "Size",
+  fit: "Fit to one page",
+  export: "Export the PDF",
+  exporting: "Exporting...",
   kinds: {
     contact: "Contact",
     skills: "Skill",

@@ -19,6 +19,7 @@ function editorWith(
 ): Ports["editor"] {
   return {
     folder: "/tool/page",
+    openBrowser: inventedBrowser(),
     servePage: async ({ folder, calls }) => {
       assert.equal(folder, "/tool/page");
       await use((name, body) => calls[name]?.(body) ?? assert.fail());
@@ -692,6 +693,41 @@ test("cv edit says what it could not save, and ends with the code of a problem",
   assert.equal(exitCode, exitCodes.problemFound);
   assert.match(stderr, /^Another program changed the file/u);
   assert.equal(await changed.disk.readText("/data/cvs/web.json"), "{");
+});
+
+test("an export made from the editor is the one of cv export", async () => {
+  const filesAfter = async (args: string[], changes: Partial<Ports> = {}) => {
+    const disk = memoryDisk({
+      ...themeIn("/tool/theme"),
+      "/data/cvs/web.json": web().web,
+    });
+    const outcome = await run(args, machineWith({}, { ...changes, disk }));
+    assert.equal(outcome.exitCode, exitCodes.ok, outcome.stderr);
+    return [...disk.files].filter(([path]) => path.includes("/exports/"));
+  };
+  const editor = editorWith((ask) => ask("export", {}));
+  const exported = await filesAfter(["cv", "export", "web"]);
+  assert.equal(exported.length, 3);
+  assert.deepEqual(
+    await filesAfter(["cv", "edit", "web"], { editor }),
+    exported,
+  );
+});
+
+test("cv edit opens nothing without Chrome, and closes its own at the end", async () => {
+  const said: string[] = [];
+  const none = { openBrowser: () => Promise.resolve(null) };
+  const without = { ...editorWith(() => undefined, said), ...none };
+  const ports = machineWith(web(), { editor: without });
+  const { exitCode, stderr } = await run(["cv", "edit", "web"], ports);
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /Google Chrome/u);
+  assert.deepEqual(said, []);
+
+  const log: string[] = [];
+  const editor = { ...editorWith(), openBrowser: inventedBrowser({ log }) };
+  await run(["cv", "edit", "web"], machineWith(web(), { editor }));
+  assert.deepEqual(log, ["close"]);
 });
 
 test("cv edit opens nothing for a CV or a theme that it cannot read", async () => {

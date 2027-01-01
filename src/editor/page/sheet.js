@@ -297,6 +297,14 @@ export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
       return item?.getBoundingClientRect() ?? null;
     },
 
+    /** @param {number} scale */
+    resize(scale) {
+      /** @type {HTMLElement | null} */
+      const shown = page.querySelector(".cv");
+      shown?.style.setProperty("--cv-scale", String(scale));
+      fitFrame();
+    },
+
     /** @param {readonly string[]} fields */
     showWrong(fields) {
       for (const text of texts()) {

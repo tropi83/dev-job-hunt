@@ -7,7 +7,7 @@ import { findUnsupported } from "./characters.ts";
 import type { Cv } from "./format.ts";
 import { checkLength } from "./length.ts";
 import type { CvStore } from "./load-cv.ts";
-import { writePage } from "./page.ts";
+import { writePage, type Page } from "./page.ts";
 import { checkPdf, type PdfCheck } from "./pdf-check.ts";
 import type { MakingProblem } from "./problems.ts";
 
@@ -41,6 +41,17 @@ export async function loadThemeOf(
   return await loadTheme(folder, disk);
 }
 
+/** What the fonts of the theme cannot write, or null. */
+export function checkCharacters(
+  page: Page,
+  theme: Theme,
+): MakingProblem | null {
+  const fields = findUnsupported(page.texts, theme.fonts);
+  return fields.length > 0
+    ? { name: "cv-character-unsupported", fields }
+    : null;
+}
+
 /** Makes the PDF of a CV in memory. What costs nothing is checked before the browser opens. */
 export async function makeCv(
   cv: Cv,
@@ -52,10 +63,8 @@ export async function makeCv(
   const theme = read.value;
 
   const page = writePage(cv, theme);
-  const fields = findUnsupported(page.texts, theme.fonts);
-  if (fields.length > 0) {
-    return fail({ name: "cv-character-unsupported", fields });
-  }
+  const unsupported = checkCharacters(page, theme);
+  if (unsupported !== null) return fail(unsupported);
 
   const browser = await openBrowser();
   if (browser === null) return fail({ name: "browser-not-found" });

@@ -29,6 +29,9 @@ within a second, and there is nothing to export. The command runs until you pres
 - The buttons beside an item move it, add one after it and remove it. Alt+Up and Alt+Down move the one that holds the caret, and Escape goes
   to its buttons in the panel.
 - The panel also holds what the sheet does not show, such as the address of a link, and adds the parts that are missing.
+- The panel says whether the text fits on the page, and what else would refuse the export. **Fit to one page** takes the largest size that
+  does, 100 % at most.
+- **Export the PDF** does the same as `cv export`, and shows the path of the file.
 - A required text that is empty is shown, and the file keeps its last right version until you fill it.
 - When another program changed the file, the page asks which version to keep. Nothing is replaced without your answer.
 

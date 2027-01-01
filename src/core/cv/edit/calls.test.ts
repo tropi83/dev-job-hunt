@@ -1,23 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { editorWords } from "../../../messages/en.ts";
+import { inventedBrowser } from "../../../testing/browser.ts";
 import { memoryDisk } from "../../../testing/memory-disk.ts";
-import { inventedTheme } from "../../../testing/theme.ts";
+import { inventedFont, inventedTheme } from "../../../testing/theme.ts";
+import { succeed } from "../../result.ts";
 import { readTheme } from "../../theme/theme.ts";
 import { dataPaths } from "../data-paths.ts";
 import { exampleCv } from "../example.ts";
+import type { Cv } from "../format.ts";
 import { writePage } from "../page.ts";
 import { editorCalls } from "./calls.ts";
 import { changeCv } from "./change-cv.ts";
+import { openMeasurer } from "./measurer.ts";
 import { openSession } from "./session.ts";
-import { plainKeys, type Opening, type View } from "./view.ts";
+import { plainKeys, type Opening, type Report, type View } from "./view.ts";
 
-const loaded = readTheme(inventedTheme());
+const font = inventedFont({ characters: JSON.stringify(exampleCv) });
+const loaded = readTheme(inventedTheme({ "fonts/regular.ttf": font }));
 assert.ok(loaded.ok);
 const theme = loaded.value;
 const path = "/data/cvs/web.json";
 
-async function opened() {
+async function opened(openBrowser = inventedBrowser()) {
+  const measurer = await openMeasurer(theme, openBrowser);
+  assert.ok(measurer);
+  const exported: Cv[] = [];
   const disk = memoryDisk({ [path]: JSON.stringify(exampleCv) });
   const paths = dataPaths("/data", "linux");
   const session = await openSession("web", { disk, paths });
@@ -25,10 +33,19 @@ async function opened() {
   const calls = editorCalls({
     ...{ session: session.value, theme, words: editorWords },
     describe: ({ name }) => `About ${name}`,
+    measurer,
+    exportCv: (cv) => {
+      exported.push(cv);
+      return Promise.resolve(succeed("/data/exports/CV.pdf"));
+    },
+    describePage: (problem) => `Page: ${problem?.name ?? "right"}`,
+    describeExport: (file) => `Exported: ${file}`,
   });
   const ask = async (name: string, body: unknown = {}) =>
     (await calls[name]?.(body)) as View;
-  return { disk, ask };
+  const report = async (name: string) =>
+    ((await calls[name]?.({})) as { report: Report | null }).report;
+  return { disk, ask, report, exported };
 }
 
 const label = (value: string, revision: number) => ({
@@ -96,4 +113,42 @@ test("each text of the sheet has a name to show, and takes bold when the format 
     const takesBold = changeCv(exampleCv, { do: "set", field, value }) !== null;
     assert.equal(plainKeys.includes(key), !takesBold, field);
   }
+});
+
+test("the page is measured, and put at the size that fits", async () => {
+  const { ask, report } = await opened(inventedBrowser({ height: 900 }));
+  assert.deepEqual(await report("measure"), {
+    ...{ isRight: false, message: "Page: cv-too-long", fields: [] },
+  });
+  const fitted = await ask("fit");
+  assert.ok(fitted.cv.scale < 1);
+  assert.deepEqual(await report("measure"), {
+    ...{ isRight: true, message: "Page: right", fields: [] },
+  });
+  assert.equal((await ask("undo")).cv.scale, 1);
+});
+
+test("a text that no size makes fit is left as it is", async () => {
+  const { ask } = await opened(inventedBrowser({ height: 5000 }));
+  const view = await ask("fit");
+  assert.deepEqual([view.cv, view.revision], [exampleCv, 0]);
+});
+
+test("only what the file holds is exported", async () => {
+  const { ask, report, exported } = await opened();
+  await ask("change", label("Tester", 0));
+  assert.deepEqual(await report("export"), {
+    ...{ isRight: true, message: "Exported: /data/exports/CV.pdf", fields: [] },
+  });
+  assert.deepEqual(
+    exported.map((it) => it.basics.label),
+    ["Tester"],
+  );
+  await ask("change", label("", 1));
+  assert.equal(await report("measure"), null);
+  assert.deepEqual(await report("export"), {
+    ...{ isRight: false, message: "About cv-invalid" },
+    fields: ["basics.label"],
+  });
+  assert.equal(exported.length, 1);
 });

@@ -24,6 +24,14 @@ export interface ShownProblem {
   readonly canTake: boolean;
 }
 
+/** What the page says of the length, or of an export. */
+export interface Report {
+  readonly isRight: boolean;
+  readonly message: string;
+  /** The fields to put right. */
+  readonly fields: readonly string[];
+}
+
 /** What the page receives once, when it opens. */
 export interface Opening extends View {
   /** The whole page of the sheet, with its fonts. */
@@ -31,6 +39,7 @@ export interface Opening extends View {
   readonly plainKeys: readonly string[];
   readonly itemFields: Readonly<Record<ItemKind, ItemFields>>;
   readonly panelFields: readonly string[];
+  readonly scales: { readonly smallest: number; readonly largest: number };
   readonly contactTypes: readonly ContactType[];
   readonly sectionTypes: readonly Section["type"][];
   readonly words: EditorWords;
@@ -58,6 +67,11 @@ export interface EditorWords {
   readonly selected: string;
   readonly missing: string;
   readonly document: string;
+  readonly page: string;
+  readonly size: string;
+  readonly fit: string;
+  readonly export: string;
+  readonly exporting: string;
   /** One item, by its kind. */
   readonly kinds: Readonly<Record<ItemKind, string>>;
   readonly parts: Readonly<Record<Section["type"] | "summary", string>>;

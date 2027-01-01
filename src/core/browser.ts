@@ -15,6 +15,8 @@ export interface Sheet {
   readonly measure: (scale: number) => Promise<readonly TextBox[]>;
   /** The bytes of a PDF. */
   readonly print: (scale: number) => Promise<Uint8Array>;
+  /** Closing the browser does it too. */
+  readonly close: () => Promise<void>;
 }
 
 export interface Browser {

@@ -28,6 +28,7 @@ export function inventedBrowser({
             log.push("print");
             return Promise.resolve(new TextEncoder().encode(html));
           },
+          close: () => Promise.resolve(),
         });
       },
       close: () => {
