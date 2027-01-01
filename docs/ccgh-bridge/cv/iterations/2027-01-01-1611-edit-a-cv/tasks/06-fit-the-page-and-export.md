@@ -3,10 +3,10 @@ title: Fit the page and export
 order: 6
 issue: 96
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-01T17:09:19.563Z
 ---
 
 # Fit the page and export
