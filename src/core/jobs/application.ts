@@ -51,6 +51,11 @@ const applicationFormat = z.strictObject({
 export type Application = z.output<typeof applicationFormat>;
 export type Changes = Application["changes"];
 
+/** Where the application stands. The format refuses one without a step. */
+export function lastStep(steps: Application["steps"]) {
+  return steps.reduce((_, step) => step);
+}
+
 export function readApplication(
   content: string,
 ): Result<Application, ApplicationProblem> {

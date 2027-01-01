@@ -9,6 +9,7 @@ import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { checkGuardWords, guardWordsPath } from "../core/guard-words.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
+import { runList } from "./applications.ts";
 import { findCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
@@ -41,6 +42,12 @@ export async function run(
     return await doctor(json, ports);
   }
   const [actionName, name, ...others] = rest;
+  if (command === "application" && actionName === "list") {
+    if (name !== undefined || from !== undefined) {
+      return usageError("arguments-invalid", json);
+    }
+    return await runList(json, ports);
+  }
   const action = findCvAction(command, actionName);
   if (action === null) return usageError("command-unknown", json);
   const isTooMuch =
