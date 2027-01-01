@@ -5,6 +5,7 @@ import { exampleCv } from "../core/cv/example.ts";
 import { errorNames } from "../core/error-names.ts";
 import { adaptCv } from "../core/jobs/adapt-cv.ts";
 import { readApplication } from "../core/jobs/application.ts";
+import { compareSheets } from "../core/jobs/edit/compare.ts";
 import { help } from "../messages/en.ts";
 
 const folder = new URL("../../skills/", import.meta.url);
@@ -53,6 +54,32 @@ test("the example of an application is accepted with the example of a CV", () =>
   const application = readApplication(example);
   assert.ok(application.ok);
   assert.ok(adaptCv(exampleCv, application.value.changes).ok);
+});
+
+test("the example of an adapted part only changes the words of a line", () => {
+  const blocks = [
+    ...textOf("prepare-application").matchAll(/```json\n([\s\S]*?)```/g),
+  ].map(([, block = ""]) => JSON.parse(block) as object);
+  const [application, changes] = blocks;
+  const read = readApplication(JSON.stringify({ ...application, changes }));
+  assert.ok(read.ok);
+  const sheet = adaptCv(exampleCv, read.value.changes);
+  assert.ok(sheet.ok);
+  const { texts, left } = compareSheets(exampleCv, sheet.value);
+  const changed = texts.filter(({ isSame }) => !isSame);
+  assert.deepEqual(left, []);
+  assert.deepEqual(
+    changed.map(({ field }) => field.replace(/^.*\]\./u, "")),
+    ["highlights[0]"],
+  );
+  assert.ok(changed.every(({ before }) => before !== null));
+});
+
+test("Claude changes no fact, and leaves to the person what only they can say", () => {
+  const text = textOf("prepare-application");
+  assert.match(text, /Never change a date, a figure/u);
+  assert.match(text, /Never write `added`/u);
+  assert.match(text, /before and after/u);
 });
 
 test("an application that exists is read again before it is changed", () => {

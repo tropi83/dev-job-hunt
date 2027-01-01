@@ -88,8 +88,44 @@ In `applications/<name>/`, write two files:
 - `skills`: those that serve the offer, the most useful first. Copy the names and the keywords **exactly** as the CV writes them: the tool
   refuses any other.
 
-Leave out of `changes` what does not have to change. Nothing else of the CV can change: not an experience, not a date. `scale` is the size of
-the text, which the person chooses in the editor: never add it, and never remove it.
+Leave out of `changes` what does not have to change: it goes on following the CV.
+
+### The experiences and the projects
+
+You may also adapt the lines of a part, when it serves the offer. Copy the **whole** part from `sections` of the CV into `sections` of
+`changes`, then change its lines:
+
+```json
+{
+  "sections": [
+    {
+      "type": "projects",
+      "title": "Projects",
+      "items": [
+        {
+          "dates": "2025",
+          "name": "Invented Atlas",
+          "url": "https://atlas.example.com/",
+          "description": "A map of places that do not exist",
+          "highlights": ["Used for reading by three imaginary schools"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- You may write a line in other words, shorten it, move it, or leave it out.
+- Each line says what a line of the CV says, and nothing more. Never add one: ask the person, who adds it with their own words.
+- **Never change a date, a figure, a position, a diploma, or the name of a company, a school or a project.**
+- Ask before you leave out a whole experience: it can look like a gap.
+- Change little. The person reads each change again, and a line that serves the offer already stays as it is.
+- A part that you copy no longer follows the CV: copy only one where you change something.
+
+### What belongs to the person
+
+Never write `added`: it holds the skills that the person added or confirmed. Never add nor remove `scale`, the size of the text. Never
+change `firstName`, `lastName` nor `contacts`. Keep all of them when they are there.
 
 ## 5. Write the letter
 
@@ -105,7 +141,7 @@ Run `{{tool}} application preview <name>`. When it fails:
 | --------------------- | --------------------------------------------------- |
 | `cv-skill-unknown`    | copy the exact words of the CV, or remove the skill |
 | `application-invalid` | correct the fields it names                         |
-| `cv-too-long`         | shorten the profile, or keep fewer skills           |
+| `cv-too-long`         | shorten the profile or a line, or keep fewer skills |
 | `output-locked`       | ask the person to close the old preview             |
 
 For another error, say what the tool says, and stop.
@@ -114,13 +150,15 @@ Then show the person, in your message:
 
 - the path of the PDF, to look at it;
 - the title, the whole profile and the whole letter: the tool cannot check that they are true;
+- each line that you changed in a part, before and after, and each one that you left out;
 - the skills of the CV that you left out;
 - each statement you are not sure of.
 
 Ask whether all of it is true and suits them. Correct and show it again until they say yes.
 
 They can also correct it by themselves, in their browser. Give them the command, whole, to run in a terminal of their own, because it runs
-until Ctrl+C: `{{tool}} application edit <name>`. Never run it yourself.
+until Ctrl+C: `{{tool}} application edit <name>`. Never run it yourself. There, all that differs from their CV is highlighted, with the text
+of the CV under the mouse, and they can write anywhere on the sheet.
 
 They may have changed the application since you wrote it. **Before you change it again, read its files again**, and keep what they wrote.
 
