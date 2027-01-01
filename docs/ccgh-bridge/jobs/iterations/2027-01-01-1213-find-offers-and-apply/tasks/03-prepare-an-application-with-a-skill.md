@@ -4,9 +4,9 @@ order: 3
 issue: 82
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T15:12:47.059Z
+  pr: 86
+  merged_at: 2027-01-01T15:26:29Z
+  synced_at: 2027-01-01T15:27:01.314Z
 ---
 
 # Prepare an application with a skill
