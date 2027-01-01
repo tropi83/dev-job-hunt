@@ -1,8 +1,8 @@
 ---
 title: Accept only a subject in mailto
 date: 2027-01-01
-issue: null
-pr: null
+issue: 76
+pr: 75
 ---
 
 # Accept only a subject in mailto
