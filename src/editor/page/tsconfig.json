@@ -1,0 +1,11 @@
+{
+  // The page runs in a browser, without a build step: JavaScript, with its types in comments.
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": [],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["*.js"]
+}

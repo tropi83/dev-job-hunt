@@ -4,6 +4,8 @@ import { openChrome } from "../adapters/chrome.ts";
 import { disk } from "../adapters/disk.ts";
 import { readEnvironment } from "../adapters/environment.ts";
 import { fileSystem } from "../adapters/file-system.ts";
+import { openPage } from "../adapters/open-page.ts";
+import { servePage } from "../adapters/page-server.ts";
 import { readPdf } from "../adapters/pdf.ts";
 import { describeTool } from "../adapters/tool.ts";
 import type { Outcome } from "./outcome.ts";
@@ -12,6 +14,17 @@ import { describeUnexpected, showsWholeErrors } from "./unexpected.ts";
 
 const args = process.argv.slice(2);
 const toolFolder = fileURLToPath(new URL("../..", import.meta.url));
+
+/** Ends with Ctrl+C, or when the terminal is closed. A second Ctrl+C stops the program at once. */
+function untilStopped(): Promise<void> {
+  return new Promise((resolve) => {
+    for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) {
+      process.once(signal, () => {
+        resolve();
+      });
+    }
+  });
+}
 
 async function outcomeOf(): Promise<Outcome> {
   try {
@@ -28,6 +41,11 @@ async function outcomeOf(): Promise<Outcome> {
         .join(" "),
       openBrowser: () => openChrome(),
       readPdf,
+      editor: {
+        folder: join(toolFolder, "src", "editor", "page"),
+        ...{ servePage, openPage, untilStopped },
+        say: (text) => process.stdout.write(text),
+      },
       now: () => new Date(),
       describeTool: () => describeTool(toolFolder),
     });
