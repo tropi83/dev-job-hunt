@@ -4,9 +4,9 @@ order: 8
 issue: 130
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T22:31:50.527Z
+  pr: 138
+  merged_at: 2027-01-01T22:52:03Z
+  synced_at: 2027-01-01T22:52:19.170Z
 ---
 
 # Let Claude adapt the experiences
