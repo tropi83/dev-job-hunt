@@ -13,6 +13,9 @@
         <p id="job"></p>
         <p id="company"></p>
       </header>
+      <p class="note">
+        <span data-word="ofApplication"></span> <strong id="cv"></strong>
+      </p>
       <p id="state" role="status"></p>
       <div id="problem" hidden></div>
       <div class="row">
@@ -37,11 +40,13 @@
           <p id="sent" role="status" hidden></p>
         </div>
       </section>
+      <section hidden>
+        <h2 data-word="selected"></h2>
+        <div id="selected"></div>
+      </section>
       <section>
         <h2 data-word="yourCv"></h2>
         <div>
-          <p id="chosen" role="status" data-word="ofCv" hidden></p>
-          <div id="missing" class="row"></div>
           <button type="button" id="open" data-word="openCv"></button>
         </div>
       </section>
@@ -53,6 +58,14 @@
         <h2 data-word="skills"></h2>
         <div id="skills"></div>
       </section>
+      <section hidden>
+        <h2 data-word="missing"></h2>
+        <div id="parts"></div>
+      </section>
+      <section>
+        <h2 data-word="document"></h2>
+        <div id="document"></div>
+      </section>
     </aside>
     <main id="desk">
       <div id="tabs" class="row">
@@ -60,6 +73,7 @@
         <button type="button" data-tab="letter" data-word="letterTab"></button>
         <button type="button" data-tab="offer" data-word="offerTab"></button>
       </div>
+      <div id="tools" class="row" hidden></div>
       <iframe id="frame" sandbox="allow-same-origin"></iframe>
       <div id="letter" class="paper" hidden>
         <div class="row">

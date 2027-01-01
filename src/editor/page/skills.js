@@ -100,26 +100,19 @@ export function openSkills({ words, skillsOf, change, share }) {
     if (at !== null) {
       const find = groupAt(name, at);
       const { leaveGroup: leave } = words;
-      const leaveButton = actionOn(leave, leave, own, leaveGroup(find));
-      leaveButton.dataset.place = String(at);
-      title.push(...movesOf(own, (step) => moveGroup(find, step)), leaveButton);
+      title.push(
+        ...movesOf(own, (step) => moveGroup(find, step)),
+        actionOn(leave, leave, own, leaveGroup(find)),
+      );
     }
-    return [
-      rowOf(title),
-      ...skills.map((skill) => skillRow(skill, at)),
-      addField(name),
-    ];
+    return [rowOf(title), ...skills.map(skillRow), addField(name)];
   }
 
-  /**
-   * @param {Skill} skill
-   * @param {number | null} group
-   */
-  function skillRow(skill, group) {
+  /** @param {Skill} skill */
+  function skillRow(skill) {
     const { remove } = words;
     const name = skill.isOwn ? tickOf(skill) : textIn("span", skill.text);
     if (skill.at === null) return rowOf([name]);
-    name.dataset.place = `${String(group)}.${String(skill.at)}`;
     return rowOf([
       name,
       ...(skill.isOwn ? [] : [mark()]),
@@ -216,7 +209,7 @@ export function openSkills({ words, skillsOf, change, share }) {
   /** @param {(element: HTMLElement) => boolean} isWanted */
   function find(isWanted) {
     /** @type {NodeListOf<HTMLElement>} */
-    const all = box.querySelectorAll("[data-key], [data-place]");
+    const all = box.querySelectorAll("[data-key]");
     return [...all].find(isWanted);
   }
 
@@ -251,18 +244,6 @@ export function openSkills({ words, skillsOf, change, share }) {
         if (input instanceof HTMLInputElement) input.value = value;
       }
       if (key !== undefined) goTo(find((it) => it.dataset.key === key));
-    },
-
-    /**
-     * Goes to a skill, or to a group without `skill`, by its place in the application.
-     *
-     * @param {number} group
-     * @param {number} [skill]
-     */
-    focus(group, skill) {
-      const place = [group, ...(skill === undefined ? [] : [skill])].join(".");
-      const found = find((it) => it.dataset.place === place);
-      goTo(found?.querySelector("input") ?? found);
     },
   };
 }

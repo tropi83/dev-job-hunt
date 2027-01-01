@@ -1,5 +1,6 @@
 import { button, byId } from "./elements.js";
 import { openFile } from "./file.js";
+import { openItems } from "./items.js";
 import { openLetter } from "./letter.js";
 import { openMaking } from "./making.js";
 import {
@@ -35,10 +36,11 @@ const { words, offer } = opening;
 showWords(words);
 byId("job", HTMLElement).textContent = offer.title;
 byId("company", HTMLElement).textContent = offer.company;
+byId("cv", HTMLElement).textContent = opening.cvName;
 
 /** The sheet that the program gave last: another one means that the CV changed. */
 let known = opening.sheet;
-/** The field of the text of the CV that was clicked last, or nothing. */
+/** The field where the caret was last, or nothing. */
 let chosen = "";
 /** The tab that is shown, by what it shows. */
 let shown = "frame";
@@ -87,10 +89,8 @@ const settle = () => Promise.all([application.settle(), letter.settle()]);
 
 const orders = {
   /** @type {import("./sheet.js").Orders["change"]} */
-  change: (asked) => {
-    // A text is written. Nothing is added to an application from its sheet, nor removed.
-    if (asked.do !== "set" || typeof asked.value === "number") return;
-    change(asked);
+  change: (asked, then) => {
+    change(asked, then === undefined ? {} : { ...then, draws: true });
   },
   undo: () => {
     void shownFile()?.ask("undo", undefined, { draws: true });
@@ -102,9 +102,18 @@ const orders = {
     void application.ask("save", undefined, { checks: true });
     void letter.ask("save");
   },
-  leave: () => undefined,
-  select: choose,
-  move: () => undefined,
+  leave: () => {
+    items.enter();
+  },
+  /** @param {string} field */
+  select: (field) => {
+    chosen = field;
+    items.select(field);
+  },
+  /** @type {import("./sheet.js").Orders["move"]} */
+  move: (field, step) => {
+    items.step(field, step);
+  },
 };
 
 const skills = openSkills({
@@ -122,7 +131,7 @@ const drawPanel = whenReleased(() => {
   skills.draw();
   drawProblems();
   drawDifferences();
-  drawCv();
+  items.draw();
   const { canSend, sentOn } = application.view();
   sendButton.hidden = !canSend;
   byId("note", HTMLElement).hidden = !canSend;
@@ -130,14 +139,16 @@ const drawPanel = whenReleased(() => {
   sentLine.textContent = `${words.sentOn} ${sentOn ?? ""}`;
 });
 
+const frame = byId("frame", HTMLIFrameElement);
 const sheet = await openSheet(
-  byId("frame", HTMLIFrameElement),
-  {
-    ...{ html: opening.html, plainKeys: opening.plainKeys, nameOf },
-    canWrite: (field) => opening.writable.includes(field),
-  },
+  frame,
+  { html: opening.html, plainKeys: opening.plainKeys, nameOf },
   orders,
 );
+const items = openItems({
+  ...{ frame, sheet, opening, nameOf, change: orders.change },
+  cvOf: () => application.view().cv,
+});
 const making = openMaking({
   ...{ opening, folder: "application/", buttonTo, check: orders.save },
   viewOf: application.view,
@@ -173,6 +184,7 @@ function show(tab) {
     byId(name, HTMLElement).hidden = name !== tab;
   }
   if (tab === "frame") sheet.fit();
+  else items.hide();
   showSaving();
 }
 
@@ -192,8 +204,13 @@ function drawOffer() {
 async function openCv() {
   orders.save();
   const isDone = await settle();
-  if (isDone.includes(false) || application.view().cvProblem !== null) return;
-  goTo("/", chosen);
+  const { cvProblem, changed, places } = application.view();
+  if (isDone.includes(false) || cvProblem !== null) return;
+  // The same text, where the CV has it.
+  const isNew = changed.some(
+    ({ field, before }) => field === chosen && before === null,
+  );
+  goTo("/", isNew ? "" : (places[chosen] ?? chosen));
 }
 
 /**
@@ -215,37 +232,16 @@ function nameOf(field) {
   return nameIn(words, application.view().cv, field);
 }
 
-/**
- * Says to whom a text belongs, and goes to a skill in the panel.
- *
- * @param {string} field
- */
-function choose(field) {
-  const [, part, group, skill] =
-    /^sections\[(\d+)\]\.items\[(\d+)\]\.(?:name|keywords\[(\d+)\])$/u.exec(
-      field,
-    ) ?? [];
-  const { sections } = application.view().cv;
-  const isSkill =
-    part !== undefined && sections[Number(part)]?.type === "skills";
-  chosen = isSkill || opening.writable.includes(field) ? "" : field;
-  sheet.mark(chosen);
-  drawPanel();
-  if (!isSkill) return;
-  skills.focus(Number(group), skill === undefined ? undefined : Number(skill));
-}
-
 /** @param {string} field */
 function buttonTo(field) {
   return button(nameOf(field), () => {
     show("frame");
-    if (!sheet.focus(field)) choose(field);
+    if (!sheet.focus(field)) items.focus(field);
   });
 }
 
 function showView() {
   sheet.showWrong(application.view().problem?.fields ?? []);
-  sheet.mark(chosen);
   drawPanel();
   if (!application.isBusy()) making.draw();
   showSaving();
@@ -304,16 +300,6 @@ function drawDifferences() {
       return row;
     }),
   );
-}
-
-function drawCv() {
-  byId("chosen", HTMLElement).hidden = chosen === "";
-  const hasProfile = application.view().cv.basics.summary !== undefined;
-  const add = button(`+ ${words.parts.summary}`, () => {
-    const focus = "basics.summary";
-    change({ do: "add", list: focus }, { draws: true, focus });
-  });
-  byId("missing", HTMLElement).replaceChildren(...(hasProfile ? [] : [add]));
 }
 
 undoButton.addEventListener("click", orders.undo);

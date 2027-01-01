@@ -235,7 +235,8 @@ export const applicationWords: ApplicationWords = {
   offerTab: "Offer",
   yourCv: "Your CV",
   openCv: "Open your CV",
-  ofCv: "This text belongs to your CV. Change it there, for all your applications.",
+  ofApplication:
+    "What you change here is for this application only. Your CV stays as it is:",
   differs: "Not the same as in your CV",
   restore: "Use the one of the CV",
   changing: {
