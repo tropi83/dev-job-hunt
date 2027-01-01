@@ -1,8 +1,10 @@
 ---
 title: Refuse without a list
-status: draft
+status: ready
 depends_on: []
 impacts: []
+validated_by: tropi83
+validated_at: 2027-01-01T10:40:15.908Z
 ---
 
 # Refuse without a list
