@@ -1,8 +1,8 @@
 ---
 title: Refuse a second address hidden in mailto
 date: 2027-01-01
-issue: null
-pr: null
+issue: 78
+pr: 77
 ---
 
 # Refuse a second address hidden in mailto
