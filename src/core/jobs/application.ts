@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { plain, scale, skillItems, summary } from "../cv/format.ts";
+import { sectionTypes } from "../cv/edit/blanks.ts";
+import {
+  basics,
+  plain,
+  scale,
+  sections,
+  skillItems,
+  summary,
+  text,
+} from "../cv/format.ts";
 import { isName } from "../cv/name.ts";
 import { fieldsOf, parseJson } from "../json.ts";
 import { fail, succeed, type Result } from "../result.ts";
@@ -13,6 +22,37 @@ export type ApplicationProblem =
       readonly name: "application-invalid";
       readonly fields: readonly string[];
     };
+
+/**
+ * What is not the same as in the CV. Each part is there whole, as the CV writes it, and null when the
+ * application leaves it out. What is not there follows the CV.
+ */
+const changes = z
+  .strictObject({
+    firstName: basics.shape.firstName.optional(),
+    lastName: basics.shape.lastName.optional(),
+    label: plain.optional(),
+    contactsTitle: plain.nullable().optional(),
+    contacts: basics.shape.contacts.optional(),
+    summary: summary.nullable().optional(),
+    /** The groups alone: their title is the one of the CV. */
+    skills: skillItems.optional(),
+    sections: sections.optional(),
+    /** The parts that are shown. Without it, those of the CV, then the others. */
+    order: z
+      .array(z.enum(sectionTypes))
+      .refine((types) => new Set(types).size === types.length)
+      .optional(),
+    /** Another profile may need another size to fit on the page. */
+    scale: scale.optional(),
+    /** The skills that the person added. The CV does not hold them, and no other one is accepted. */
+    added: z.array(text).optional(),
+  })
+  .refine(
+    ({ skills, sections = [] }) =>
+      skills === undefined || !sections.some(({ type }) => type === "skills"),
+    { path: ["skills"] },
+  );
 
 const applicationFormat = z.strictObject({
   version: z.literal(1),
@@ -39,14 +79,7 @@ const applicationFormat = z.strictObject({
       }),
     )
     .min(1),
-  /** All that may differ from the CV: an experience or a date has no place here. */
-  changes: z.strictObject({
-    label: plain.optional(),
-    summary: summary.optional(),
-    skills: skillItems.optional(),
-    /** Another profile may need another size to fit on the page. */
-    scale: scale.optional(),
-  }),
+  changes,
 });
 
 export type Application = z.output<typeof applicationFormat>;

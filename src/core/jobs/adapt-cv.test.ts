@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exampleApplication } from "../../testing/application.ts";
 import { exampleCv } from "../cv/example.ts";
-import type { Cv } from "../cv/format.ts";
-import { adaptAnyway, adaptCv } from "./adapt-cv.ts";
+import type { Cv, Section } from "../cv/format.ts";
+import { isSame } from "../json.ts";
+import { adaptAnyway, adaptCv, changesBetween } from "./adapt-cv.ts";
+import type { Changes } from "./application.ts";
 
 const { label, summary, skills } = exampleApplication.changes;
 
@@ -74,5 +76,119 @@ test("the editor draws a skill that the CV does not hold", () => {
   const { sections } = adaptAnyway(exampleCv, { skills: unknown });
   assert.deepEqual(sections[0], {
     ...{ type: "skills", title: "Skills", items: unknown },
+  });
+});
+
+function partOf<T extends Section["type"]>(type: T) {
+  const part = exampleCv.sections.find((it) => it.type === type);
+  return (part ?? assert.fail(type)) as Extract<Section, { type: T }>;
+}
+
+const typesOf = ({ sections }: Cv) => sections.map(({ type }) => type);
+const ownTypes = typesOf(exampleCv);
+const work: Section = {
+  ...partOf("work"),
+  items: partOf("work").items.slice(0, 1),
+};
+
+test("a part of the application takes the place of the one of the CV", () => {
+  const { basics, sections } = adapted({
+    ...{ firstName: "Dominique", contacts: [], sections: [work] },
+    contactsTitle: "Contact",
+  });
+  assert.deepEqual(
+    [basics.firstName, basics.lastName, basics.contactsTitle],
+    ["Dominique", exampleCv.basics.lastName, "Contact"],
+  );
+  assert.deepEqual(basics.contacts, []);
+  assert.deepEqual(sections[1], work);
+  assert.deepEqual(
+    sections.toSpliced(1, 1),
+    exampleCv.sections.toSpliced(1, 1),
+  );
+});
+
+test("a profile and a title can be left out", () => {
+  const basics = { ...exampleCv.basics, contactsTitle: "Contact" };
+  const changes = { summary: null, contactsTitle: null };
+  const { basics: left } = adaptAnyway({ ...exampleCv, basics }, changes);
+  assert.deepEqual(
+    ["summary" in left, "contactsTitle" in left],
+    [false, false],
+  );
+});
+
+test("the order says which parts are shown, and passes over those that are gone", () => {
+  const sections = exampleCv.sections.filter(({ type }) => type !== "projects");
+  const cv = { ...exampleCv, sections };
+  const order = ["work", "projects", "skills"] as const;
+  assert.deepEqual(typesOf(adaptAnyway(cv, { order: [...order] })), [
+    ...["work", "skills"],
+  ]);
+  // A part that the CV does not have comes at the end.
+  const projects = partOf("projects");
+  assert.deepEqual(typesOf(adaptAnyway(cv, { sections: [projects] })), [
+    ...typesOf(cv),
+    "projects",
+  ]);
+});
+
+test("the changes between a CV and its sheet are those that made the sheet", () => {
+  const titled = { ...partOf("skills"), title: "Tools" };
+  const all: Changes[] = [
+    {},
+    { label, summary, skills, scale: 0.9 },
+    { firstName: "Dominique", lastName: "INVENTED", summary: null },
+    { contacts: [], contactsTitle: "Contact" },
+    { sections: [work], order: ownTypes.toReversed() },
+    { sections: [titled], order: ["skills", "work"] },
+    { order: ownTypes.slice(1) },
+  ];
+  for (const changes of all) {
+    const sheet = adaptAnyway(exampleCv, changes);
+    assert.deepEqual(changesBetween(exampleCv, sheet), changes);
+  }
+});
+
+test("what is the same as in the CV is not a change", () => {
+  const same: Changes = {
+    ...{ label: exampleCv.basics.label, scale: exampleCv.scale },
+    ...{ skills: partOf("skills").items, sections: [partOf("work")] },
+    order: [...ownTypes],
+  };
+  const sheet = adaptAnyway(exampleCv, same);
+  assert.deepEqual(changesBetween(exampleCv, sheet), {});
+  assert.ok(
+    isSame({ a: 1, b: [{ c: 2, d: 3 }] }, { b: [{ d: 3, c: 2 }], a: 1 }),
+  );
+  assert.ok(!isSame({ a: ["b", "c"] }, { a: ["c", "b"] }));
+});
+
+test("a skill that the person added is accepted, and another one is still refused", () => {
+  const items = [{ name: "Tools", keywords: ["Git", "New", "Invented Tool"] }];
+  const refusedIn = (changes: Changes) => {
+    const result = adaptCv(exampleCv, changes);
+    return result.ok ? [] : result.problem.fields;
+  };
+  const added = [[{ bold: "new" }]];
+  assert.deepEqual(refusedIn({ skills: items, added }), [
+    "changes.skills[0].keywords[2]",
+  ]);
+  const part: Section = { type: "skills", title: "My tools", items };
+  assert.deepEqual(refusedIn({ sections: [work, part], added }), [
+    "changes.sections[1].items[0].keywords[2]",
+  ]);
+  const both = [...added, "Invented Tool"];
+  assert.deepEqual(refusedIn({ skills: items, added: both }), []);
+});
+
+test("skills without a title are never drawn without a word", () => {
+  const sections = exampleCv.sections.filter(({ type }) => type !== "skills");
+  const cv = { ...exampleCv, sections };
+  const changes = { skills: [{ name: "Git" }], added: ["Git"] };
+  assert.ok(!adaptCv(cv, changes).ok);
+  // The editor shows them, and asks for the title.
+  assert.deepEqual(adaptAnyway(cv, changes).sections.at(-1), {
+    ...{ type: "skills", title: "", items: [{ name: "Git" }] },
   });
 });

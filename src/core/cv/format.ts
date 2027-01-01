@@ -30,7 +30,7 @@ const piece = z.union([
   z.strictObject({ break: z.literal(true) }),
 ]);
 
-const text = z.union([
+export const text = z.union([
   plain,
   z
     .array(piece)
@@ -63,7 +63,7 @@ const dated = {
 
 const skill = { name: text, keywords: texts.optional() };
 
-/** What a section of skills holds. An application changes it, and the profile below. */
+/** What a section of skills holds. */
 export const skillItems = z.array(z.strictObject(skill)).min(1);
 
 export const summary = z.strictObject({ title: plain, text });
@@ -112,6 +112,30 @@ const anySection = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("other"), title: plain, lines: texts }),
 ]);
 
+export const basics = z.strictObject({
+  firstName: plain,
+  lastName: plain,
+  label: plain,
+  contactsTitle: plain.optional(),
+  contacts: z.array(
+    z.strictObject({
+      type: z.enum(contactTypes),
+      text,
+      url: address.optional(),
+    }),
+  ),
+  summary: summary.optional(),
+});
+
+/** Those of a CV, or those that an application has of its own. */
+export const sections = z.array(anySection).superRefine((sections, context) => {
+  sections.forEach(({ type }, index) => {
+    if (sections.findIndex((it) => it.type === type) < index) {
+      context.addIssue({ code: "custom", path: [index, "type"] });
+    }
+  });
+});
+
 export const smallestScale = 0.5;
 export const largestScale = 1.5;
 
@@ -126,27 +150,8 @@ export const cvFormat = z.strictObject({
   theme: name.default("default"),
   scale: scale.default(1),
   from: name.optional(),
-  basics: z.strictObject({
-    firstName: plain,
-    lastName: plain,
-    label: plain,
-    contactsTitle: plain.optional(),
-    contacts: z.array(
-      z.strictObject({
-        type: z.enum(contactTypes),
-        text,
-        url: address.optional(),
-      }),
-    ),
-    summary: summary.optional(),
-  }),
-  sections: z.array(anySection).superRefine((sections, context) => {
-    sections.forEach(({ type }, index) => {
-      if (sections.findIndex((it) => it.type === type) < index) {
-        context.addIssue({ code: "custom", path: [index, "type"] });
-      }
-    });
-  }),
+  basics,
+  sections,
 });
 
 export type Cv = z.output<typeof cvFormat>;
