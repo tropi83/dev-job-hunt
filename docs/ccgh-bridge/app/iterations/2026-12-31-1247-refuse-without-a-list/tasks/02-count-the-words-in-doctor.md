@@ -4,9 +4,9 @@ order: 2
 issue: 70
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T11:01:31.893Z
+  pr: 72
+  merged_at: 2027-01-01T11:06:22Z
+  synced_at: 2027-01-01T11:06:37.638Z
 ---
 
 # Count the words in doctor
