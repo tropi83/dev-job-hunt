@@ -1,7 +1,7 @@
 ---
 title: Count the words in doctor
 order: 2
-issue: null
+issue: 70
 github:
   state: null
   pr: null

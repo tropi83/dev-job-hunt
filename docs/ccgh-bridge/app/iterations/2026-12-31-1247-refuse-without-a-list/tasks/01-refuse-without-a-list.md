@@ -1,7 +1,7 @@
 ---
 title: Refuse without a list
 order: 1
-issue: null
+issue: 69
 github:
   state: null
   pr: null
