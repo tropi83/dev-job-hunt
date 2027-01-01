@@ -1,7 +1,7 @@
 ---
 title: Prepare an application with a skill
 order: 3
-issue: null
+issue: 82
 github:
   state: null
   pr: null

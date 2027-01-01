@@ -1,7 +1,7 @@
 ---
 title: Find offers with a skill
 order: 4
-issue: null
+issue: 83
 github:
   state: null
   pr: null

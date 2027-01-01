@@ -1,7 +1,7 @@
 ---
 title: Make the CV of an application
 order: 1
-issue: null
+issue: 80
 github:
   state: null
   pr: null
