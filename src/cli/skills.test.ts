@@ -10,7 +10,7 @@ import { help } from "../messages/en.ts";
 const folder = new URL("../../skills/", import.meta.url);
 const textOf = (skill: string) =>
   readFileSync(new URL(`${skill}/SKILL.md`, folder), "utf8");
-const skills = ["prepare-application"];
+const skills = ["find-offers", "prepare-application"];
 
 test("the tool brings these skills", () => {
   assert.deepEqual(readdirSync(folder).toSorted(), skills);
@@ -40,6 +40,12 @@ for (const skill of skills) {
     }
   });
 }
+
+test("no skill gives an address of a site that refuses programs", () => {
+  const refused =
+    /https?:\/\/[^\s`)]*(?:linkedin|hellowork|welcometothejungle|indeed|apec|motsCles)/i;
+  for (const skill of skills) assert.doesNotMatch(textOf(skill), refused);
+});
 
 test("the example of an application is accepted with the example of a CV", () => {
   const [, example = ""] =

@@ -4,8 +4,8 @@ Helps a developer in France find the job offers that suit them, adapt their CV a
 applications. Their data stays on their machine, except [what they let Claude read](#with-claude-code).
 
 **State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv preview` shows its PDF, and
-`cv export` makes and keeps the one to send. With Claude Code, a skill adapts a CV to an offer and writes the letter. Next: the
-search for offers, the France Travail API, the editor and the dashboard.
+`cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts offers, and another one adapts a CV to an
+offer and writes the letter. Next: the France Travail API, the editor and the dashboard.
 
 ## Install
 
@@ -37,9 +37,12 @@ whether it trains models, depends on your account and its settings: see
 node src/cli/main.ts skills install
 ```
 
-Then open [Claude Code](https://code.claude.com/docs) in the folder of your data, the one that `doctor` shows, not in this repository. Paste
-a job offer, and ask to prepare the application. Claude shows you the title, the profile and the letter before any export: **read them, the
-tool cannot check that they are true**. It never sends anything for you.
+Then open [Claude Code](https://code.claude.com/docs) in the folder of your data, the one that `doctor` shows, not in this repository.
+
+- **Ask it to find offers.** It asks what you look for, sorts what it finds, and keeps each search in `searches/`. LinkedIn, HelloWork,
+  Welcome to the Jungle, Indeed and APEC do not accept programs: paste the offers you like there, and they are sorted with the others.
+- **Give it an offer, and ask to prepare the application.** It shows you the title, the profile and the letter before any export: **read
+  them, the tool cannot check that they are true**. It never sends anything for you.
 
 Run `skills install` again after each update of the tool or of Node, or if you move the tool.
 

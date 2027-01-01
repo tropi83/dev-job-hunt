@@ -138,7 +138,7 @@ These rules were read on 2027-01-01. When a page says otherwise today, the page 
 
 For France Travail, one department at a time, and its number before the `D`:
 
-`https://candidat.francetravail.fr/offres/recherche?domaine=M18&lieux=13D&offresPartenaires=true&range=0-19`
+`https://candidat.francetravail.fr/offres/recherche?domaine=M18&lieux=75D&offresPartenaires=true&range=0-19`
 
 `M18` is the field of computing, and the next page is `range=20-39`. Its `robots.txt` refuses each address that holds `motsCles=`: never use
 one. The list gives the title, the company, the place and an extract. The page of an offer often comes without its text: then ask the person to
@@ -162,8 +162,8 @@ Give the reason of each one, and what is missing. An offer of which you only rea
 Write `searches/<date>.md`, with the date of today, and `-2` at the end when there is one already:
 
 - the criteria of this search;
-- the strong offers, then those to read, the medium ones and the weak ones. For each: the job, the company, the place, the contract, the pay, the
-  remote work, the links, how much of it you read, and the reason;
+- the strong offers, then those to read, the medium ones and the weak ones. For each, a weak one too: the job, the company, the place, the contract, the
+  pay, the remote work, the links, how much of it you read, and the reason;
 - what you searched, and **what you could not read**: each site, and why.
 
 ## 6. Tell the person
