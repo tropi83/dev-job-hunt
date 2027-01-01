@@ -3,10 +3,10 @@ title: Prepare an application with a skill
 order: 3
 issue: 82
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-01T15:12:47.059Z
 ---
 
 # Prepare an application with a skill
