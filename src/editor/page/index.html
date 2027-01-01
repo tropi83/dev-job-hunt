@@ -16,8 +16,21 @@
         <button type="button" id="redo" data-word="redo"></button>
         <button type="button" id="bold" data-word="bold"></button>
       </div>
+      <section hidden>
+        <h2 data-word="selected"></h2>
+        <div id="selected"></div>
+      </section>
+      <section hidden>
+        <h2 data-word="missing"></h2>
+        <div id="parts"></div>
+      </section>
+      <section>
+        <h2 data-word="document"></h2>
+        <div id="document"></div>
+      </section>
     </aside>
     <main id="desk">
+      <div id="tools" class="row" hidden></div>
       <iframe id="frame" sandbox="allow-same-origin"></iframe>
     </main>
   </body>

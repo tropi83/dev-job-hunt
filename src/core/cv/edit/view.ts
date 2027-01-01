@@ -1,4 +1,5 @@
-import type { Cv } from "../format.ts";
+import type { ContactType, Cv, Section } from "../format.ts";
+import type { ItemFields, ItemKind } from "./item-fields.ts";
 
 /** What the page shows after each call. */
 export interface View {
@@ -28,6 +29,10 @@ export interface Opening extends View {
   /** The whole page of the sheet, with its fonts. */
   readonly html: string;
   readonly plainKeys: readonly string[];
+  readonly itemFields: Readonly<Record<ItemKind, ItemFields>>;
+  readonly panelFields: readonly string[];
+  readonly contactTypes: readonly ContactType[];
+  readonly sectionTypes: readonly Section["type"][];
   readonly words: EditorWords;
 }
 
@@ -45,6 +50,19 @@ export interface EditorWords {
   readonly keep: string;
   readonly take: string;
   readonly retry: string;
+  readonly up: string;
+  readonly down: string;
+  readonly add: string;
+  readonly remove: string;
+  /** The titles of the panel. */
+  readonly selected: string;
+  readonly missing: string;
+  readonly document: string;
+  /** One item, by its kind. */
+  readonly kinds: Readonly<Record<ItemKind, string>>;
+  readonly parts: Readonly<Record<Section["type"] | "summary", string>>;
+  readonly contactTypes: Readonly<Record<ContactType, string>>;
+  readonly columns: readonly [string, string];
   /** The name of a field, by its key, or by the type of its part and its key. */
   readonly names: Readonly<Record<string, string>>;
 }

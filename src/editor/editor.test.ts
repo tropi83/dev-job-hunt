@@ -8,7 +8,7 @@ import { dataPaths } from "../core/cv/data-paths.ts";
 import { editorCalls } from "../core/cv/edit/calls.ts";
 import { openSession } from "../core/cv/edit/session.ts";
 import { exampleCv } from "../core/cv/example.ts";
-import type { Cv } from "../core/cv/format.ts";
+import type { Cv, Section } from "../core/cv/format.ts";
 import { writePage } from "../core/cv/page.ts";
 import { editorWords as words, editProblem } from "../messages/en.ts";
 import { loadDefaultTheme } from "../testing/default-theme.ts";
@@ -286,4 +286,146 @@ test("no text of the page is missing", async (t) => {
   const { page } = await edit(t);
   assert.doesNotMatch(await page.locator("body").innerText(), /undefined/u);
   assert.equal(await page.title(), words.title);
+});
+
+type PartOf<T extends Section["type"]> = Extract<Section, { type: T }>;
+
+function partOf<T extends Section["type"]>(cv: Cv, type: T): PartOf<T> {
+  const found = cv.sections.find((it) => it.type === type);
+  return (found as PartOf<T> | undefined) ?? assert.fail(type);
+}
+
+const nameOf = (key: string) => words.names[key] ?? assert.fail(key);
+
+test("the buttons beside an item move it, add one after it and remove it", async (t) => {
+  const { page, sheet, text, saved } = await edit(t);
+  const press = (name: string) =>
+    page.locator("#tools").getByRole("button", { name, exact: true }).click();
+  const jobs = () => partOf(saved(), "work").items.map(({ name }) => name);
+  const [first, second] = jobs();
+  await text("sections[1].items[1].position").hover();
+  await press(words.up);
+  await until(() => jobs()[0] === second, "moved");
+  await text("sections[1].items[0].position").hover();
+  await press(words.add);
+  await sheet.locator(":focus").waitFor();
+  await page.keyboard.type("2019");
+  await text("sections[1].items[1].position").click();
+  await page.keyboard.type("Tester");
+  await until(() => jobs().length === 3, "added");
+  const [, added] = partOf(saved(), "work").items;
+  assert.deepEqual(added, { dates: "2019", position: "Tester" });
+  await text("basics.label").hover();
+  await text("sections[1].items[1].position").hover();
+  await press(words.remove);
+  await until(() => jobs().length === 2, "removed");
+  assert.deepEqual(jobs(), [second, first]);
+  await page.click("#undo");
+  await until(() => jobs().length === 3, "back");
+});
+
+test("the keyboard moves an item too, from the sheet and from the panel", async (t) => {
+  const { page, text, saved, state } = await edit(t);
+  const [first] = linesOf(exampleCv);
+  const second = "Wrote the end-to-end tests of the customer area";
+  const isNow = (...lines: unknown[]) =>
+    until(
+      () => JSON.stringify(linesOf(saved())) === JSON.stringify(lines),
+      JSON.stringify(lines),
+    );
+  await text(line).click();
+  await page.keyboard.press("Alt+ArrowUp");
+  await isNow(second, first);
+  await page.keyboard.type("!");
+  await isNow(`${second}!`, first);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  await isNow(first, `${second}!`);
+  await state(words.saved);
+  await page.keyboard.press("Enter");
+  await isNow(`${second}!`, first);
+});
+
+test("the panel holds what the sheet does not show", async (t) => {
+  const { page, text, saved, state } = await edit(t);
+  const project = () => partOf(saved(), "projects").items[0];
+  await text("sections[2].items[0].name").click();
+  const address = page.getByLabel(nameOf("url"));
+  await address.fill("https://atlas.example.com/new");
+  await address.press("Tab");
+  await until(() => project()?.url?.endsWith("/new") === true, "an address");
+  await address.fill("not an address");
+  await address.press("Tab");
+  await state(words.notSaved);
+  await text("basics.label").click();
+  await page.locator("#problem button").click();
+  await address.and(page.locator(":focus")).waitFor();
+  await address.fill("");
+  await address.press("Tab");
+  await until(() => project()?.url === undefined, "no address");
+
+  await text("basics.contacts[0].text").click();
+  await page.getByLabel(nameOf("type")).selectOption("phone");
+  await until(() => saved().basics.contacts[0]?.type === "phone", "a type");
+});
+
+test("a field or a part that is missing can be added", async (t) => {
+  const { page, text, saved } = await edit(t);
+  await text("sections[1].items[1].position").click();
+  await page.getByText(`+ ${nameOf("location")}`).click();
+  await page.keyboard.type("Example City");
+  await until(
+    () => partOf(saved(), "work").items[1]?.location === "Example City",
+    "a location",
+  );
+  await text("basics.summary.title").click();
+  await page.locator("#selected").getByLabel(words.remove).click();
+  await until(() => saved().basics.summary === undefined, "no profile");
+
+  await text("sections[6].title").click();
+  await page.locator("#selected").getByLabel(words.remove).click();
+  await until(() => saved().sections.length === 7, "no interests");
+  await page.getByText(`+ ${words.parts.interests}`).click();
+  await page.keyboard.type("Hobbies");
+  await text("sections[7].items[0].name").click();
+  await page.keyboard.type("Chess");
+  await until(() => saved().sections.length === 8, "a part");
+  assert.deepEqual(saved().sections[7], {
+    ...{ type: "interests", title: "Hobbies", items: [{ name: "Chess" }] },
+  });
+});
+
+test("an education moves in its column, and can change it", async (t) => {
+  const items = [1, 2, 1].map((column, index) => ({
+    studyType: `Degree ${String(index)}`,
+    column: column as 1 | 2,
+  }));
+  const education = { type: "education", title: "Education", items } as const;
+  const { page, text, saved, state } = await edit(t, {
+    ...{ ...exampleCv, sections: [{ ...education, items: [...items] }] },
+  });
+  const now = () => partOf(saved(), "education").items;
+  const [first, second, third] = items;
+  await text("sections[0].items[0].studyType").click();
+  await page.keyboard.press("Alt+ArrowDown");
+  await until(() => now()[2]?.studyType === "Degree 0", "moved");
+  assert.deepEqual(now(), [second, third, first]);
+  await state(words.saved);
+  await page.getByLabel(nameOf("column")).selectOption("2");
+  await until(() => now()[2]?.column === 2, "the other column");
+});
+
+test("the language of the CV and the title of its contacts are in the panel", async (t) => {
+  const { page, saved } = await edit(t);
+  const language = page.locator("#document").getByLabel(nameOf("language"));
+  await language.fill("fr");
+  await language.press("Enter");
+  await until(() => saved().language === "fr", "a language");
+  const title = page.getByLabel(nameOf("contactsTitle"), { exact: true });
+  await title.fill("Contact");
+  await title.press("Enter");
+  await until(() => saved().basics.contactsTitle === "Contact", "a title");
+  await title.fill("");
+  await title.press("Enter");
+  await until(() => saved().basics.contactsTitle === undefined, "no title");
 });

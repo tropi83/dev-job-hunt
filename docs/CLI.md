@@ -26,6 +26,9 @@ within a second, and there is nothing to export. The command runs until you pres
 
 - Enter adds a line after this one, Shift+Enter breaks it, and Backspace removes one that is empty. Escape leaves a text.
 - Ctrl+B is for bold, Ctrl+Z takes back what you typed, or the last action once you have left the text.
+- The buttons beside an item move it, add one after it and remove it. Alt+Up and Alt+Down move the one that holds the caret, and Escape goes
+  to its buttons in the panel.
+- The panel also holds what the sheet does not show, such as the address of a link, and adds the parts that are missing.
 - A required text that is empty is shown, and the file keeps its last right version until you fill it.
 - When another program changed the file, the page asks which version to keep. Nothing is replaced without your answer.
 
