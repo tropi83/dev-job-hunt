@@ -30,6 +30,11 @@ export function readCv(
     : fail({ name: "cv-invalid", fields: fieldsOf(error) });
 }
 
+/** The text of a file, as `readCv` reads it. */
+export function writeCv(cv: Cv): string {
+  return `${JSON.stringify(cv, null, 2)}\n`;
+}
+
 function isObject(json: unknown): json is Record<string, unknown> {
   return typeof json === "object" && json !== null && !Array.isArray(json);
 }
