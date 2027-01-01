@@ -8,13 +8,15 @@ import type { Exporter } from "../core/cv/export-cv.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { checkGuardWords, guardWordsPath } from "../core/guard-words.ts";
+import type { SkillSource } from "../core/skills/install.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { runList } from "./applications.ts";
 import { findCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
+import { runInstall } from "./skills.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
-export interface Ports extends Omit<Exporter, "paths"> {
+export interface Ports extends Omit<Exporter, "paths">, SkillSource {
   readonly environment: Environment;
   readonly fileSystem: FileSystem;
 }
@@ -47,6 +49,12 @@ export async function run(
       return usageError("arguments-invalid", json);
     }
     return await runList(json, ports);
+  }
+  if (command === "skills" && actionName === "install") {
+    if (name !== undefined || from !== undefined) {
+      return usageError("arguments-invalid", json);
+    }
+    return await runInstall(json, ports);
   }
   const action = findCvAction(command, actionName);
   if (action === null) return usageError("command-unknown", json);

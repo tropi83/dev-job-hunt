@@ -62,6 +62,7 @@ Commands:
                      makes the CV adapted to an offer, to look at it
   application export <name>
                      makes the one to send, and keeps it with the letter
+  skills install     gives Claude Code its skills, in the folder of your data
 
 Options:
   --from <name>      with cv new, copies this CV
@@ -84,6 +85,10 @@ const checkMessages = {
   tags: "the tags do not follow the titles, or hold a figure or a form field",
   links: "the links are not those of the CV, or not in its order",
 } satisfies Record<PdfCheck, string>;
+
+export function skillsInstalled(path: string): string {
+  return `Skills installed: ${path}\nOpen Claude Code in the data folder to use them.`;
+}
 
 /** One line for each application that could be read. */
 export function applicationLines({

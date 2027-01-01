@@ -20,6 +20,8 @@ function machine(
   return {
     disk,
     defaultTheme: "/tool/theme",
+    skills: "/tool/skills",
+    toolCommand: "the tool",
     openBrowser: inventedBrowser(),
     readPdf: readInventedPdf,
     now: () => new Date(2026, 11, 30, 14, 32, 7),
@@ -495,6 +497,41 @@ test("application list looks for nothing in a folder that must not be used", asy
   assert.match(stderr, /must be absolute/);
 });
 
+test("skills install shows where the skills are, and where to open Claude Code", async () => {
+  const disk = memoryDisk({ "/tool/skills/apply/SKILL.md": "{{tool}}" });
+  const ports = machineWith({}, { disk });
+  const text = await run(["skills", "install"], ports);
+  assert.deepEqual(text, {
+    exitCode: exitCodes.ok,
+    stdout:
+      "Skills installed: /data/.claude/skills\nOpen Claude Code in the data folder to use them.\n",
+    stderr: "",
+  });
+  const path = "/data/.claude/skills";
+  assert.equal(disk.files.get(`${path}/apply/SKILL.md`), "the tool");
+
+  const json = await run(["skills", "install", "--json"], ports);
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: true, errors: [] },
+    path,
+  });
+});
+
+test("skills install says when another program holds a skill", async () => {
+  const disk = memoryDisk(
+    { "/tool/skills/apply/SKILL.md": "new" },
+    { locked: ["/data/.claude/skills/apply/SKILL.md"] },
+  );
+  const ports = machineWith({}, { disk });
+  const text = await run(["skills", "install"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.match(text.stderr, /Another program/);
+  const json = await run(["skills", "install", "--json"], ports);
+  assert.deepEqual((JSON.parse(json.stdout) as { errors: unknown }).errors, [
+    "output-locked",
+  ]);
+});
+
 test("a skill that is refused is shown by its path, and never by its name", async () => {
   const { args, ports } = scenarios["cv-skill-unknown"];
   assert.ok(ports);
@@ -565,6 +602,8 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["application", "export"], "arguments-invalid"],
     [["application", "list", "workshop"], "arguments-invalid"],
     [["application", "list", "--from", "web"], "arguments-invalid"],
+    [["skills"], "command-unknown"],
+    [["skills", "install", "apply"], "arguments-invalid"],
     [["application", "export", "a", "--from", "web"], "arguments-invalid"],
     [["doctor", "--from", "web"], "arguments-invalid"],
   ];

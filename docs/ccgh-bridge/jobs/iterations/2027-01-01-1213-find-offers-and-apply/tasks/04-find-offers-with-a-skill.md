@@ -23,7 +23,7 @@ the person and sorted with the others. It gives the chosen offers to the skill `
 
 **Interfaces**
 
-- Consumes: `skills install`, which installs every folder of `skills` and writes the path of the tool in place of `{{tool}}`; the command
+- Consumes: `skills install`, which installs every folder of `skills` and writes the command of the tool in place of `{{tool}}`; the command
   `application list`; the skill `prepare-application`.
 - Produces: in the data folder, `criteria.md` and `searches/<date>.md`, which only the skill and the person read.
 
@@ -109,8 +109,9 @@ dev-job-hunt.
 
 ## 1. Know what they look for
 
-Run `node "{{tool}}" doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
-stop.
+Run `{{tool}} doctor --json`. `dataDir.path` has to be the current folder: otherwise, ask the person to open Claude Code there, and
+stop. In PowerShell, write `& ` before each command of the tool. When the shell finds no such program, Node or the tool has moved: ask the
+person to run `skills install` again, and stop.
 
 Read `criteria.md`. When it is missing, ask one question at a time, then write it: the jobs, the places and how far, the kind of contract, the
 remote work, the least pay, and what they refuse. When it is there, show it in a few lines and ask whether it is still right.
@@ -119,7 +120,7 @@ Read the CV of `cvs/`, for the skills and the experience. With several, ask whic
 
 ## 2. Know what they have seen
 
-Run `node "{{tool}}" application list --json`, and read the last files of `searches/`. An offer that was applied to, or that was shown before, is not
+Run `{{tool}} application list --json`, and read the last files of `searches/`. An offer that was applied to, or that was shown before, is not
 new.
 
 ## 3. Search
