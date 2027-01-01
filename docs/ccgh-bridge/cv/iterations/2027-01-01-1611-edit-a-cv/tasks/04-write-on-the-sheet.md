@@ -3,10 +3,10 @@ title: Write on the sheet
 order: 4
 issue: 94
 github:
-  state: open
+  state: closed
   pr: 100
   merged_at: 2027-01-01T17:15:04Z
-  synced_at: 2027-01-01T17:15:19.355Z
+  synced_at: 2027-01-01T17:29:11.814Z
 ---
 
 # Write on the sheet

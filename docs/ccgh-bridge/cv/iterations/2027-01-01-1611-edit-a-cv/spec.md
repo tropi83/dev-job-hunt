@@ -1,6 +1,6 @@
 ---
 title: Edit a CV on its sheet
-status: active
+status: shipped
 depends_on: []
 impacts:
   - app

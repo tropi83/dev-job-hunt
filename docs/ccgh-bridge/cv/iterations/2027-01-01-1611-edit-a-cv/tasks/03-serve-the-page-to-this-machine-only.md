@@ -3,10 +3,10 @@ title: Serve the page to this machine only
 order: 3
 issue: 93
 github:
-  state: open
+  state: closed
   pr: 99
   merged_at: 2027-01-01T17:12:35Z
-  synced_at: 2027-01-01T17:12:50.785Z
+  synced_at: 2027-01-01T17:29:11.813Z
 ---
 
 # Serve the page to this machine only
