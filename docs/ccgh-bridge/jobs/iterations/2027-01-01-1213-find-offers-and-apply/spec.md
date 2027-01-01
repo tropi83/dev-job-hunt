@@ -1,12 +1,19 @@
 ---
 title: Find offers and apply
-status: ready
+status: active
 depends_on: []
 impacts:
   - app
   - cv
 validated_by: tropi83
 validated_at: 2027-01-01T14:55:06.701Z
+launched_by: tropi83
+launched_at: 2027-01-01T15:05:27.736Z
+launched_tasks:
+  - tasks/01-make-the-cv-of-an-application.md
+  - tasks/02-list-the-applications.md
+  - tasks/03-prepare-an-application-with-a-skill.md
+  - tasks/04-find-offers-with-a-skill.md
 ---
 
 # Find offers and apply
