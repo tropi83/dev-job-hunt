@@ -4,9 +4,9 @@ order: 2
 issue: 124
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T22:31:50.525Z
+  pr: 132
+  merged_at: 2027-01-01T22:34:59Z
+  synced_at: 2027-01-01T22:35:14.038Z
 ---
 
 # Compare an application with its CV
