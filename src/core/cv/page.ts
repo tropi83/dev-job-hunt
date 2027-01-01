@@ -44,7 +44,29 @@ export interface Page {
 
 /** Writes the page of a CV. It loads nothing: the fonts and the drawings are in it. */
 export function writePage(cv: Cv, theme: Theme): Page {
-  const sheet = box("main", "cv", [
+  const sheet = drawSheet(cv, theme);
+  return {
+    html: writeDocument(cv, theme, writeSheet(cv, sheet)),
+    texts: leavesOf(sheet),
+    titles: countTags(sheet, "h2"),
+    links: addressesOf(sheet),
+  };
+}
+
+export interface EditedPage {
+  readonly html: string;
+  /** The sheet alone, to put in the place of the one that the page shows. */
+  readonly sheet: string;
+}
+
+/** The same page, where each text says its field. The texts of the CV may be empty. */
+export function writeEditedPage(cv: Cv, theme: Theme): EditedPage {
+  const sheet = writeSheet(cv, drawSheet(cv, theme), true);
+  return { html: writeDocument(cv, theme, sheet), sheet };
+}
+
+function drawSheet(cv: Cv, theme: Theme): Box {
+  return box("main", "cv", [
     ...drawings(theme, "page"),
     header(cv.basics),
     ...contacts(cv.basics, theme),
@@ -53,13 +75,19 @@ export function writePage(cv: Cv, theme: Theme): Page {
       sectionBox(section, ["sections", index], theme),
     ),
   ]);
-  const { firstName, lastName, label } = cv.basics;
-  const title = `${firstName} ${lastName} - ${label}`;
-  const body = toHtml(sheet).replace(
+}
+
+function writeSheet(cv: Cv, sheet: Box, isEdited = false): string {
+  return toHtml(sheet, isEdited).replace(
     '<main class="cv">',
     `<main class="cv" style="--cv-scale:${String(cv.scale)}">`,
   );
-  const html = `<!doctype html>
+}
+
+function writeDocument(cv: Cv, theme: Theme, sheet: string): string {
+  const { firstName, lastName, label } = cv.basics;
+  const title = `${firstName} ${lastName} - ${label}`;
+  return `<!doctype html>
 <html lang="${cv.language}">
 <head>
 <meta charset="utf-8">
@@ -68,15 +96,9 @@ export function writePage(cv: Cv, theme: Theme): Page {
 <style>${fontFaces(theme)}${baseStyle}</style>
 <style>${theme.style}</style>
 </head>
-<body>${body}</body>
+<body>${sheet}</body>
 </html>
 `;
-  return {
-    html,
-    texts: leavesOf(sheet),
-    titles: countTags(sheet, "h2"),
-    links: addressesOf(sheet),
-  };
 }
 
 const policy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
@@ -110,30 +132,30 @@ function header({ firstName, lastName, label }: Cv["basics"]): Box {
   const field = (name: string) => ["basics", name];
   return box("header", "cv-header", [
     box("h1", "cv-name", [
-      box("span", "cv-first-name", words(firstName, field("firstName"))),
+      textBox("span", "cv-first-name", firstName, field("firstName")),
       { mark: "space" },
-      box("span", "cv-last-name", words(lastName, field("lastName"))),
+      textBox("span", "cv-last-name", lastName, field("lastName")),
     ]),
-    box("p", "cv-label", words(label, field("label"))),
+    textBox("p", "cv-label", label, field("label")),
   ]);
 }
 
 function contacts(basics: Cv["basics"], theme: Theme): Box[] {
   if (basics.contacts.length === 0) return [];
   const title = basics.contactsTitle;
-  const items = basics.contacts.map(({ type, text, url }, index) =>
-    box("li", `cv-contact cv-contact-${type}`, [
-      box("span", "cv-icon", [{ svg: theme.icons[type] }]),
-      box(
-        "span",
-        "cv-contact-text",
-        linked(
-          url ?? addressIn(type, text),
-          words(text, ["basics", "contacts", index, "text"]),
-        ),
-      ),
-    ]),
-  );
+  const items = basics.contacts.map(({ type, text, url }, index) => {
+    const path = ["basics", "contacts", index];
+    const address = url ?? addressIn(type, text);
+    return box(
+      "li",
+      `cv-contact cv-contact-${type}`,
+      [
+        box("span", "cv-icon", [{ svg: theme.icons[type] }]),
+        textBox("span", "cv-contact-text", text, [...path, "text"], address),
+      ],
+      { item: fieldPath(path) },
+    );
+  });
   return [
     box("section", "cv-section cv-contacts", [
       ...(title === undefined
@@ -148,10 +170,15 @@ function summary({ summary: content }: Cv["basics"], theme: Theme): Box[] {
   if (content === undefined) return [];
   const path = ["basics", "summary"];
   return [
-    box("section", "cv-section cv-summary", [
-      titleBox(content.title, [...path, "title"], "summary", theme),
-      box("p", "cv-line", words(content.text, [...path, "text"])),
-    ]),
+    box(
+      "section",
+      "cv-section cv-summary",
+      [
+        titleBox(content.title, [...path, "title"], "summary", theme),
+        textBox("p", "cv-line", content.text, [...path, "text"]),
+      ],
+      { item: fieldPath(path) },
+    ),
   ];
 }
 
@@ -161,10 +188,12 @@ function sectionBox(section: Section, path: Path, theme: Theme): Box {
     section.type === "other"
       ? lines(section.lines, [...path, "lines"])
       : items(section, [...path, "items"]);
-  return box("section", `cv-section cv-${type}`, [
-    titleBox(title, [...path, "title"], type, theme),
-    ...content,
-  ]);
+  return box(
+    "section",
+    `cv-section cv-${type}`,
+    [titleBox(title, [...path, "title"], type, theme), ...content],
+    { item: fieldPath(path) },
+  );
 }
 
 type ItemSection = Exclude<Section, { type: "other" }>;
@@ -240,31 +269,30 @@ function itemBox(
   const dates =
     item.dates === undefined
       ? []
-      : [box("span", "cv-dates", words(item.dates, [...path, "dates"]))];
+      : [textBox("span", "cv-dates", item.dates, [...path, "dates"])];
   const linkField = linkFields.find((field) => item[field] !== undefined);
   const others = fields.flatMap((field, index) => {
     const text = field === undefined ? undefined : item[field];
     if (field === undefined || text === undefined) return [];
     const className = headClasses[index] ?? "";
     const address = field === linkField ? item.url : undefined;
-    return [
-      box("span", className, linked(address, words(text, [...path, field]))),
-    ];
+    return [textBox("span", className, text, [...path, field], address)];
   });
   const head = [...dates, ...others].flatMap((it): Node[] => [
     it,
     { mark: "space" },
   ]);
   const { description, keywords, highlights, lines: rest } = item;
-  return box("div", "cv-item", [
+  const content = [
     box("p", "cv-head", head.slice(0, -1)),
     ...(description === undefined
       ? []
-      : [box("p", "cv-line", words(description, [...path, "description"]))]),
+      : [textBox("p", "cv-line", description, [...path, "description"])]),
     ...list("cv-keyword", keywords, [...path, "keywords"]),
     ...lines(highlights, [...path, "highlights"]),
     ...lines(rest, [...path, "lines"]),
-  ]);
+  ];
+  return box("div", "cv-item", content, { item: fieldPath(path) });
 }
 
 function lines(texts: readonly Text[] | undefined, path: Path): Box[] {
@@ -278,7 +306,7 @@ function list(
 ): Box[] {
   if (texts === undefined) return [];
   const all = texts.map((text, index) =>
-    box("li", className, words(text, [...path, index])),
+    textBox("li", className, text, [...path, index]),
   );
   return [box("ul", `${className}s`, all)];
 }
@@ -291,7 +319,7 @@ function titleBox(
 ): Box {
   return box("h2", "cv-title", [
     ...drawings(theme, "title", titled),
-    box("span", "cv-title-text", words(title, path)),
+    textBox("span", "cv-title-text", title, path),
   ]);
 }
 
@@ -308,10 +336,18 @@ function drawings(
     .map(({ svg }) => box("span", `cv-drawing cv-drawing-${place}`, [{ svg }]));
 }
 
-function linked(address: string | null | undefined, text: Node[]): Node[] {
-  return address === null || address === undefined
-    ? text
-    : [link(address, text)];
+/** The box of one text, which leads to this address when there is one. */
+function textBox(
+  tag: string,
+  className: string,
+  text: Text,
+  path: Path,
+  address?: string | null,
+): Box {
+  const inside = words(text, path);
+  const isLinked = address !== null && address !== undefined && text !== "";
+  const children = isLinked ? [link(address, inside)] : inside;
+  return box(tag, className, children, { field: fieldPath(path) });
 }
 
 function words(text: Text, path: Path): Node[] {

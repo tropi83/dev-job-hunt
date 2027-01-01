@@ -22,6 +22,7 @@ An arrow goes from the one that knows to the one that is known. `core` knows nob
 | `src/adapters`      | one real implementation of each port                                   | `cli`, `messages`                                                                      |
 | `src/messages`      | the texts for the user                                                 |                                                                                        |
 | `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                                                           |
+| `src/editor/page`   | the page of `cv edit`: JavaScript that the browser runs as it is       | anything but types                                                                     |
 | `src/testing`       | what several tests share. The program never imports it                 |                                                                                        |
 | `themes/default`    | the theme that the tool brings. It holds no code                       |                                                                                        |
 | `skills`            | what Claude Code reads to use the tool. It holds no code               |                                                                                        |
@@ -45,6 +46,8 @@ ESLint refuses the imports of the right column: see `eslint.config.js`.
   it may not hold in `src/core/theme`. It comes with the licenses of its fonts and of its icons.
 - **A skill**: a folder in `skills`, whose `SKILL.md` runs the tool with `{{tool}}`. A test checks the commands and the errors it names. What
   has to be true whatever Claude does is enforced by the code, not by a skill.
+- **Something in the editor**: what it does to a CV in `src/core/cv/edit`, where the tests need no browser. The page only shows what the
+  program gives, and sends what the person asks. Its texts come from `src/messages`.
 - **An error**: its name in `src/core/error-names.ts`. `tsc` and the tests then ask for its sentence, its scenario and its line in
   [CLI.md](CLI.md).
 

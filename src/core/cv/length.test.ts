@@ -17,6 +17,7 @@ function sheet(measure: (scale: number) => TextBox[]): Sheet {
   return {
     measure: (scale) => Promise.resolve(measure(scale)),
     print: () => Promise.reject(new Error("nothing is printed here")),
+    close: () => Promise.resolve(),
   };
 }
 

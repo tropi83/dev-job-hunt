@@ -10,6 +10,37 @@ import { themeIn } from "../testing/theme.ts";
 import { exitCodes, type ExitCode } from "./outcome.ts";
 import { run, type Ports } from "./run.ts";
 
+/** An editor without a browser: `use` does what the person would, then it is stopped. */
+function editorWith(
+  use: (
+    ask: (name: string, body: unknown) => Promise<unknown>,
+  ) => unknown = () => undefined,
+  said: string[] = [],
+): Ports["editor"] {
+  return {
+    folder: "/tool/page",
+    openBrowser: inventedBrowser(),
+    servePage: async ({ folder, calls }) => {
+      assert.equal(folder, "/tool/page");
+      await use((name, body) => calls[name]?.(body) ?? assert.fail());
+      return {
+        address: "http://127.0.0.1:1/#secret",
+        close: () => {
+          said.push("closed");
+          return Promise.resolve();
+        },
+      };
+    },
+    openPage: (address) => {
+      said.push(`opened ${address}`);
+    },
+    untilStopped: () => Promise.resolve(),
+    say: (text) => {
+      said.push(text);
+    },
+  };
+}
+
 /** An invented machine: the paths listed exist, and are folders unless their name says otherwise. */
 function machine(
   dataDir: string,
@@ -31,6 +62,7 @@ function machine(
         commit: null,
         hasUncommittedChanges: null,
       }),
+    editor: editorWith(),
     environment: {
       platform: "linux",
       homeDir: "/home/example",
@@ -84,8 +116,12 @@ interface Scenario {
 }
 
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
-// scenario of "unexpected", which only main.ts can meet.
-const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
+// scenario of "unexpected", which only main.ts can meet. "cv-changed-elsewhere" has its own below:
+// only `cv edit` gives it, and it has no JSON.
+const scenarios: Record<
+  Exclude<ErrorName, "unexpected" | "cv-changed-elsewhere">,
+  Scenario
+> = {
   "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
   "arguments-invalid": {
     args: ["doctor", "--color"],
@@ -597,6 +633,10 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["cv", "new"], "arguments-invalid"],
     [["cv", "new", "web", "again"], "arguments-invalid"],
     [["cv", "preview", "web", "--from", "other"], "arguments-invalid"],
+    [["cv", "edit", "web"], "arguments-invalid"],
+    [["cv", "edit"], "arguments-invalid"],
+    [["cv", "edit", "web", "other"], "arguments-invalid"],
+    [["cv", "edit", "web", "--from", "other"], "arguments-invalid"],
     [["application"], "command-unknown"],
     [["application", "new", "workshop"], "command-unknown"],
     [["application", "export"], "arguments-invalid"],
@@ -614,6 +654,92 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
       error,
     ]);
   }
+});
+
+const setLabel = (value: string) => ({
+  change: { do: "set", field: "basics.label", value },
+  revision: 0,
+});
+
+test("cv edit shows the address, saves what is changed, and stops when it is asked", async () => {
+  const said: string[] = [];
+  const editor = editorWith((ask) => ask("change", setLabel("Tester")), said);
+  const ports = machineWith(web(), { editor });
+  assert.deepEqual(await run(["cv", "edit", "web"], ports), {
+    ...{ exitCode: exitCodes.ok, stdout: "Everything is saved.\n", stderr: "" },
+  });
+  const [address = "", ...after] = said;
+  assert.match(address, /^Editing web: http:\/\/127\.0\.0\.1:1\/#secret\n/u);
+  assert.deepEqual(after, ["opened http://127.0.0.1:1/#secret", "closed"]);
+  const saved = await ports.disk.readText("/data/cvs/web.json");
+  assert.match(String(saved), /"label": "Tester"/u);
+});
+
+test("cv edit says what it could not save, and ends with the code of a problem", async () => {
+  const ports: Ports = machineWith(web(), {
+    editor: editorWith((ask) => ask("change", setLabel(""))),
+  });
+  const empty = await run(["cv", "edit", "web"], ports);
+  assert.equal(empty.exitCode, exitCodes.problemFound);
+  assert.match(empty.stderr, /^Some fields.*\n {2}basics\.label\n$/u);
+
+  const changed: Ports = machineWith(web(), {
+    editor: editorWith(async (ask) => {
+      await changed.disk.replaceFile("/data/cvs/web.json", "{");
+      await ask("change", setLabel("Tester"));
+    }),
+  });
+  const { exitCode, stderr } = await run(["cv", "edit", "web"], changed);
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /^Another program changed the file/u);
+  assert.equal(await changed.disk.readText("/data/cvs/web.json"), "{");
+});
+
+test("an export made from the editor is the one of cv export", async () => {
+  const filesAfter = async (args: string[], changes: Partial<Ports> = {}) => {
+    const disk = memoryDisk({
+      ...themeIn("/tool/theme"),
+      "/data/cvs/web.json": web().web,
+    });
+    const outcome = await run(args, machineWith({}, { ...changes, disk }));
+    assert.equal(outcome.exitCode, exitCodes.ok, outcome.stderr);
+    return [...disk.files].filter(([path]) => path.includes("/exports/"));
+  };
+  const editor = editorWith((ask) => ask("export", {}));
+  const exported = await filesAfter(["cv", "export", "web"]);
+  assert.equal(exported.length, 3);
+  assert.deepEqual(
+    await filesAfter(["cv", "edit", "web"], { editor }),
+    exported,
+  );
+});
+
+test("cv edit opens nothing without Chrome, and closes its own at the end", async () => {
+  const said: string[] = [];
+  const none = { openBrowser: () => Promise.resolve(null) };
+  const without = { ...editorWith(() => undefined, said), ...none };
+  const ports = machineWith(web(), { editor: without });
+  const { exitCode, stderr } = await run(["cv", "edit", "web"], ports);
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /Google Chrome/u);
+  assert.deepEqual(said, []);
+
+  const log: string[] = [];
+  const editor = { ...editorWith(), openBrowser: inventedBrowser({ log }) };
+  await run(["cv", "edit", "web"], machineWith(web(), { editor }));
+  assert.deepEqual(log, ["close"]);
+});
+
+test("cv edit opens nothing for a CV or a theme that it cannot read", async () => {
+  const said: string[] = [];
+  const editor = editorWith(() => undefined, said);
+  for (const cvs of [{}, { web: "{" }, web({ theme: "absent" })]) {
+    const ports = machineWith(cvs, { editor });
+    const { exitCode, stderr } = await run(["cv", "edit", "web"], ports);
+    assert.equal(exitCode, exitCodes.problemFound);
+    assert.notEqual(stderr, "");
+  }
+  assert.deepEqual(said, []);
 });
 
 test("docs/CLI.md documents every exit code and every error name, and nothing else", () => {

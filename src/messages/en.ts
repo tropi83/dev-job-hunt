@@ -1,4 +1,7 @@
+import type { EditProblem } from "../core/cv/edit/session.ts";
+import type { EditorWords } from "../core/cv/edit/view.ts";
 import { smallestPoints } from "../core/cv/length.ts";
+import type { MakingProblem } from "../core/cv/problems.ts";
 import type { PdfCheck } from "../core/cv/pdf-check.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
@@ -46,6 +49,8 @@ export const errorMessages = {
     "Some fields of the application are missing, empty or wrong:",
   "cv-skill-unknown":
     "The CV of the application does not hold these skills. Remove them, or add them to the CV if they are true:",
+  "cv-changed-elsewhere":
+    "Another program changed the file of the CV. Nothing was replaced.",
 } satisfies Record<ErrorName, string>;
 
 export const seeHelp = "For help: node src/cli/main.ts --help";
@@ -55,6 +60,7 @@ export const help = `Usage: node src/cli/main.ts <command> [options]
 Commands:
   doctor             says whether the tool is ready, and where your data lives
   cv new <name>      creates a CV to fill
+  cv edit <name>     opens it in Google Chrome, to change it on its sheet
   cv preview <name>  makes its PDF, always in the same file, to look at it
   cv export <name>   makes the PDF to send, and keeps it with its content
   application list   shows where each of your applications stands
@@ -74,6 +80,133 @@ export const cvReport = {
   new: (path: string) => `CV created: ${path}`,
   preview: (path: string) => `Preview made: ${path}`,
   export: (path: string) => `Export made: ${path}`,
+};
+
+export function editing(name: string, address: string): string {
+  return [
+    `Editing ${name}: ${address}`,
+    "Keep this address for you: it opens your CV while this command runs.",
+    "Press Ctrl+C here to stop.\n",
+  ].join("\n");
+}
+
+export const allSaved = "Everything is saved.";
+
+/** What the page says of a problem. It shows the fields itself. */
+export function editProblem(problem: EditProblem): string {
+  const sentence = errorMessages[problem.name];
+  const isRefused = "refused" in problem && problem.refused !== null;
+  return isRefused
+    ? `${sentence} ${errorMessages[problem.refused.name]}`
+    : sentence;
+}
+
+/** What the page says of the length of the CV, and of what else would refuse the export. */
+export function pageReport(problem: MakingProblem | null): string {
+  if (problem === null) return "The text fits on the page.";
+  switch (problem.name) {
+    case "cv-too-long": {
+      if (problem.fit === null) {
+        return "The text does not fit on the page, and no size that can be read makes it fit. Shorten it.";
+      }
+      const percent = String(Math.round(problem.fit.scale * 100));
+      return `The text does not fit on the page. It would at ${percent} %.`;
+    }
+    case "cv-character-unsupported":
+      return errorMessages[problem.name];
+    default:
+      return problemReport(problem);
+  }
+}
+
+export function exportReport(path: string): string {
+  return `Exported: ${path}`;
+}
+
+/** What the page of the editor shows. */
+export const editorWords: EditorWords = {
+  title: "CV editor",
+  saved: "Saved",
+  saving: "Saving...",
+  notSaved: "Not saved",
+  failed: "Not saved: the program met an unexpected error.",
+  stopped:
+    "The program has stopped: nothing is saved any more. Run the command again.",
+  undo: "Undo",
+  redo: "Redo",
+  bold: "Bold",
+  keep: "Keep mine",
+  take: "Take the file",
+  retry: "Try again",
+  up: "Move up",
+  down: "Move down",
+  add: "Add one after",
+  remove: "Remove",
+  selected: "Selected",
+  missing: "Add a part",
+  document: "The CV",
+  page: "The page",
+  size: "Size",
+  fit: "Fit to one page",
+  export: "Export the PDF",
+  exporting: "Exporting...",
+  kinds: {
+    contact: "Contact",
+    skills: "Skill",
+    work: "Job",
+    projects: "Project",
+    education: "Degree",
+    certificates: "Certificate",
+    languages: "Language",
+    interests: "Interest",
+  },
+  parts: {
+    summary: "Profile",
+    skills: "Skills",
+    work: "Experience",
+    projects: "Projects",
+    education: "Education",
+    certificates: "Certificates",
+    languages: "Languages",
+    interests: "Interests",
+    other: "Other",
+  },
+  contactTypes: {
+    email: "Email",
+    phone: "Phone",
+    location: "Place",
+    url: "Website",
+    github: "GitHub",
+    linkedin: "LinkedIn",
+  },
+  columns: ["Left", "Right"],
+  names: {
+    firstName: "First name",
+    lastName: "Last name",
+    label: "Job title",
+    contactsTitle: "Title of the contacts",
+    title: "Title",
+    text: "Text",
+    name: "Name",
+    "work.name": "Company",
+    keywords: "Keyword",
+    dates: "Dates",
+    position: "Position",
+    location: "Location",
+    description: "Description",
+    highlights: "Line",
+    lines: "Line",
+    studyType: "Degree",
+    institution: "School",
+    issuer: "Issued by",
+    language: "Language",
+    fluency: "Level",
+    type: "Type",
+    url: "Link",
+    column: "Column",
+    startDate: "Start, such as 2026-09",
+    endDate: "End, such as 2026-09",
+  },
 };
 
 const checkMessages = {
@@ -118,14 +251,14 @@ export function brokenApplicationLines({ problems }: ApplicationList): string {
     .join("");
 }
 
-export function problemReport(problem: ApplyingProblem): string {
+export function problemReport(problem: ApplyingProblem | EditProblem): string {
   return [
     errorMessages[problem.name],
     ...detailsOf(problem).map((detail) => `  ${detail}`),
   ].join("\n");
 }
 
-function detailsOf(problem: ApplyingProblem): readonly string[] {
+function detailsOf(problem: ApplyingProblem | EditProblem): readonly string[] {
   const least = `${String(smallestPoints)} pt`;
   switch (problem.name) {
     case "cv-invalid":

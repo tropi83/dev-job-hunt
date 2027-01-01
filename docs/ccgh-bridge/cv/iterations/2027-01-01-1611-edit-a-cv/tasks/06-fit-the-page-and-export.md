@@ -1,12 +1,12 @@
 ---
 title: Fit the page and export
 order: 6
-issue: null
+issue: 96
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 102
+  merged_at: 2027-01-01T17:24:57Z
+  synced_at: 2027-01-01T17:25:13.851Z
 ---
 
 # Fit the page and export

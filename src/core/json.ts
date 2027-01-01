@@ -19,6 +19,13 @@ export function fieldsOf(error: z.ZodError): string[] {
   return [...new Set(paths.map(fieldPath))];
 }
 
+/** The keys of a path that `fieldPath` wrote, or null when it is not one. */
+export function fieldKeys(field: string): (string | number)[] | null {
+  if (!/^[a-zA-Z]+(?:\[\d{1,4}\]|\.[a-zA-Z]+)*$/u.test(field)) return null;
+  const keys = field.match(/[a-zA-Z]+|\d+/gu) ?? [];
+  return keys.map((key) => (/^\d/u.test(key) ? Number(key) : key));
+}
+
 export function fieldPath(path: readonly PropertyKey[]): string {
   const text = path
     .map((key) =>

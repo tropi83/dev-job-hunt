@@ -1,12 +1,12 @@
 ---
 title: Change a CV piece by piece
 order: 1
-issue: null
+issue: 91
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 97
+  merged_at: 2027-01-01T17:08:55Z
+  synced_at: 2027-01-01T17:09:19.563Z
 ---
 
 # Change a CV piece by piece

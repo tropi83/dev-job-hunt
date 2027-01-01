@@ -1,12 +1,12 @@
 ---
 title: Save each change
 order: 2
-issue: null
+issue: 92
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 98
+  merged_at: 2027-01-01T17:10:50Z
+  synced_at: 2027-01-01T17:11:04.856Z
 ---
 
 # Save each change

@@ -3,6 +3,7 @@
 ```
 node src/cli/main.ts doctor [--json]
 node src/cli/main.ts cv new <name> [--from <name>] [--json]
+node src/cli/main.ts cv edit <name>
 node src/cli/main.ts cv preview <name> [--json]
 node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts application list [--json]
@@ -19,6 +20,24 @@ ones. You only need this list to commit to the repository of this tool: without 
 
 `cv new` creates a CV to fill in the folder of your data, and never replaces one. It starts from the CV of an invented person.
 With `--from`, it copies one of yours instead, and the copy keeps the name of its origin.
+
+`cv edit` opens a CV in your Google Chrome, to change it on its sheet. Click on a text and write: each change is in the folder of your data
+within a second, and there is nothing to export. The command runs until you press Ctrl+C in the terminal. It has no JSON.
+
+- Enter adds a line after this one, Shift+Enter breaks it, and Backspace removes one that is empty. Escape leaves a text.
+- Ctrl+B is for bold, Ctrl+Z takes back what you typed, or the last action once you have left the text.
+- The buttons beside an item move it, add one after it and remove it. Alt+Up and Alt+Down move the one that holds the caret, and Escape goes
+  to its buttons in the panel.
+- The panel also holds what the sheet does not show, such as the address of a link, and adds the parts that are missing.
+- The panel says whether the text fits on the page, and what else would refuse the export. **Fit to one page** takes the largest size that
+  does, 100 % at most.
+- **Export the PDF** does the same as `cv export`, and shows the path of the file.
+- A required text that is empty is shown, and the file keeps its last right version until you fill it.
+- When another program changed the file, the page asks which version to keep. Nothing is replaced without your answer.
+
+The page is for this machine only, and only for the address that the terminal shows: do not give it to anybody. Your browser sees your CV: its
+extensions may read any page, and its **enhanced spell check**, when you turned it on, sends what you type to Google. To look at it,
+open `chrome://settings/languages`.
 
 `cv preview` makes the PDF of a CV with the Google Chrome of the machine, always in the same file, to look at it while you write.
 It reads this PDF again before it replaces the old one: a PDF that fails a check is not kept. **Look at it all the same**: a text
@@ -123,6 +142,7 @@ Some errors add what explains them, never a text of the CV:
 | `application-unreadable`   | `20` | the `application.json` of the application is not JSON          |
 | `application-invalid`      | `20` | fields of the application are missing, empty or wrong          |
 | `cv-skill-unknown`         | `20` | an application asks for a skill that its CV does not hold      |
+| `cv-changed-elsewhere`     | `20` | `cv edit` stops, and another program had changed the file      |
 
 ## The data folder
 

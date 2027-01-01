@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -166,6 +166,62 @@ test("cv export makes its own PDF, whatever the preview holds", (t) => {
   ]);
   const pdf = readFileSync(join(path, "CV_Camille_EXEMPLE_Web_developer.pdf"));
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+});
+
+// Opens no window on the screen, and takes a line of the standard input for Ctrl+C.
+const withoutWindow =
+  "data:text/javascript," +
+  encodeURIComponent(
+    'import child from "node:child_process"; import { syncBuiltinESMExports } from "node:module";' +
+      "const { spawn } = child;" +
+      "child.spawn = (command, args, options) => args.some((it) => it.includes('/#'))" +
+      " ? spawn(process.execPath, ['-e', ''], options) : spawn(command, args, options);" +
+      "syncBuiltinESMExports();" +
+      "process.stdin.once('data', () => { process.stdin.destroy(); process.emit('SIGINT'); });" +
+      "process.stdin.unref();",
+  );
+
+test("cv edit serves the real page until it is stopped", async (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "cv-edit-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { ...process.env, DEV_JOB_HUNT_DATA_DIR: dataDir };
+  start(["cv", "new", "web"], { env });
+  const child = spawn(
+    process.execPath,
+    ["--import", withoutWindow, main, "cv", "edit", "web"],
+    { env, stdio: "pipe" },
+  );
+  t.after(() => child.kill());
+  let output = "";
+  child.stderr.on("data", (part) => (output += String(part)));
+  const address = await new Promise<string>((resolve, reject) => {
+    child.stdout.on("data", (part) => {
+      output += String(part);
+      const [found] = /http:\S+/u.exec(output) ?? [];
+      if (found !== undefined) resolve(found);
+    });
+    child.on("exit", () => {
+      reject(new Error(output));
+    });
+  });
+  const { origin, hash } = new URL(address);
+  assert.match(await (await fetch(origin)).text(), /editor\.js/u);
+  const change = { do: "set", field: "basics.label", value: "Tester" };
+  const answer = await fetch(`${origin}/change`, {
+    method: "POST",
+    headers: { "x-secret": hash.slice(1) },
+    body: JSON.stringify({ change, revision: 0 }),
+  });
+  assert.equal(answer.status, 200);
+  const cv = readFileSync(join(dataDir, "cvs", "web.json"), "utf8");
+  assert.match(cv, /"label": "Tester"/u);
+
+  const ended = new Promise((resolve) => child.on("exit", resolve));
+  child.stdin.write("\n");
+  assert.equal(await ended, 0, output);
+  assert.match(output, /Everything is saved\.\n$/u);
 });
 
 test("doctor shows the version of the real Chrome", (t) => {

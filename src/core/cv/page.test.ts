@@ -10,7 +10,8 @@ import { readTheme } from "../theme/theme.ts";
 import { findUnsupported } from "./characters.ts";
 import { exampleCv } from "./example.ts";
 import type { Cv } from "./format.ts";
-import { writePage } from "./page.ts";
+import { changeCv } from "./edit/change-cv.ts";
+import { writeEditedPage, writePage } from "./page.ts";
 
 function themeWith(changes: Parameters<typeof inventedTheme>[0] = {}) {
   const theme = readTheme(inventedTheme(changes));
@@ -266,4 +267,54 @@ test("a character that one of the fonts lacks is found, by its field", () => {
     "basics.summary.text",
     "sections[0].lines[1]",
   ]);
+});
+
+const marks = (html: string, name: string) =>
+  [...html.matchAll(new RegExp(` data-${name}="([^"]*)"`, "gu"))].map(
+    ([, value]) => value,
+  );
+
+test("without its marks, the sheet of the editor is the page to print", () => {
+  const { html, sheet } = writeEditedPage(exampleCv, theme);
+  const printed = writePage(exampleCv, theme).html;
+  assert.equal(html.replace(/ data-(?:field|item)="[^"]*"/gu, ""), printed);
+  assert.ok(html.includes(sheet));
+  assert.match(sheet, /^<main class="cv" style="--cv-scale:1">.*<\/main>$/u);
+  assert.doesNotMatch(printed, /data-/u);
+});
+
+test("each text of the sheet bears the field it comes from, once", () => {
+  const { texts } = writePage(exampleCv, theme);
+  const { sheet } = writeEditedPage(exampleCv, theme);
+  assert.deepEqual(marks(sheet, "field"), [
+    ...new Set(texts.map(({ field }) => field)),
+  ]);
+});
+
+test("what can move or be removed is marked too", () => {
+  const items = marks(writeEditedPage(exampleCv, theme).sheet, "item");
+  assert.deepEqual(items.slice(0, 7), [
+    "basics.contacts[0]",
+    "basics.contacts[1]",
+    "basics.contacts[2]",
+    "basics.summary",
+    "sections[0]",
+    "sections[0].items[0]",
+    "sections[0].items[1]",
+  ]);
+  assert.equal(items.at(-1), "sections[7]");
+});
+
+test("an empty text has its place on the sheet, and no link", () => {
+  const empty = changeCv(exampleCv, {
+    do: "set",
+    field: "sections[2].items[0].name",
+    value: "",
+  });
+  assert.ok(empty);
+  const { sheet } = writeEditedPage(empty, theme);
+  assert.match(
+    sheet,
+    /<span class="cv-item-title" data-field="sections\[2\]\.items\[0\]\.name"><\/span>/u,
+  );
 });

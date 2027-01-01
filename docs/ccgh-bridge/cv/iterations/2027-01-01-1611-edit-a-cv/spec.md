@@ -1,11 +1,20 @@
 ---
 title: Edit a CV on its sheet
-status: ready
+status: active
 depends_on: []
 impacts:
   - app
 validated_by: tropi83
 validated_at: 2027-01-01T16:57:43.283Z
+launched_by: tropi83
+launched_at: 2027-01-01T17:00:18.482Z
+launched_tasks:
+  - tasks/01-change-a-cv-piece-by-piece.md
+  - tasks/02-save-each-change.md
+  - tasks/03-serve-the-page-to-this-machine-only.md
+  - tasks/04-write-on-the-sheet.md
+  - tasks/05-add-move-and-remove.md
+  - tasks/06-fit-the-page-and-export.md
 ---
 
 # Edit a CV on its sheet

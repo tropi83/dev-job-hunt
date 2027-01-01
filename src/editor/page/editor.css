@@ -1,0 +1,160 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 17rem 1fr;
+  height: 100vh;
+  margin: 0;
+  background: #e7eaf0;
+  color: #16203a;
+  font:
+    0.9rem/1.45 system-ui,
+    sans-serif;
+}
+
+#panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #cfd6e4;
+}
+
+#panel p {
+  margin: 0;
+}
+
+#state {
+  font-weight: 600;
+}
+
+#state[data-state="wrong"] {
+  color: #b42318;
+}
+
+#problem {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #f0b4ae;
+  border-radius: 0.4rem;
+  background: #fef3f2;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+section > div {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+input,
+select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #b8c2d6;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+#size {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* The path of a PDF is long. */
+#length,
+#exported {
+  overflow-wrap: anywhere;
+}
+
+#length[data-state="wrong"] p,
+#exported[data-state="wrong"] p {
+  color: #b42318;
+}
+
+#selected .row {
+  align-items: center;
+}
+
+#selected .row span {
+  flex: 1;
+}
+
+/* Over the sheet, and never in it: its lines stay where the PDF has them. */
+#tools {
+  position: absolute;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+#tools button {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid #b8c2d6;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: #eef3ff;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+#desk {
+  position: relative;
+  overflow: auto;
+  padding: 2rem;
+}
+
+/* A4, as the sheet. The script makes it longer when the text leaves the page. */
+#frame {
+  display: block;
+  width: 210mm;
+  height: 297mm;
+  margin: 0 auto;
+  border: 0;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(22 32 58 / 20%);
+}

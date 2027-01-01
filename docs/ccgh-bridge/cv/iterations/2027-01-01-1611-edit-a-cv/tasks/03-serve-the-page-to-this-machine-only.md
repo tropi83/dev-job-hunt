@@ -1,12 +1,12 @@
 ---
 title: Serve the page to this machine only
 order: 3
-issue: null
+issue: 93
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 99
+  merged_at: 2027-01-01T17:12:35Z
+  synced_at: 2027-01-01T17:12:50.785Z
 ---
 
 # Serve the page to this machine only
