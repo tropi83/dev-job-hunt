@@ -85,15 +85,16 @@ page and are laid over the sheet, which never holds them: its layout is the one 
 - Ctrl+Z takes back the typing while a text is being written, and the last action otherwise. The button always takes back the last action.
 - Pasting keeps the words only.
 - A text that leads somewhere is written like the others: a click never follows the link.
-- An optional text that is emptied disappears from the CV. When the last item of a part is removed, so is the part, since the format refuses
-  an empty one. Undo brings them back.
-- A required text that is empty shows what to write, in grey. These words are never in the CV.
+- An optional text that is emptied disappears from the file, and Backspace in it also takes it off the sheet. When the last item of a part is
+  removed, so is the part, since the format refuses an empty one. Undo brings them back.
+- A text that is empty shows what to write, in a lighter shade. These words are never in the CV.
+- Alt+Up and Alt+Down move what holds the caret: a line, or an item.
 
 What was written is cleaned before it is kept:
 
 - pieces that follow each other with the same look become one, and a text in one plain piece becomes a string;
 - the spaces at the ends of bold go outside it;
-- the spaces at both ends of the text go, and several spaces in a row become one;
+- the spaces and the breaks at both ends of the text go, and several spaces in a row become one;
 - a no-break space that is alone between two words stays. Chrome writes some at the ends and between spaces, and they would stop a skill
   from being recognized.
 
@@ -110,7 +111,7 @@ A change is sent 0.3 s after the last key, or as soon as the caret leaves the te
 
 - **Keep mine** replaces the file. **Take the file** shows it in the place of the CV, and Undo still brings back what was there.
 - The file is also compared when the page gets the focus back, so that the question often comes before the first change.
-- When another program holds the file, the state says so, and the editor tries again at the next change, or at a click on the state.
+- When another program holds the file, the state says so, and the editor tries again at the next change, or at a click on **Try again**.
 - What is not saved lives in the program: loading the page again shows it. The page warns before it is closed with something not saved.
 - The CV may be open in two tabs. A change made from a sheet that is no longer the last one is refused, and the page shows the last one.
 
@@ -142,7 +143,7 @@ changed when the format knows it.
 | `src/core/cv/edit/` | new: the changes that a CV accepts, the cleaning of a text, and the session, which saves, undoes and compares |
 | `src/core/cv/page.ts`, `html.ts` | can also write on each text the field it comes from, and draw an empty one. The page to print does not change |
 | `src/core/cv/length.ts`, `make-cv.ts` | give their checks to the editor too |
-| `src/adapters/editor-server.ts` | new: the server |
+| `src/adapters/page-server.ts` | new: the server |
 | `src/adapters/open-page.ts` | new: opens an address in the Chrome of the person, on Windows, macOS and Linux |
 | `src/editor/` | new: the page, its style and its script, with a `tsconfig.json` of its own that knows the names of a browser |
 | `src/cli/`, `src/messages/en.ts`, `src/core/error-names.ts` | the command, its texts, the new name |
