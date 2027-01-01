@@ -47,7 +47,8 @@ ESLint refuses the imports of the right column: see `eslint.config.js`.
 - **A skill**: a folder in `skills`, whose `SKILL.md` runs the tool with `{{tool}}`. A test checks the commands and the errors it names. What
   has to be true whatever Claude does is enforced by the code, not by a skill.
 - **Something in the editor**: what it does to a CV in `src/core/cv/edit`, and to an application in `src/core/jobs/edit`, where the tests need no
-  browser. Both save their files with `src/core/cv/edit/file-session.ts`. A page only shows what the program gives, and sends what the person
+  browser. Both save their files with `src/core/cv/edit/file-session.ts`. A change of an application is one of its CV, made on the adapted
+  sheet: only what differs is kept, by `src/core/jobs/adapt-cv.ts`. A page only shows what the program gives, and sends what the person
   asks. Its texts come from `src/messages`.
 - **An error**: its name in `src/core/error-names.ts`. `tsc` and the tests then ask for its sentence, its scenario and its line in
   [CLI.md](CLI.md).

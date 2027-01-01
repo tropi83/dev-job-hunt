@@ -50,21 +50,33 @@ certificate, write its address in `url`.
 replaced nor deleted, with three files: the PDF, the content it was made from, and `export.json`. This last one holds the date, the
 theme and its fingerprint, the version of Chrome, and the version of the tool, with its commit when it is known.
 
-`application preview` and `application export` do the same with the CV of an application, which is one of yours with another title,
-another profile and other skills. These changes are in the file `application.json` of the application, and nothing else can change.
-**A skill that your CV does not hold is refused**: add it to your CV first, if it is true. Nothing checks the title, the profile and
-the letter: read them. The export also keeps `letter.txt` when the application has one, and its `export.json` holds the name of the
-application.
+`application preview` and `application export` do the same with the CV of an application, which is one of yours with changes for one
+offer. They are in `changes`, in the file `application.json` of the application:
+
+- `firstName`, `lastName`, `label` and `contacts`: another value for this field of `basics`.
+- `contactsTitle` and `summary`: the same, or `null` to leave it out.
+- `skills`: the skills to show, in their groups.
+- `sections`: whole parts, which take the place of those of the CV.
+- `order`: the types of the parts to show, in their order.
+- `scale`: the size of the text.
+- `added`: the skills that you added or confirmed, and that your CV does not hold.
+
+What `changes` does not hold follows your CV. The language and the theme are always those of the CV. **A skill that neither your CV nor
+`added` holds is refused**: keep it in the editor if it is true. Nothing checks the other texts nor the letter: read them. The export also
+keeps `letter.txt` when the application has one, and its `export.json` holds the name of the application.
 
 `application edit` opens an application in your Google Chrome, as `cv edit` does for a CV, with the same keys. It has three tabs: the CV as it
 will be sent, the letter, and the offer, which is only read.
 
-- On the sheet, you write the title and the profile. The rest is greyed, because it belongs to your CV: **Open your CV** goes there, and what
-  you change there changes all your applications.
-- In the panel, you tick the skills of your CV that you want to show, and move them. A skill that your CV does not hold cannot be added.
-- The size of the text is the one of this application only: `scale` in its `changes`.
-- What differs from your CV is listed, each with a button that takes the one of the CV again. A text that you changed here no longer follows
-  your CV.
+- You write anywhere on the sheet, for this application only. **Open your CV** goes to the CV, and what you change there changes all your
+  applications, except the parts that they changed.
+- What differs from your CV is highlighted. The mouse shows what your CV says, and so does the panel for the text where you write, with a
+  button that takes it again. **Next change** goes from one to the next, and **Show what differs** hides the highlight. It is never in the PDF.
+- The panel lists the parts that differ, and what you left out, which **Put back** brings back. A part that you changed here no longer
+  follows your CV, until it is the same again.
+- In the panel, **Your skills** holds all those of your CV: tick those to show, move them, or add others. One that you add stays in this
+  application, until **Add to your CV** puts it in your CV too.
+- A skill that nobody confirmed, which Claude or a change of your CV may leave there, is refused until you choose **Keep it** or **Remove**.
 - **Copy** puts the letter in the clipboard. Undo and Redo act on the tab that is shown.
 - **Mark as sent** appears after an export, and writes the date in the application. It sends nothing: you answer the offer yourself.
 
@@ -156,7 +168,7 @@ Some errors add what explains them, never a text of the CV:
 | `application-not-found`         | `20` | no application has this name                                                |
 | `application-unreadable`        | `20` | the `application.json` of the application is not JSON                       |
 | `application-invalid`           | `20` | fields of the application are missing, empty or wrong                       |
-| `cv-skill-unknown`              | `20` | an application asks for a skill that its CV does not hold                   |
+| `cv-skill-unknown`              | `20` | an application has a skill that its CV does not hold, and nobody confirmed  |
 | `cv-changed-elsewhere`          | `20` | `cv edit` stops, and another program had changed the file                   |
 | `application-changed-elsewhere` | `20` | `application edit` stops with a change to a file that another program wrote |
 
