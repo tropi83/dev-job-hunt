@@ -7,6 +7,7 @@ import { locateDataDir } from "../core/data-dir/locate.ts";
 import type { Exporter } from "../core/cv/export-cv.ts";
 import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
+import { checkGuardWords, guardWordsPath } from "../core/guard-words.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { isCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
@@ -63,6 +64,10 @@ async function doctor(
   // Nothing is looked for in a folder that must not be used.
   const leftovers =
     problem === null ? await findLeftovers({ disk, paths }) : [];
+  const guardWords =
+    problem === null
+      ? await checkGuardWords(guardWordsPath(location.path, platform), disk)
+      : null;
   const browserVersion = await versionOf(openBrowser);
   const errors: ErrorName[] = [
     ...(problem === null ? [] : [problem]),
@@ -75,8 +80,8 @@ async function doctor(
   return {
     exitCode: errors.length === 0 ? exitCodes.ok : exitCodes.problemFound,
     stdout: json
-      ? toJson(errors, { dataDir, browser, leftovers })
-      : `${doctorReport({ dataDir: report, browserVersion, leftovers })}\n`,
+      ? toJson(errors, { dataDir, browser, leftovers, guardWords })
+      : `${doctorReport({ dataDir: report, browserVersion, leftovers, guardWords })}\n`,
     stderr: "",
   };
 }
