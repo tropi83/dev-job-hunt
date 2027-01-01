@@ -3,10 +3,10 @@ title: Fit the page and export
 order: 6
 issue: 96
 github:
-  state: open
+  state: closed
   pr: 102
   merged_at: 2027-01-01T17:24:57Z
-  synced_at: 2027-01-01T17:25:13.851Z
+  synced_at: 2027-01-01T17:29:11.812Z
 ---
 
 # Fit the page and export

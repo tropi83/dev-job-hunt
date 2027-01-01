@@ -3,10 +3,10 @@ title: Add, move and remove
 order: 5
 issue: 95
 github:
-  state: open
+  state: closed
   pr: 101
   merged_at: 2027-01-01T17:22:21Z
-  synced_at: 2027-01-01T17:22:35.523Z
+  synced_at: 2027-01-01T17:29:11.809Z
 ---
 
 # Add, move and remove

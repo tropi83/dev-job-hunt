@@ -3,10 +3,10 @@ title: Save each change
 order: 2
 issue: 92
 github:
-  state: open
+  state: closed
   pr: 98
   merged_at: 2027-01-01T17:10:50Z
-  synced_at: 2027-01-01T17:11:04.856Z
+  synced_at: 2027-01-01T17:29:11.813Z
 ---
 
 # Save each change
