@@ -8,7 +8,7 @@ export function readAddress(address: string): string | null {
     case "http:":
       return isSite(url) ? url.href : null;
     case "mailto:":
-      return /^[^\s@]+@[^\s@]+$/u.test(url.pathname) ? url.href : null;
+      return isMail(url) ? url.href : null;
     case "tel:":
       return readPhone(url.href);
     default:
@@ -19,6 +19,15 @@ export function readAddress(address: string): string | null {
 /** A name without a dot is one of the machine or of its network. */
 function isSite({ hostname, username, password }: URL): boolean {
   return /[^.]\.[^.]/u.test(hostname) && username === "" && password === "";
+}
+
+/** One address, then a subject at most: nobody sees in a CV that a link adds a copy or a text. */
+function isMail({ pathname, search, hash }: URL): boolean {
+  return (
+    /^[^\s@]+@[^\s@]+$/u.test(pathname) &&
+    // A line break in the subject could start another field.
+    /^(?:\?subject=(?:(?!%0[ad])[^&#])*)?$/iu.test(search + hash)
+  );
 }
 
 function readPhone(address: string): string | null {
