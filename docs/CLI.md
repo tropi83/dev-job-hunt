@@ -147,6 +147,8 @@ It holds:
 | previews/         | the last preview of each CV                                                                   |
 | exports/          | each CV made to be sent, in a folder named after its date, its time, the CV and the job title |
 | applications/     | one folder for each application: the offer, the changes of the CV, the steps and the letter   |
+| criteria.md       | what you look for, written by the skill that finds offers. The tool does not read it          |
+| searches/         | the offers of each search, written by the same skill. The tool does not read them             |
 | .claude/skills/   | the skills for Claude Code, written by `skills install`                                       |
 | guard-words.txt   | the words that the guard of the repository refuses, one on each line. You write it yourself   |
 

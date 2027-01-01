@@ -188,6 +188,10 @@ test("skills install writes a command that a shell runs from the folder of the d
   const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
   assert.equal(start(["skills", "install"], { env }).status, 0);
   const skills = join(dataDir, ".claude", "skills");
+  assert.deepEqual(readdirSync(skills).toSorted(), [
+    "find-offers",
+    "prepare-application",
+  ]);
   const text = readFileSync(
     join(skills, "prepare-application", "SKILL.md"),
     "utf8",
