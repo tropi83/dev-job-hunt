@@ -43,11 +43,16 @@ export interface Opening extends View {
   readonly contactTypes: readonly ContactType[];
   readonly sectionTypes: readonly Section["type"][];
   readonly words: EditorWords;
+  /** Whether it was opened from an application, to which it goes back. */
+  readonly isOfApplication: boolean;
 }
 
 /** The texts of the page. */
 export interface EditorWords {
   readonly title: string;
+  /** What the page of a CV says when it was opened from an application. */
+  readonly shared: string;
+  readonly back: string;
   readonly saved: string;
   readonly saving: string;
   readonly notSaved: string;

@@ -27,6 +27,7 @@ export const errorNames = [
   "application-invalid",
   "cv-skill-unknown",
   "cv-changed-elsewhere",
+  "application-changed-elsewhere",
 ] as const;
 
 export type ErrorName = (typeof errorNames)[number];
