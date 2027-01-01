@@ -8,9 +8,12 @@ import {
 } from "../../cv/edit/calls.ts";
 import type { Measurer } from "../../cv/edit/measurer.ts";
 import type { Calls } from "../../cv/edit/page-server.ts";
+import { sectionTypes } from "../../cv/edit/blanks.ts";
 import { finishCv } from "../../cv/edit/change-cv.ts";
+import { itemFields, panelFields } from "../../cv/edit/item-fields.ts";
 import type { EditProblem } from "../../cv/edit/session.ts";
 import { plainKeys, type Report } from "../../cv/edit/view.ts";
+import { contactTypes } from "../../cv/format.ts";
 import { writeEditedPage } from "../../cv/page.ts";
 import type { Result } from "../../result.ts";
 import type { Theme } from "../../theme/theme.ts";
@@ -30,13 +33,6 @@ import type {
   ApplicationWords,
   LetterView,
 } from "./view.ts";
-
-/** What the page writes on the sheet. */
-const writableFields = [
-  "basics.label",
-  "basics.summary.title",
-  "basics.summary.text",
-];
 
 /** The `words` of a skill of the application. */
 const shared = z.strictObject({ skill: z.string() });
@@ -132,7 +128,11 @@ export function applicationCalls({
     await application.readCv();
     const { company, title, url = null } = application.state().value.offer;
     return {
-      ...{ ...view(), plainKeys, scales, words, writable: writableFields },
+      ...{ ...view(), plainKeys, scales, words, itemFields },
+      ...{ contactTypes, sectionTypes },
+      // The language is the one of the CV.
+      panelFields: panelFields.filter((it) => it !== "language"),
+      cvName: application.state().value.cv,
       html: writeEditedPage(adapted(), theme).html,
       offer: { company, title, url, text: await readOffer() },
     };

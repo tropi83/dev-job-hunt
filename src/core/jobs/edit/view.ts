@@ -35,9 +35,20 @@ export interface ApplicationView extends View {
 
 /** What the page receives once, when it opens. */
 export interface ApplicationOpening
-  extends ApplicationView, Pick<Opening, "html" | "plainKeys" | "scales"> {
-  /** The fields of the sheet that can be written. */
-  readonly writable: readonly string[];
+  extends
+    ApplicationView,
+    Pick<
+      Opening,
+      | "html"
+      | "plainKeys"
+      | "scales"
+      | "itemFields"
+      | "panelFields"
+      | "contactTypes"
+      | "sectionTypes"
+    > {
+  /** The name of its CV. */
+  readonly cvName: string;
   readonly offer: {
     readonly company: string;
     readonly title: string;
@@ -66,8 +77,8 @@ export interface ApplicationWords extends EditorWords {
   readonly offerTab: string;
   readonly yourCv: string;
   readonly openCv: string;
-  /** Said of a text that the application cannot change. */
-  readonly ofCv: string;
+  /** Says that a change is not one of the CV. */
+  readonly ofApplication: string;
   readonly differs: string;
   readonly restore: string;
   readonly changing: Readonly<Record<Part, string>>;

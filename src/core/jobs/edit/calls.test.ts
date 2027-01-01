@@ -98,6 +98,8 @@ test("the page receives the sheet of the application, its offer and its texts", 
     ["label", "scale"],
   );
   assert.equal(opening.cv.basics.label, "Full stack developer");
+  // The language belongs to the CV.
+  assert.deepEqual(opening.panelFields, ["basics.contactsTitle"]);
   assert.deepEqual(
     [opening.canSend, opening.sentOn, opening.cvProblem],
     [false, null, null],

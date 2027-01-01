@@ -110,21 +110,95 @@ test("the title and the profile are written in the application, and never in the
   assert.equal(await text("basics.label").innerText(), saved().changes.label);
 });
 
-test("the rest belongs to the CV: a click says it, and a key writes nothing", async (t) => {
-  const { disk, page, text, sheet } = await edit(t);
-  const before = [...disk.files];
-  const writable = sheet.locator("[contenteditable]");
-  assert.equal(await writable.count(), 3);
-  await text("basics.label").click();
-  const position = text("sections[1].items[0].position");
-  await position.click();
-  await page.keyboard.type("x");
-  await page.getByText(words.ofCv).waitFor();
-  assert.equal(await position.getAttribute("data-chosen"), "");
-  await text("basics.label").click();
-  await page.getByText(words.ofCv).waitFor({ state: "hidden" });
-  assert.equal(await position.getAttribute("data-chosen"), null);
-  assert.deepEqual([...disk.files], before);
+const job = "sections[1].items[0]";
+const linesOf = ({ changes }: Application) =>
+  (changes.sections ?? [])
+    .flatMap((it) => (it.type === "work" ? it.items : []))
+    .map(({ highlights = [] }) => highlights.map(lettersOf));
+
+test("any text of the sheet is written here, for this application only", async (t) => {
+  const { disk, page, text, sheet, saved, state } = await edit(t);
+  const before = disk.files.get(cvPath);
+  await page.getByText(words.ofApplication).waitFor();
+  assert.equal(await page.locator("#cv").innerText(), "web");
+  assert.equal(
+    await sheet.locator("[contenteditable]").count(),
+    await sheet.locator("[data-field]").count(),
+  );
+  await text(`${job}.position`).click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(", mostly tests");
+  await until(() => saved().changes.sections !== undefined, "a job");
+  await text("basics.firstName").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("-Lou");
+  await until(() => saved().changes.firstName === "Camille-Lou", "a name");
+  await state(words.saved);
+  assert.deepEqual(Object.keys(saved().changes), ["firstName", "sections"]);
+  assert.equal(disk.files.get(cvPath), before);
+});
+
+test("lines and parts are added, moved and removed as in a CV", async (t) => {
+  const { page, text, sheet, saved, press } = await edit(t);
+  await text(`${job}.highlights[0]`).click();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await text(`${job}.highlights[1]`).and(sheet.locator(":focus")).waitFor();
+  await page.keyboard.type("Invented line");
+  await until(() => linesOf(saved())[0]?.[1] === "Invented line", "added");
+  await page.keyboard.press("Alt+ArrowUp");
+  await until(() => linesOf(saved())[0]?.[0] === "Invented line", "moved");
+  await text(`${job}.highlights[0]`)
+    .and(sheet.locator(":focus", { hasText: "Invented line" }))
+    .waitFor();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await until(() => linesOf(saved()).length === 0, "the same as in the CV");
+  await text("sections[1].items[1].position").hover();
+  await page.locator("#tools").getByTitle(words.remove).click();
+  await until(() => linesOf(saved()).length === 1, "without an experience");
+
+  await text("sections[2].title").click();
+  const part = page.locator("#selected .row", {
+    hasText: words.parts.projects,
+  });
+  await part.getByRole("button", { name: words.remove }).click();
+  await until(() => saved().changes.order?.length === 7, "without a part");
+  await press(`+ ${words.parts.projects}`);
+  await sheet.locator(":focus").waitFor();
+  await page.keyboard.type("My work");
+  await text("sections[7].items[0].name").click();
+  await page.keyboard.type("Invented Map");
+  const isOwn = ({ title }: { title: string }) => title === "My work";
+  await until(
+    () => saved().changes.sections?.some(isOwn) === true,
+    "a part of its own",
+  );
+});
+
+test("the panel has what the sheet does not show, except what belongs to the CV", async (t) => {
+  const { page, text, saved } = await edit(t);
+  const named = (name: string) =>
+    page.locator("#panel").getByLabel(name, { exact: true });
+  await text("sections[2].items[0].name").click();
+  await named("Link").fill("https://map.example.com/");
+  await named("Link").press("Tab");
+  await until(
+    () => saved().changes.sections?.[0]?.type === "projects",
+    "a link",
+  );
+  assert.match(JSON.stringify(saved().changes), /map\.example\.com/u);
+  assert.equal(await named("Title of the contacts").count(), 1);
+  assert.equal(await named("Language").count(), 0);
+});
+
+test("the buttons of a line leave with its tab", async (t) => {
+  const { page, text } = await edit(t);
+  await text(`${job}.highlights[0]`).hover();
+  await page.locator("#tools").waitFor();
+  await openTab(page, words.letterTab);
+  await page.locator("#tools").waitFor({ state: "hidden" });
 });
 
 test("what differs from the CV is said, and one button takes the CV again", async (t) => {
@@ -175,14 +249,13 @@ test("a profile is added when the CV has none", async (t) => {
   });
 });
 
-test("the grey moves nothing: each line is where the PDF has it", async (t) => {
+test("each line is where the PDF has it", async (t) => {
   const long = `One ${"w".repeat(150)} and some more words`;
   const changes = {
     ...{ label: "A very long job title", scale: 0.95 },
     summary: { title: "Profile", text: long },
   };
-  const { page, sheet } = await edit(t, { changes });
-  assert.ok((await sheet.locator("[data-locked]").count()) > 20);
+  const { page } = await edit(t, { changes });
   const { html } = writePage(adaptAnyway(exampleCv, changes), theme);
   const boxes = await (await engine.open(html)).measure(0.95);
   await assertSamePlaces(page, boxes);
@@ -373,20 +446,16 @@ test("what is typed in the panel stays there when the list changes", async (t) =
   assert.equal(await field.inputValue(), "Inven");
 });
 
-test("a click on a skill of the sheet goes to this skill in the panel", async (t) => {
-  const { page, text } = await edit(t);
+test("a skill that is written on the sheet is one that the person adds", async (t) => {
+  const { page, text, saved } = await edit(t);
   await text("sections[0].items[1].keywords[1]").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type(" and more");
+  await until(() => addedTo(saved()) === "PostgreSQL and more", "added");
   const skills = page.locator("#skills");
-  const box = skills.getByLabel("PostgreSQL", { exact: true });
-  await box.and(page.locator(":focus")).waitFor();
-  assert.equal(await page.getByText(words.ofCv).isVisible(), false);
-  await text("sections[0].items[1].name").click();
-  const group = skills.getByRole("button", {
-    name: `Tools: ${words.leaveGroup}`,
-  });
-  await group.and(page.locator(":focus")).waitFor();
-  await text("sections[0].title").click();
-  await page.getByText(words.ofCv).waitFor();
+  await skills.getByText(words.notInCv).waitFor();
+  const own = skills.getByLabel("PostgreSQL", { exact: true });
+  assert.equal(await own.isChecked(), false);
 });
 
 const letterPath = `${source}/letter.txt`;
@@ -580,4 +649,19 @@ test("without skills in the CV, none can be put there", async (t) => {
   const { page } = await edit(t, { changes, cv });
   await page.locator("#skills").getByText(words.notInCv).waitFor();
   assert.equal(await page.getByText(words.shareSkill).count(), 0);
+});
+
+test("the CV opens at the text that was chosen, wherever it is here", async (t) => {
+  const [, work] = exampleCv.sections;
+  assert.ok(work?.type === "work");
+  const changes: Changes = {
+    sections: [{ ...work, items: work.items.toReversed() }],
+  };
+  const { page, text, press } = await edit(t, { changes });
+  await text(`${job}.position`).click();
+  await press(words.openCv);
+  await page.getByText(words.shared).waitFor();
+  await text("sections[1].items[1].position")
+    .and(page.frameLocator("#frame").locator(":focus"))
+    .waitFor();
 });
