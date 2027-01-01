@@ -24,9 +24,16 @@ function isSite({ hostname, username, password }: URL): boolean {
 /** One address, then a subject at most: nobody sees in a CV that a link adds a copy or a text. */
 function isMail({ pathname, search, hash }: URL): boolean {
   return (
-    /^[^\s@]+@[^\s@]+$/u.test(pathname) &&
+    /^[^\s@,;]+@[^\s@,;]+$/u.test(decodeAscii(pathname)) &&
     // A line break in the subject could start another field.
     /^(?:\?subject=(?:(?!%0[ad])[^&#])*)?$/iu.test(search + hash)
+  );
+}
+
+/** As a mail program reads it. What separates two addresses is in ASCII: the rest stays encoded. */
+function decodeAscii(text: string): string {
+  return text.replace(/%[0-7][\da-f]/giu, (code) =>
+    String.fromCharCode(Number.parseInt(code.slice(1), 16)),
   );
 }
 
