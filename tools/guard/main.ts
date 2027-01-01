@@ -1,3 +1,4 @@
+import { guardWordsFile } from "../../src/core/guard-words.ts";
 import { guardMessages } from "../messages.ts";
 import { findPersonalData, isForbiddenFile } from "./personal-data.ts";
 import { findSecretLines } from "./secrets.ts";
@@ -7,7 +8,7 @@ import {
   stagedSubjects,
   type Subject,
 } from "./subjects.ts";
-import { findWordLines, readWords, wordsFile } from "./words.ts";
+import { findWordLines, readWordList } from "./words.ts";
 
 function subjectsOf([mode, messageFile]: readonly string[]): Subject[] {
   if (mode === "staged") return stagedSubjects();
@@ -60,11 +61,14 @@ function personalData(
 }
 
 const subjects = subjectsOf(process.argv.slice(2));
-const words = readWords();
-if (words === null && (process.env["CI"] ?? "") === "")
-  console.error(guardMessages.noList(wordsFile));
-
+const { path: listPath, words } = await readWordList();
 const problems: string[] = [];
+// Nobody has a list in CI, where the logs are public.
+if ((process.env["CI"] ?? "") === "") {
+  if (words === null) problems.push(guardMessages.noList(listPath));
+  else if (words.length === 0)
+    console.error(guardMessages.emptyList(guardWordsFile));
+}
 for (const subject of subjects)
   problems.push(...(await check(subject, words ?? [])));
 

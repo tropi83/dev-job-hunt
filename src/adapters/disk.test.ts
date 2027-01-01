@@ -38,6 +38,15 @@ test("a file is read as text, and one that is missing is null", async (t) => {
   assert.equal(await disk.readText(join(path, "a.json", "c.json")), null);
 });
 
+test("a file is read as bytes, and one that is missing is null", async (t) => {
+  const path = folder(t);
+  writeFileSync(join(path, "a.txt"), new Uint8Array([0xe9, 0]));
+  const bytes = (await disk.readBytes(join(path, "a.txt"))) ?? [];
+  assert.deepEqual([...bytes], [0xe9, 0]);
+  assert.equal(await disk.readBytes(join(path, "b.txt")), null);
+  assert.equal(await disk.readBytes(join(path, "a.txt", "c.txt")), null);
+});
+
 test("a file is replaced in one step, and leaves nothing beside it", async (t) => {
   const path = join(folder(t), "previews");
   const file = join(path, "web.pdf");
