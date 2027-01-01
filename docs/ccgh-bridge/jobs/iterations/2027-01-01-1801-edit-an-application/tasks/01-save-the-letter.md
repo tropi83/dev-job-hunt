@@ -1,7 +1,7 @@
 ---
 title: Save the letter as a CV is saved
 order: 1
-issue: null
+issue: 106
 github:
   state: null
   pr: null

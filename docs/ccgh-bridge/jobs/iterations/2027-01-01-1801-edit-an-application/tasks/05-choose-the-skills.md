@@ -1,7 +1,7 @@
 ---
 title: Choose the skills in the panel
 order: 5
-issue: null
+issue: 110
 github:
   state: null
   pr: null

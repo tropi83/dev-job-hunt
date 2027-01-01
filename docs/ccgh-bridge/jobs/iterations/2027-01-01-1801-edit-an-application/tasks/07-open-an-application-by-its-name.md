@@ -1,7 +1,7 @@
 ---
 title: Open an application by its name
 order: 7
-issue: null
+issue: 112
 github:
   state: null
   pr: null
