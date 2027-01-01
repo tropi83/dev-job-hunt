@@ -1,11 +1,13 @@
 ---
 title: Edit the whole application
-status: draft
+status: ready
 depends_on:
   - jobs/2027-01-01-1801-edit-an-application
 impacts:
   - app
   - cv
+validated_by: tropi83
+validated_at: 2027-01-01T22:22:27.649Z
 ---
 
 # Edit the whole application
