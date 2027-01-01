@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { exampleApplication } from "../../testing/application.ts";
 import { memoryDisk } from "../../testing/memory-disk.ts";
 import { dataPaths } from "../cv/data-paths.ts";
-import { loadApplication, readApplication } from "./application.ts";
+import { readApplication } from "./application.ts";
+import { loadApplication } from "./load-application.ts";
 
 const { offer, steps, changes } = exampleApplication;
 
@@ -52,6 +53,7 @@ test("each wrong field is named", () => {
     [{ steps: [{ on: "2027-02-30", state: "sent" }] }, "steps[0].on"],
     [{ steps: [...steps, late] }, "steps[1].state"],
     [{ changes: { skills: [] } }, "changes.skills"],
+    [{ changes: { scale: 1.6 } }, "changes.scale"],
     [{ changes: undefined }, "changes"],
   ];
   for (const [change, field] of wrong) {

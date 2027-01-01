@@ -6,7 +6,8 @@ import { previewContent } from "../cv/preview-cv.ts";
 import type { MakingProblem } from "../cv/problems.ts";
 import { succeed, type Result } from "../result.ts";
 import { adaptCv, type UnknownSkills } from "./adapt-cv.ts";
-import { loadApplication, type ApplicationProblem } from "./application.ts";
+import type { ApplicationProblem } from "./application.ts";
+import { loadApplication } from "./load-application.ts";
 
 /** What can stop the preview or the export of an application. */
 export type ApplyingProblem =

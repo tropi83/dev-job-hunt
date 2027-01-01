@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { plain, skillItems, summary } from "../cv/format.ts";
-import type { CvStore } from "../cv/load-cv.ts";
+import { plain, scale, skillItems, summary } from "../cv/format.ts";
 import { isName } from "../cv/name.ts";
 import { fieldsOf, parseJson } from "../json.ts";
 import { fail, succeed, type Result } from "../result.ts";
@@ -45,6 +44,8 @@ const applicationFormat = z.strictObject({
     label: plain.optional(),
     summary: summary.optional(),
     skills: skillItems.optional(),
+    /** Another profile may need another size to fit on the page. */
+    scale: scale.optional(),
   }),
 });
 
@@ -67,13 +68,7 @@ export function readApplication(
     : fail({ name: "application-invalid", fields: fieldsOf(error) });
 }
 
-export async function loadApplication(
-  name: string,
-  { disk, paths }: CvStore,
-): Promise<Result<Application, ApplicationProblem>> {
-  if (!isName(name)) return fail({ name: "application-name-invalid" });
-  const content = await disk.readText(paths.application(name));
-  return content === null
-    ? fail({ name: "application-not-found" })
-    : readApplication(content);
+/** The text of a file, as `readApplication` reads it. */
+export function writeApplication(application: Application): string {
+  return `${JSON.stringify(application, null, 2)}\n`;
 }

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { exampleApplication } from "../../testing/application.ts";
 import { exampleCv } from "../cv/example.ts";
 import type { Cv } from "../cv/format.ts";
-import { adaptCv } from "./adapt-cv.ts";
+import { adaptAnyway, adaptCv } from "./adapt-cv.ts";
 
 const { label, summary, skills } = exampleApplication.changes;
 
@@ -62,4 +62,17 @@ test("without skills in the CV, none can be added", () => {
   const result = adaptCv({ ...exampleCv, sections }, { skills });
   assert.ok(!result.ok);
   assert.equal(result.problem.fields.length, 3);
+});
+
+test("an application may have a size of its own", () => {
+  assert.equal(adapted({ scale: 0.9 }).scale, 0.9);
+  assert.equal(adapted({ label }).scale, exampleCv.scale);
+});
+
+test("the editor draws a skill that the CV does not hold", () => {
+  const unknown = [{ name: "Tools", keywords: ["Invented Tool"] }];
+  const { sections } = adaptAnyway(exampleCv, { skills: unknown });
+  assert.deepEqual(sections[0], {
+    ...{ type: "skills", title: "Skills", items: unknown },
+  });
 });
