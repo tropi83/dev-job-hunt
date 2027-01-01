@@ -5,6 +5,8 @@ export const preparedPrefix = ".prepared-";
 export interface Disk {
   /** The text of a file, or null when there is none. */
   readonly readText: (path: string) => Promise<string | null>;
+  /** What a file holds, or null when there is none. */
+  readonly readBytes: (path: string) => Promise<Uint8Array | null>;
   /** The files of a folder and of those inside, in the order of their paths, or null. */
   readonly readFolder: (
     path: string,

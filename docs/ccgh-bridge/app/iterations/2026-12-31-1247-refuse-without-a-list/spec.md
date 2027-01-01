@@ -1,10 +1,15 @@
 ---
 title: Refuse without a list
-status: ready
+status: active
 depends_on: []
 impacts: []
 validated_by: tropi83
 validated_at: 2027-01-01T10:40:15.908Z
+launched_by: tropi83
+launched_at: 2027-01-01T10:50:41.936Z
+launched_tasks:
+  - tasks/01-refuse-without-a-list.md
+  - tasks/02-count-the-words-in-doctor.md
 ---
 
 # Refuse without a list

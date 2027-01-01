@@ -1,12 +1,12 @@
 ---
 title: Count the words in doctor
 order: 2
-issue: null
+issue: 70
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 72
+  merged_at: 2027-01-01T11:06:22Z
+  synced_at: 2027-01-01T11:06:37.638Z
 ---
 
 # Count the words in doctor

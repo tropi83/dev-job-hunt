@@ -19,14 +19,16 @@ export function memoryDisk(
           : new TextDecoder().decode(content),
       );
     },
+    readBytes: (path) => {
+      const content = files.get(path);
+      return Promise.resolve(content === undefined ? null : bytesOf(content));
+    },
     readFolder: (path) => {
       const inside = [...files]
         .filter(([it]) => it.startsWith(`${path}/`))
         .map(([it, content]): [string, Uint8Array] => [
           it.slice(path.length + 1),
-          typeof content === "string"
-            ? new TextEncoder().encode(content)
-            : content,
+          bytesOf(content),
         ]);
       return Promise.resolve(inside.length === 0 ? null : new Map(inside));
     },
@@ -51,12 +53,8 @@ export function memoryDisk(
         return Promise.resolve();
       };
       return Promise.resolve({
-        read: (name) => {
-          const now = files.get(prepared + name) ?? "";
-          return Promise.resolve(
-            typeof now === "string" ? new TextEncoder().encode(now) : now,
-          );
-        },
+        read: (name) =>
+          Promise.resolve(bytesOf(files.get(prepared + name) ?? "")),
         place: async (path) => {
           if (locked.includes(path)) return "locked";
           const isTaken = [...files.keys()].some((it) =>
@@ -76,12 +74,7 @@ export function memoryDisk(
       const prepared = `${path}.prepared`;
       files.set(prepared, content);
       return Promise.resolve({
-        read: () => {
-          const now = files.get(prepared) ?? "";
-          return Promise.resolve(
-            typeof now === "string" ? new TextEncoder().encode(now) : now,
-          );
-        },
+        read: () => Promise.resolve(bytesOf(files.get(prepared) ?? "")),
         place: () => {
           if (locked.includes(path)) return Promise.resolve(false);
           files.set(path, content);
@@ -100,4 +93,10 @@ export function memoryDisk(
       return Promise.resolve(true);
     },
   };
+}
+
+function bytesOf(content: Content): Uint8Array {
+  return typeof content === "string"
+    ? new TextEncoder().encode(content)
+    : content;
 }

@@ -1,12 +1,12 @@
 ---
 title: Refuse without a list
 order: 1
-issue: null
+issue: 69
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 71
+  merged_at: 2027-01-01T11:01:10Z
+  synced_at: 2027-01-01T11:01:31.895Z
 ---
 
 # Refuse without a list

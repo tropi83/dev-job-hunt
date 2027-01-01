@@ -10,7 +10,8 @@ node src/cli/main.ts --help
 
 `doctor` says whether the tool is ready. It shows the folder of your data and what chose it, and never creates it. It opens Google
 Chrome and shows its version. It also shows what an export or a preview that was cut has left in this folder, whose name starts with
-`.prepared-`: it is yours to delete, once no other export is running.
+`.prepared-`: it is yours to delete, once no other export is running. It says how many words `guard-words.txt` holds, never which
+ones. You only need this list to commit to the repository of this tool: without it, `doctor` still says that all is ready.
 
 `cv new` creates a CV to fill in the folder of your data, and never replaces one. It starts from the CV of an invented person.
 With `--from`, it copies one of yours instead, and the copy keeps the name of its origin.
@@ -56,7 +57,8 @@ With `--json`, the standard output only holds JSON, on one line:
 
 `doctor` adds `browser`, with its `name` and its `version`, or `null`, `leftovers`, the paths of what was left by a cut, and
 `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
-do not publish this output.
+do not publish this output. It also adds `guardWords`, with `exists` and `count`, the number of words of the list, or `null` when the
+list is missing or is not in UTF-8. The whole of `guardWords` is `null` when the data folder has a problem.
 
 The `cv` commands add `path`, the one of what they wrote: do not publish it either. Some errors add what explains them, never a
 text of the CV:
@@ -116,6 +118,7 @@ It holds:
 | themes/           | your themes, one folder each. `default` is always the one of the tool                         |
 | previews/         | the last preview of each CV                                                                   |
 | exports/          | each CV made to be sent, in a folder named after its date, its time, the CV and the job title |
+| guard-words.txt   | the words that the guard of the repository refuses, one on each line. You write it yourself   |
 
 The fingerprint of a theme says whether two exports used the same one. In its folder, with Git Bash or on Linux:
 `find * -type f | LC_ALL=C sort | xargs sha256sum -t | sha256sum`.

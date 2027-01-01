@@ -15,7 +15,8 @@ npm install -g pnpm@11.29.1
 pnpm install
 ```
 
-`pnpm install` also turns on the git hooks of the project: run it before your first commit.
+`pnpm install` also turns on the git hooks of the project: run it before your first commit. They ask for a
+[list of your own words](#your-data-stays-at-home).
 
 ## Run
 
@@ -39,9 +40,9 @@ This command runs every check: types, rules, format, guard, language and tests. 
 The repository is public. Before each commit, a guard refuses secrets, email addresses, phone numbers, paths of somebody's
 machine, documents such as PDF files, and design files (`.ai`, `.eps`, `.psd`). It gives the file and the line, never the value.
 
-To make it refuse words of your own too, such as your name or some companies, write them in `guard-words.txt`, one on each
-line, in the folder that `doctor` shows. Save it in UTF-8, otherwise the guard refuses the commit. This file never enters the
-repository.
+**It cannot guess a name, a city or a company.** Before your first commit, write yours in `guard-words.txt`, one on each line, in the
+folder that `doctor` shows, which you may have to create. Save it in UTF-8. Without this file, the guard refuses every commit. If you
+have no word to keep out, leave it empty. It never enters the repository.
 
 **The real barrier against a leak is this hook, on your machine.** CI runs the same guard again, but it comes after the branch
 is published: what it finds is already public. For secrets only, GitHub adds a barrier before that, its

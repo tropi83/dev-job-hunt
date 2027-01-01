@@ -223,12 +223,13 @@ test("--help --json holds the help in the JSON", async () => {
 });
 
 test("doctor shows the folder, where it comes from, and that all is ready", async () => {
-  const ports = machine("/data", ["/data"]);
+  const disk = memoryDisk({ "/data/guard-words.txt": "zorglub\n" });
+  const ports = machine("/data", ["/data"], disk);
   const text = await run(["doctor"], ports);
   assert.equal(text.exitCode, exitCodes.ok);
   assert.match(
     text.stdout,
-    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nGoogle Chrome: 1\.2\.3\nEverything is ready\.\n$/,
+    /\/data\n.*DEV_JOB_HUNT_DATA_DIR\n.*exists\nGoogle Chrome: 1\.2\.3\nWords that the guard refuses: 1\nEverything is ready\.\n$/,
   );
 
   assert.deepEqual(
@@ -240,9 +241,62 @@ test("doctor shows the folder, where it comes from, and that all is ready", asyn
       dataDir: { path: "/data", source: "variable", exists: true },
       browser: { name: "chrome", version: "1.2.3" },
       leftovers: [],
+      guardWords: { exists: true, count: 1 },
     },
   );
 });
+
+const guardWordsScenarios: [
+  string,
+  string | Uint8Array | null,
+  RegExp,
+  object,
+][] = [
+  [
+    "holds two words",
+    "# Companies\nzorglub\nSociété Inventée\n",
+    /refuses: 2\n/,
+    { exists: true, count: 2 },
+  ],
+  [
+    "holds no word",
+    "# Companies\n",
+    /refuses: none, guard-words\.txt holds no word\n/,
+    { exists: true, count: 0 },
+  ],
+  [
+    "is missing",
+    null,
+    /refuses: no guard-words\.txt\. You only need it to commit/,
+    { exists: false, count: null },
+  ],
+  [
+    "is in UTF-16",
+    Buffer.from("zorglub\n", "utf16le"),
+    /refuses: unknown, guard-words\.txt is not in UTF-8/,
+    { exists: true, count: null },
+  ],
+];
+
+for (const [state, list, line, guardWords] of guardWordsScenarios) {
+  test(`doctor says that the list of the guard ${state}, never its words, and all is ready`, async () => {
+    const disk = memoryDisk(
+      list === null ? {} : { "/data/guard-words.txt": list },
+    );
+    const ports = machineWith({}, { disk });
+    const text = await run(["doctor"], ports);
+    assert.equal(text.exitCode, exitCodes.ok);
+    assert.match(text.stdout, line);
+    assert.match(text.stdout, /Everything is ready\.\n$/);
+
+    const json = await run(["doctor", "--json"], ports);
+    assert.equal(json.exitCode, exitCodes.ok);
+    const report = JSON.parse(json.stdout) as Record<string, unknown>;
+    assert.deepEqual(report["guardWords"], guardWords);
+    assert.equal(report["ok"], true);
+    assert.doesNotMatch(text.stdout + json.stdout, /zorglub|inventée/i);
+  });
+}
 
 test("doctor closes the browser it opened", async () => {
   const log: string[] = [];
@@ -258,15 +312,16 @@ test("doctor shows every problem, and not only the first one", async () => {
   assert.equal(text.exitCode, exitCodes.problemFound);
   assert.match(text.stdout, /must be absolute/);
   assert.match(text.stdout, /Google Chrome is not installed/);
-  assert.doesNotMatch(text.stdout, /ready/);
+  assert.doesNotMatch(text.stdout, /ready|guard/);
 
   const json = await run(["doctor", "--json"], ports);
-  const { errors, browser } = JSON.parse(json.stdout) as Record<
+  const { errors, browser, guardWords } = JSON.parse(json.stdout) as Record<
     string,
     unknown
   >;
   assert.deepEqual(errors, ["data-dir-relative", "browser-not-found"]);
   assert.equal(browser, null);
+  assert.equal(guardWords, null);
 });
 
 test("doctor shows what an export that was cut has left, and leaves it there", async () => {

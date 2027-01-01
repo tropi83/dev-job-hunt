@@ -1,35 +1,29 @@
-import { isUtf8 } from "node:buffer";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { disk } from "../../src/adapters/disk.ts";
 import { readEnvironment } from "../../src/adapters/environment.ts";
 import { locateDataDir } from "../../src/core/data-dir/locate.ts";
+import {
+  guardWordsFile,
+  guardWordsPath,
+  readGuardWords,
+} from "../../src/core/guard-words.ts";
 import { guardMessages } from "../messages.ts";
 
-export const wordsFile = "guard-words.txt";
-
-/** The words each person keeps out of the repository, or null when they have no list. */
-export function readWords(): string[] | null {
-  try {
-    const folder = locateDataDir(readEnvironment()).path;
-    return parseWords(decode(readFileSync(join(folder, wordsFile))));
-  } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT")
-      return null;
-    throw error;
-  }
+export interface WordList {
+  readonly path: string;
+  /** What the person keeps out of the repository, or null when they have no list. */
+  readonly words: readonly string[] | null;
 }
 
-/** Read in the wrong encoding, a list would find nothing without a sound. */
-function decode(content: Buffer): string {
-  if (isUtf8(content)) return content.toString("utf8");
-  throw new Error(guardMessages.listNotUtf8(wordsFile));
-}
-
-export function parseWords(text: string): string[] {
-  return text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line !== "" && !line.startsWith("#"));
+export async function readWordList(): Promise<WordList> {
+  const environment = readEnvironment();
+  const folder = locateDataDir(environment).path;
+  const path = guardWordsPath(folder, environment.platform);
+  const content = await disk.readBytes(path);
+  if (content === null) return { path, words: null };
+  const words = readGuardWords(content);
+  if (words === null)
+    throw new Error(guardMessages.listNotUtf8(guardWordsFile));
+  return { path, words };
 }
 
 export function findWordLines(
