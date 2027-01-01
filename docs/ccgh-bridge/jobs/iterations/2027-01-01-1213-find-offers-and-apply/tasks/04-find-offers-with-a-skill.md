@@ -3,10 +3,10 @@ title: Find offers with a skill
 order: 4
 issue: 83
 github:
-  state: open
+  state: closed
   pr: 87
   merged_at: 2027-01-01T15:35:47Z
-  synced_at: 2027-01-01T15:36:04.640Z
+  synced_at: 2027-01-01T15:39:55.822Z
 ---
 
 # Find offers with a skill
