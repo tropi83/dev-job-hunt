@@ -169,14 +169,16 @@ test("cv export makes its own PDF, whatever the preview holds", (t) => {
   assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
 });
 
-// Opens no window on the screen, and takes a line of the standard input for Ctrl+C.
+// Writes the address that would be shown, and opens no window on the screen. Takes a line of the
+// standard input for Ctrl+C.
 const withoutWindow =
   "data:text/javascript," +
   encodeURIComponent(
     'import child from "node:child_process"; import { syncBuiltinESMExports } from "node:module";' +
       "const { spawn } = child;" +
-      "child.spawn = (command, args, options) => args.some((it) => it.includes('/#'))" +
-      " ? spawn(process.execPath, ['-e', ''], options) : spawn(command, args, options);" +
+      "child.spawn = (command, args, options) => args.some((it) => it.startsWith('http://127.0.0.1:'))" +
+      " ? (console.error('shown ' + args.at(-1)), spawn(process.execPath, ['-e', ''], options))" +
+      " : spawn(command, args, options);" +
       "syncBuiltinESMExports();" +
       "process.stdin.once('data', () => { process.stdin.destroy(); process.emit('SIGINT'); });" +
       "process.stdin.unref();",
@@ -230,6 +232,7 @@ async function openEditor(
       child.stdin.write("\n");
       assert.equal(await ended, 0, output);
       assert.match(output, /Everything is saved\.\n$/u);
+      assert.ok(output.includes(`shown ${address}\n`), "a window was opened");
     },
   };
 }
