@@ -1,10 +1,12 @@
 ---
 title: Find offers and apply
-status: draft
+status: ready
 depends_on: []
 impacts:
   - app
   - cv
+validated_by: tropi83
+validated_at: 2027-01-01T14:55:06.701Z
 ---
 
 # Find offers and apply
