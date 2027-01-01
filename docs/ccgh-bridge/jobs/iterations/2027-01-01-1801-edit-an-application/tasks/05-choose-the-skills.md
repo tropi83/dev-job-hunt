@@ -4,9 +4,9 @@ order: 5
 issue: 110
 github:
   state: open
-  pr: null
-  merged_at: null
-  synced_at: 2027-01-01T20:26:10.654Z
+  pr: 117
+  merged_at: 2027-01-01T20:52:23Z
+  synced_at: 2027-01-01T20:52:37.893Z
 ---
 
 # Choose the skills in the panel
