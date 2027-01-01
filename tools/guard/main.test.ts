@@ -127,16 +127,49 @@ describe("the guard", { concurrency: true }, () => {
     assert.doesNotMatch(output, /societe/);
   });
 
-  it("without a personal list, the guard says so, except in CI", async (t) => {
-    const { guard } = repository(t);
-    const none = { DEV_JOB_HUNT_DATA_DIR: join(tmpdir(), "no-folder-here") };
-    const { status, output } = await guard(["staged"], none);
-    assert.equal(status, 0);
-    assert.match(output, /no guard-words\.txt/);
-    assert.deepEqual(await guard(["staged"], { ...none, CI: "true" }), {
-      status: 0,
-      output: "",
+  for (const mode of ["staged", "message", "repository"]) {
+    it(`without a personal list, ${mode} is refused with its path, except in CI`, async (t) => {
+      const { git, write, guard } = repository(t);
+      git("commit", "--quiet", "--allow-empty", "--message", "First");
+      git("update-ref", "refs/remotes/origin/main", "HEAD");
+      write("message", "Title\n");
+      const args = mode === "message" ? [mode, "message"] : [mode];
+      const folder = join(tmpdir(), "no-folder-here");
+      const none = { DEV_JOB_HUNT_DATA_DIR: folder };
+      const { status, output } = await guard(args, none);
+      assert.equal(status, 1);
+      assert.match(output, /^Refused: .*\n {2}no list of your own words\./);
+      assert.ok(output.endsWith(`\n  ${join(folder, "guard-words.txt")}\n`));
+      assert.deepEqual(await guard(args, { ...none, CI: "true" }), {
+        status: 0,
+        output: "",
+      });
     });
+  }
+
+  it("without a personal list, what else is wrong is shown too", async (t) => {
+    const { git, write, guard } = repository(t);
+    write("note.md", email);
+    git("add", "note.md");
+    const { output } = await guard(["staged"], {
+      DEV_JOB_HUNT_DATA_DIR: join(tmpdir(), "no-folder-here"),
+    });
+    assert.match(output, /no list of your own words/);
+    assert.match(output, /note\.md:1: email address/);
+  });
+
+  it("a personal list without a word is accepted, and the guard says so, except in CI", async (t) => {
+    const { write, guard } = repository(t);
+    for (const list of ["", "# Companies\n"]) {
+      write(".git/data/guard-words.txt", list);
+      const { status, output } = await guard(["staged"]);
+      assert.equal(status, 0);
+      assert.match(output, /^Guard: guard-words\.txt holds no word, .*\n$/);
+      assert.deepEqual(await guard(["staged"], { CI: "true" }), {
+        status: 0,
+        output: "",
+      });
+    }
   });
 
   it("a personal list that is not in UTF-8 is refused, rather than ignored", async (t) => {

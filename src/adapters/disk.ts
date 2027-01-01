@@ -16,6 +16,7 @@ const heldCodes = ["EPERM", "EACCES", "EBUSY"];
 export const disk: Disk = {
   readText: (path) =>
     orElse(["ENOENT", "ENOTDIR"], readFile(path, "utf8"), null),
+  readBytes: (path) => orElse(["ENOENT", "ENOTDIR"], readFile(path), null),
   readFolder: (path) => orElse(["ENOENT", "ENOTDIR"], readFiles(path), null),
   readNames: async (path) =>
     (await orElse(["ENOENT"], readdir(path), [])).toSorted(),
