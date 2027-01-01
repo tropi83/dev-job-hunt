@@ -1,7 +1,7 @@
 ---
 title: Fit the page and export
 order: 6
-issue: null
+issue: 96
 github:
   state: null
   pr: null
