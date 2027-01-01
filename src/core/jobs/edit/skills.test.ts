@@ -3,7 +3,12 @@ import { test } from "node:test";
 import { exampleCv } from "../../cv/example.ts";
 import type { Cv } from "../../cv/format.ts";
 import { adaptAnyway, skillsOf, type Skills } from "../adapt-cv.ts";
-import { changeSkills, showSkills, type SkillAction } from "./skills.ts";
+import {
+  changeSkills,
+  shareSkill,
+  showSkills,
+  type SkillAction,
+} from "./skills.ts";
 
 const chosen: Skills = [{ name: "Tools", keywords: ["Git", "Node.js"] }];
 const typesOf = ({ sections }: Cv) => sections.map(({ type }) => type);
@@ -199,7 +204,9 @@ test("a skill that was added is marked, and one that is refused is apart", () =>
 });
 
 test("without skills in the CV nor on the sheet, there is no list", () => {
-  assert.deepEqual(showSkills(cvWith(null), {}), { refused: [], groups: [] });
+  assert.deepEqual(showSkills(cvWith(null), {}), {
+    ...{ refused: [], groups: [], canShare: false },
+  });
   const add = { do: "addSkill", group: "Tools", skill: "Git" } as const;
   assert.equal(after(add, null, cvWith(null)), null);
   const { refused } = showSkills(cvWith(null), { skills: chosen });
@@ -230,4 +237,32 @@ test("a skill that is being written has no line in the list", () => {
     listed(exampleCv, [{ name: "Tools", keywords: ["", "Git"] }])[0],
     [...["Tools", "Git", "[Node.js]", "[PostgreSQL]"]],
   );
+});
+
+test("a skill goes in the group of the CV that has the same name, or in a new one", () => {
+  const sheet = adaptAnyway(exampleCv, {
+    skills: [
+      { name: "tools", keywords: ["Git", [{ bold: "Invented Tool" }]] },
+      { name: "Methods", keywords: ["Pairing"] },
+    ],
+  });
+  const share = (words: string, cv = exampleCv) => shareSkill(cv, sheet, words);
+  const own = skillsOf(exampleCv) ?? assert.fail();
+  const [languages, tools] = own;
+  assert.deepEqual(share("invented tool"), {
+    field: "sections[0].items",
+    value: [
+      languages,
+      {
+        ...{ name: "Tools" },
+        keywords: [...(tools?.keywords ?? []), [{ bold: "Invented Tool" }]],
+      },
+    ],
+  });
+  assert.deepEqual(share("pairing")?.value, [
+    ...own,
+    { name: "Methods", keywords: ["Pairing"] },
+  ]);
+  assert.deepEqual([share("git"), share("unknown")], [null, null]);
+  assert.equal(share("pairing", cvWith(null)), null);
 });

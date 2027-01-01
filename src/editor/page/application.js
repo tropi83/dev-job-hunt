@@ -113,6 +113,9 @@ const skills = openSkills({
   change: (asked) => {
     change(asked, { draws: true });
   },
+  share: (skill) => {
+    void application.ask("share", () => ({ skill }), { checks: true });
+  },
 });
 
 const drawPanel = whenReleased(() => {
