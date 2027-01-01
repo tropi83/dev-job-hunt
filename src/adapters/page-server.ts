@@ -40,7 +40,7 @@ interface Answer {
   readonly content?: string | Uint8Array;
 }
 
-export const servePage: ServePage = async ({ folder, calls }) => {
+export const servePage: ServePage = async ({ folder, calls, first = "" }) => {
   const files = await readPage(folder);
   const secret = randomBytes(32).toString("hex");
   const server = createServer((request, response) => {
@@ -76,7 +76,7 @@ export const servePage: ServePage = async ({ folder, calls }) => {
   }
 
   return {
-    address: `http://${host}/#${secret}`,
+    address: `http://${host}/${first}#${secret}`,
     close: () =>
       new Promise((resolve) => {
         server.close(() => {

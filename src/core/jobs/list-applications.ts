@@ -1,10 +1,10 @@
 import type { CvStore } from "../cv/load-cv.ts";
 import {
   lastStep,
-  loadApplication,
   type Application,
   type ApplicationProblem,
 } from "./application.ts";
+import { loadApplication } from "./load-application.ts";
 
 export interface ListedApplication extends Pick<
   Application,

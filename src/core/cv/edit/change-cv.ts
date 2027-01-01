@@ -8,9 +8,10 @@ import { blankSections, sectionTypes } from "./blanks.ts";
 import { cleanText } from "./clean-text.ts";
 
 const index = z.int().min(0);
-const value = z.union([
+
+/** A text as a page sends it: `cleanText` puts it right. */
+export const writtenText = z.union([
   z.string(),
-  z.number(),
   z.array(
     z.union([
       z.string(),
@@ -19,6 +20,8 @@ const value = z.union([
     ]),
   ),
 ]);
+
+const value = z.union([writtenText, z.number()]);
 
 /** One change of a CV, as the page asks for it. Fields are written as `fieldPath` writes them. */
 export const changeFormat = z.discriminatedUnion("do", [

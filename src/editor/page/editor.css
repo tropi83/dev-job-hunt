@@ -28,8 +28,13 @@ body {
   margin: 0;
 }
 
-#state {
+#state,
+#job {
   font-weight: 600;
+}
+
+#panel .note {
+  color: #5b6b8c;
 }
 
 #state[data-state="wrong"] {
@@ -91,12 +96,39 @@ select {
   color: #b42318;
 }
 
-#selected .row {
+#selected .row,
+#restore .row,
+.skill {
   align-items: center;
 }
 
-#selected .row span {
+#selected .row span,
+#restore .row span,
+.skill > :first-child {
   flex: 1;
+}
+
+#skills {
+  gap: 0.25rem;
+}
+
+#skills label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#skills button {
+  padding: 0.05rem 0.45rem;
+}
+
+#skills strong,
+#skills .note {
+  margin-top: 0.4rem;
+}
+
+#skills .wrong {
+  color: #b42318;
 }
 
 /* Over the sheet, and never in it: its lines stay where the PDF has them. */
@@ -146,6 +178,63 @@ button:disabled {
   position: relative;
   overflow: auto;
   padding: 2rem;
+}
+
+#shared {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #e6c87a;
+  border-radius: 0.4rem;
+  background: #fffaeb;
+}
+
+#tabs {
+  width: 210mm;
+  margin: 0 auto 1rem;
+}
+
+#tabs [aria-pressed="true"] {
+  border-color: #16203a;
+  background: #16203a;
+  color: #fff;
+}
+
+.paper {
+  display: grid;
+  gap: 1rem;
+  width: 210mm;
+  margin: 0 auto;
+  padding: 2rem;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(22 32 58 / 20%);
+}
+
+.paper p {
+  margin: 0;
+}
+
+.paper .row {
+  align-items: center;
+}
+
+#text {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #b8c2d6;
+  border-radius: 0.4rem;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+#count[data-state="wrong"] {
+  color: #b42318;
+}
+
+#description {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 /* A4, as the sheet. The script makes it longer when the text leaves the page. */

@@ -1,12 +1,12 @@
 ---
 title: Save the letter as a CV is saved
 order: 1
-issue: null
+issue: 106
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 113
+  merged_at: 2027-01-01T20:25:48Z
+  synced_at: 2027-01-01T20:26:10.652Z
 ---
 
 # Save the letter as a CV is saved

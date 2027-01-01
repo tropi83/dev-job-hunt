@@ -1,6 +1,6 @@
 ---
 title: Edit an application
-status: ready
+status: active
 depends_on:
   - cv/2027-01-01-1611-edit-a-cv
   - jobs/2027-01-01-1213-find-offers-and-apply
@@ -9,6 +9,16 @@ impacts:
   - cv
 validated_by: tropi83
 validated_at: 2027-01-01T20:14:22.042Z
+launched_by: tropi83
+launched_at: 2027-01-01T20:18:24.454Z
+launched_tasks:
+  - tasks/01-save-the-letter.md
+  - tasks/02-change-an-application.md
+  - tasks/03-answer-the-page-of-an-application.md
+  - tasks/04-show-an-application-on-its-sheet.md
+  - tasks/05-choose-the-skills.md
+  - tasks/06-add-the-letter-the-offer-and-the-cv.md
+  - tasks/07-open-an-application-by-its-name.md
 ---
 
 # Edit an application

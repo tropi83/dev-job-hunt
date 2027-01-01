@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { fingerprint, folderName, jsonName, pdfName } from "./history.ts";
+import {
+  dayOf,
+  fingerprint,
+  folderName,
+  jsonName,
+  pdfName,
+} from "./history.ts";
 
 const basics = {
   firstName: "Camille",
@@ -69,4 +75,9 @@ test("the fingerprint of a theme is the one that sha256sum gives of its list", a
   ]) {
     assert.notEqual(await fingerprint(encoded(other)), sha256(list));
   }
+});
+
+test("a day is the one of the machine, on both sides of midnight", () => {
+  assert.equal(dayOf(new Date(2027, 0, 4, 23, 57)), "2027-01-04");
+  assert.equal(dayOf(new Date(2027, 0, 5, 0, 3)), "2027-01-05");
 });

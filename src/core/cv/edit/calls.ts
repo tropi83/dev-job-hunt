@@ -11,6 +11,7 @@ import { writeEditedPage } from "../page.ts";
 import type { MakingProblem } from "../problems.ts";
 import { sectionTypes } from "./blanks.ts";
 import { changeFormat, finishCv } from "./change-cv.ts";
+import type { Changing } from "./file-session.ts";
 import { itemFields, panelFields } from "./item-fields.ts";
 import type { Measurer } from "./measurer.ts";
 import type { Calls } from "./page-server.ts";
@@ -24,7 +25,7 @@ import {
   type View,
 } from "./view.ts";
 
-const askedChange = z.strictObject({ change: changeFormat, revision: z.int() });
+export const scales = { smallest: smallestScale, largest: largestScale };
 
 export interface Editor {
   readonly session: Session;
@@ -33,8 +34,8 @@ export interface Editor {
   /** The sentence of a problem. */
   readonly describe: (problem: EditProblem) => string;
   readonly measurer: Measurer;
-  /** Gives the path of the PDF. */
-  readonly exportCv: (cv: Cv) => Promise<Result<string, MakingProblem>>;
+  /** Gives the path of the PDF. Without it, the page belongs to an application, which has its own. */
+  readonly exportCv?: (cv: Cv) => Promise<Result<string, MakingProblem>>;
   /** What the page says of what would refuse the export, or of nothing. */
   readonly describePage: (problem: MakingProblem | null) => string;
   readonly describeExport: (path: string) => string;
@@ -54,17 +55,8 @@ export function editorCalls({
   function view(accepted = true): View {
     const { problem, ...state } = session.state();
     const { sheet } = writeEditedPage(state.cv, theme);
-    const shown = problem === null ? null : show(problem);
+    const shown = problem && showProblem(problem, describe);
     return { ...state, accepted, sheet, problem: shown };
-  }
-
-  function show(problem: EditProblem): ShownProblem {
-    return {
-      name: problem.name,
-      message: describe(problem),
-      fields: fieldsOf(problem),
-      canTake: "refused" in problem && problem.refused === null,
-    };
   }
 
   const reportOf = (problem: MakingProblem | null): Report => ({
@@ -79,38 +71,28 @@ export function editorCalls({
     return cv.ok ? reportOf(await measurer.check(cv.value)) : null;
   }
 
-  async function exportFile(): Promise<Report> {
+  async function exportFile(
+    make: NonNullable<Editor["exportCv"]>,
+  ): Promise<Report> {
     const cv = await session.finished();
-    if (!cv.ok) {
-      const { message, fields } = show(cv.problem);
-      return { isRight: false, message, fields };
-    }
-    const exported = await exportCv(cv.value);
+    if (!cv.ok) return refusalOf(cv.problem, describe);
+    const exported = await make(cv.value);
     return exported.ok
       ? { ...reportOf(null), message: describeExport(exported.value) }
       : reportOf(exported.problem);
   }
-
-  const after = (act: () => Promise<void>) => async () => {
-    await act();
-    return view();
-  };
 
   return {
     open: () => {
       const { html } = writeEditedPage(session.state().cv, theme);
       const opening: Opening = {
         ...{ ...view(), html, words, plainKeys, itemFields, panelFields },
-        ...{ contactTypes, sectionTypes },
-        scales: { smallest: smallestScale, largest: largestScale },
+        ...{ contactTypes, sectionTypes, scales },
+        isOfApplication: exportCv === undefined,
       };
       return Promise.resolve(opening);
     },
-    change: async (body) => {
-      const { success, data } = askedChange.safeParse(body);
-      if (!success) return null;
-      return view(await session.change(data.change, data.revision));
-    },
+    ...sessionCalls(session, changeFormat, view),
     measure: async () => ({ report: await measure() }),
     fit: async () => {
       const { cv: draft, revision } = session.state();
@@ -121,7 +103,30 @@ export function editorCalls({
       const change = { do: "set", field: "scale", value: fit.scale } as const;
       return view(await session.change(change, revision));
     },
-    export: async () => ({ report: await exportFile() }),
+    ...(exportCv === undefined
+      ? {}
+      : { export: async () => ({ report: await exportFile(exportCv) }) }),
+  };
+}
+
+/** What a page may ask of any file that is open. `view` is what it receives each time. */
+export function sessionCalls<C>(
+  session: Changing<C>,
+  format: z.ZodType<C>,
+  view: (accepted?: boolean) => object,
+): Calls {
+  const asked = z.strictObject({ revision: z.int(), change: z.unknown() });
+  const after = (act: () => Promise<void>) => async () => {
+    await act();
+    return view();
+  };
+  return {
+    change: async (body) => {
+      const { success, data } = asked.safeParse(body);
+      const change = format.safeParse(data?.change);
+      if (!success || !change.success) return null;
+      return view(await session.change(change.data, data.revision));
+    },
     undo: after(session.undo),
     redo: after(session.redo),
     save: after(session.save),
@@ -130,6 +135,35 @@ export function editorCalls({
   };
 }
 
-function fieldsOf(problem: EditProblem | MakingProblem | null) {
-  return problem !== null && "fields" in problem ? problem.fields : [];
+/** What every problem may say. */
+interface AnyProblem {
+  readonly name: string;
+  readonly fields?: readonly string[];
+  /** Only for a file that changed elsewhere: what forbids to take its version, or null. */
+  readonly refused?: object | string | null;
+}
+
+export function showProblem<P extends AnyProblem>(
+  problem: P,
+  describe: (problem: P) => string,
+): ShownProblem {
+  return {
+    name: problem.name,
+    message: describe(problem),
+    fields: fieldsOf(problem),
+    canTake: problem.refused === null,
+  };
+}
+
+/** What an export says when something is not saved. */
+export function refusalOf<P extends AnyProblem>(
+  problem: P,
+  describe: (problem: P) => string,
+): Report {
+  const { message, fields } = showProblem(problem, describe);
+  return { isRight: false, message, fields };
+}
+
+export function fieldsOf(problem: AnyProblem | null): readonly string[] {
+  return problem?.fields ?? [];
 }

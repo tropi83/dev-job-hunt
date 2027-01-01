@@ -9,6 +9,7 @@ node src/cli/main.ts cv export <name> [--json]
 node src/cli/main.ts application list [--json]
 node src/cli/main.ts application preview <name> [--json]
 node src/cli/main.ts application export <name> [--json]
+node src/cli/main.ts application edit <name>
 node src/cli/main.ts skills install [--json]
 node src/cli/main.ts --help
 ```
@@ -54,6 +55,20 @@ another profile and other skills. These changes are in the file `application.jso
 **A skill that your CV does not hold is refused**: add it to your CV first, if it is true. Nothing checks the title, the profile and
 the letter: read them. The export also keeps `letter.txt` when the application has one, and its `export.json` holds the name of the
 application.
+
+`application edit` opens an application in your Google Chrome, as `cv edit` does for a CV, with the same keys. It has three tabs: the CV as it
+will be sent, the letter, and the offer, which is only read.
+
+- On the sheet, you write the title and the profile. The rest is greyed, because it belongs to your CV: **Open your CV** goes there, and what
+  you change there changes all your applications.
+- In the panel, you tick the skills of your CV that you want to show, and move them. A skill that your CV does not hold cannot be added.
+- The size of the text is the one of this application only: `scale` in its `changes`.
+- What differs from your CV is listed, each with a button that takes the one of the CV again. A text that you changed here no longer follows
+  your CV.
+- **Copy** puts the letter in the clipboard. Undo and Redo act on the tab that is shown.
+- **Mark as sent** appears after an export, and writes the date in the application. It sends nothing: you answer the offer yourself.
+
+When you stop it with something that could not be saved, the command says each reason.
 
 `application list` shows each application with its last step, the latest first. One that cannot be read is shown with its problem, and the
 others are shown all the same.
@@ -114,35 +129,36 @@ Some errors add what explains them, never a text of the CV:
 
 ## Names of errors
 
-| Name                       | Code | When                                                           |
-| -------------------------- | ---- | -------------------------------------------------------------- |
-| `unexpected`               | `1`  | an error that the program did not expect                       |
-| `command-unknown`          | `2`  | the command does not exist, or it is missing                   |
-| `arguments-invalid`        | `2`  | an option or an argument is not recognized                     |
-| `data-dir-relative`        | `20` | the path of the data folder is not absolute                    |
-| `data-dir-in-git-repo`     | `20` | the folder is in a git repository, once its links are resolved |
-| `data-dir-not-a-folder`    | `20` | this path is a file, or a link that leads nowhere              |
-| `data-dir-not-writable`    | `20` | the folder exists, but it cannot be written                    |
-| `cv-name-invalid`          | `2`  | the name of a CV is not accepted                               |
-| `cv-not-found`             | `20` | no CV has this name                                            |
-| `cv-already-exists`        | `20` | `cv new` would replace a CV                                    |
-| `cv-unreadable`            | `20` | the file of the CV is not JSON                                 |
-| `cv-invalid`               | `20` | fields of the CV are missing, empty or wrong                   |
-| `cv-version-newer`         | `20` | the CV comes from a newer version of the tool                  |
-| `cv-character-unsupported` | `20` | the fonts of the theme lack a character of the CV              |
-| `cv-too-long`              | `20` | the text leaves the area that the theme gives it               |
-| `cv-text-too-small`        | `20` | the scale of the CV makes its running text smaller than 7.2 pt |
-| `theme-not-found`          | `20` | no theme has this name                                         |
-| `theme-invalid`            | `20` | a file of the theme is missing or refused                      |
-| `browser-not-found`        | `20` | Google Chrome is not installed                                 |
-| `pdf-check-failed`         | `20` | the PDF fails a check: it is not kept                          |
-| `output-locked`            | `20` | another program holds what has to be replaced                  |
-| `application-name-invalid` | `2`  | the name of an application is not accepted                     |
-| `application-not-found`    | `20` | no application has this name                                   |
-| `application-unreadable`   | `20` | the `application.json` of the application is not JSON          |
-| `application-invalid`      | `20` | fields of the application are missing, empty or wrong          |
-| `cv-skill-unknown`         | `20` | an application asks for a skill that its CV does not hold      |
-| `cv-changed-elsewhere`     | `20` | `cv edit` stops, and another program had changed the file      |
+| Name                            | Code | When                                                                        |
+| ------------------------------- | ---- | --------------------------------------------------------------------------- |
+| `unexpected`                    | `1`  | an error that the program did not expect                                    |
+| `command-unknown`               | `2`  | the command does not exist, or it is missing                                |
+| `arguments-invalid`             | `2`  | an option or an argument is not recognized                                  |
+| `data-dir-relative`             | `20` | the path of the data folder is not absolute                                 |
+| `data-dir-in-git-repo`          | `20` | the folder is in a git repository, once its links are resolved              |
+| `data-dir-not-a-folder`         | `20` | this path is a file, or a link that leads nowhere                           |
+| `data-dir-not-writable`         | `20` | the folder exists, but it cannot be written                                 |
+| `cv-name-invalid`               | `2`  | the name of a CV is not accepted                                            |
+| `cv-not-found`                  | `20` | no CV has this name                                                         |
+| `cv-already-exists`             | `20` | `cv new` would replace a CV                                                 |
+| `cv-unreadable`                 | `20` | the file of the CV is not JSON                                              |
+| `cv-invalid`                    | `20` | fields of the CV are missing, empty or wrong                                |
+| `cv-version-newer`              | `20` | the CV comes from a newer version of the tool                               |
+| `cv-character-unsupported`      | `20` | the fonts of the theme lack a character of the CV                           |
+| `cv-too-long`                   | `20` | the text leaves the area that the theme gives it                            |
+| `cv-text-too-small`             | `20` | the scale of the CV makes its running text smaller than 7.2 pt              |
+| `theme-not-found`               | `20` | no theme has this name                                                      |
+| `theme-invalid`                 | `20` | a file of the theme is missing or refused                                   |
+| `browser-not-found`             | `20` | Google Chrome is not installed                                              |
+| `pdf-check-failed`              | `20` | the PDF fails a check: it is not kept                                       |
+| `output-locked`                 | `20` | another program holds what has to be replaced                               |
+| `application-name-invalid`      | `2`  | the name of an application is not accepted                                  |
+| `application-not-found`         | `20` | no application has this name                                                |
+| `application-unreadable`        | `20` | the `application.json` of the application is not JSON                       |
+| `application-invalid`           | `20` | fields of the application are missing, empty or wrong                       |
+| `cv-skill-unknown`              | `20` | an application asks for a skill that its CV does not hold                   |
+| `cv-changed-elsewhere`          | `20` | `cv edit` stops, and another program had changed the file                   |
+| `application-changed-elsewhere` | `20` | `application edit` stops with a change to a file that another program wrote |
 
 ## The data folder
 

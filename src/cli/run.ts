@@ -12,6 +12,7 @@ import type { SkillSource } from "../core/skills/install.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
 import { runList } from "./applications.ts";
 import { findCvAction, runCv } from "./cv.ts";
+import { runEditApplication } from "./edit-application.ts";
 import { runEdit, type EditorPorts } from "./edit.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 import { runInstall } from "./skills.ts";
@@ -58,11 +59,16 @@ export async function run(
     }
     return await runInstall(json, ports);
   }
-  if (command === "cv" && actionName === "edit") {
+  if (
+    (command === "cv" || command === "application") &&
+    actionName === "edit"
+  ) {
     const isTooMuch = json || from !== undefined || others.length > 0;
-    return name === undefined || isTooMuch
-      ? usageError("arguments-invalid", json)
-      : await runEdit(name, ports);
+    if (name === undefined || isTooMuch) {
+      return usageError("arguments-invalid", json);
+    }
+    const edit = command === "cv" ? runEdit : runEditApplication;
+    return await edit(name, ports);
   }
   const action = findCvAction(command, actionName);
   if (action === null) return usageError("command-unknown", json);

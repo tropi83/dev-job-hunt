@@ -88,7 +88,8 @@ In `applications/<name>/`, write two files:
 - `skills`: those that serve the offer, the most useful first. Copy the names and the keywords **exactly** as the CV writes them: the tool
   refuses any other.
 
-Leave out of `changes` what does not have to change. Nothing else of the CV can change: not an experience, not a date.
+Leave out of `changes` what does not have to change. Nothing else of the CV can change: not an experience, not a date. `scale` is the size of
+the text, which the person chooses in the editor: never add it, and never remove it.
 
 ## 5. Write the letter
 
@@ -118,12 +119,19 @@ Then show the person, in your message:
 
 Ask whether all of it is true and suits them. Correct and show it again until they say yes.
 
+They can also correct it by themselves, in their browser. Give them the command, whole, to run in a terminal of their own, because it runs
+until Ctrl+C: `{{tool}} application edit <name>`. Never run it yourself.
+
+They may have changed the application since you wrote it. **Before you change it again, read its files again**, and keep what they wrote.
+
 ## 7. Export
 
 Only after their yes, run `{{tool}} application export <name>`. Give the path of the folder: it holds the PDF, and `letter.txt`.
 Remind them that nothing has been sent: they answer the offer themselves.
 
 ## 8. Follow it
+
+The editor may have marked the application as sent already: read its file first.
 
 When the person says what happened, and never before, add a step at the end of `steps`, with its date: `sent`, `interview`, `accepted`, `refused`, or
 `dropped` when they give up. Never remove a step. Then show them `{{tool}} application list`.

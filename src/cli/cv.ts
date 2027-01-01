@@ -1,5 +1,4 @@
 import { createCv, type NewCv } from "../core/cv/create-cv.ts";
-import type { EditProblem } from "../core/cv/edit/session.ts";
 import { exportCv, type Exporter } from "../core/cv/export-cv.ts";
 import { previewCv } from "../core/cv/preview-cv.ts";
 import {
@@ -8,7 +7,7 @@ import {
   type ApplyingProblem,
 } from "../core/jobs/make-application.ts";
 import type { Result } from "../core/result.ts";
-import { cvReport, problemReport } from "../messages/en.ts";
+import { cvReport, problemReport, type AnyProblem } from "../messages/en.ts";
 import { inDataFolder } from "./data-folder.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 import type { Ports } from "./run.ts";
@@ -64,10 +63,7 @@ export async function runCv(
   });
 }
 
-export function problemOutcome(
-  problem: ApplyingProblem | EditProblem,
-  json: boolean,
-): Outcome {
+export function problemOutcome(problem: AnyProblem, json: boolean): Outcome {
   const { name, ...details } = problem;
   const isUsage =
     name === "cv-name-invalid" || name === "application-name-invalid";

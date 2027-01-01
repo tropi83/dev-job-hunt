@@ -20,11 +20,11 @@ function editorWith(
   return {
     folder: "/tool/page",
     openBrowser: inventedBrowser(),
-    servePage: async ({ folder, calls }) => {
+    servePage: async ({ folder, calls, first = "" }) => {
       assert.equal(folder, "/tool/page");
       await use((name, body) => calls[name]?.(body) ?? assert.fail());
       return {
-        address: "http://127.0.0.1:1/#secret",
+        address: `http://127.0.0.1:1/${first}#secret`,
         close: () => {
           said.push("closed");
           return Promise.resolve();
@@ -116,10 +116,13 @@ interface Scenario {
 }
 
 // One scenario for each error name: tsc refuses a name nobody tests. main.test.ts holds the
-// scenario of "unexpected", which only main.ts can meet. "cv-changed-elsewhere" has its own below:
-// only `cv edit` gives it, and it has no JSON.
+// scenario of "unexpected", which only main.ts can meet. Those of a file that changed elsewhere have
+// their own below: only the editor gives them, and it has no JSON.
 const scenarios: Record<
-  Exclude<ErrorName, "unexpected" | "cv-changed-elsewhere">,
+  Exclude<
+    ErrorName,
+    "unexpected" | "cv-changed-elsewhere" | "application-changed-elsewhere"
+  >,
   Scenario
 > = {
   "command-unknown": { args: ["fly"], exitCode: exitCodes.usage },
@@ -640,6 +643,10 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["application"], "command-unknown"],
     [["application", "new", "workshop"], "command-unknown"],
     [["application", "export"], "arguments-invalid"],
+    [["application", "edit", "workshop"], "arguments-invalid"],
+    [["application", "edit"], "arguments-invalid"],
+    [["application", "edit", "a", "b"], "arguments-invalid"],
+    [["application", "edit", "a", "--from", "web"], "arguments-invalid"],
     [["application", "list", "workshop"], "arguments-invalid"],
     [["application", "list", "--from", "web"], "arguments-invalid"],
     [["skills"], "command-unknown"],
@@ -739,6 +746,164 @@ test("cv edit opens nothing for a CV or a theme that it cannot read", async () =
     assert.equal(exitCode, exitCodes.problemFound);
     assert.notEqual(stderr, "");
   }
+  assert.deepEqual(said, []);
+});
+
+const workshop = "/data/applications/workshop";
+const editWorkshop = ["application", "edit", "workshop"];
+
+const writeLabel = (value: string, revision = 0) => ({
+  change: { do: "write", field: "basics.label", value },
+  revision,
+});
+
+/** A machine with the application "workshop", and what somebody does in its editor. */
+function machineToEdit(
+  use?: (
+    ask: (name: string, body?: unknown) => Promise<unknown>,
+    ports: Ports,
+  ) => unknown,
+  said: string[] = [],
+  application: object = exampleApplication,
+): Ports {
+  const ports: Ports = {
+    ...machineWithApplication(JSON.stringify(application)),
+    editor: editorWith(
+      (ask) => use?.((name, body = {}) => ask(name, body), ports),
+      said,
+    ),
+  };
+  return ports;
+}
+
+test("application edit opens the page of the application, and saves what is changed", async () => {
+  const said: string[] = [];
+  const ports = machineToEdit(async (ask) => {
+    await ask("application/change", writeLabel("Tester"));
+    await ask("letter/change", { change: "Dear team", revision: 0 });
+  }, said);
+  assert.deepEqual(await run(editWorkshop, ports), {
+    ...{ exitCode: exitCodes.ok, stdout: "Everything is saved.\n", stderr: "" },
+  });
+  const [address = "", ...after] = said;
+  const page = "http://127.0.0.1:1/application.html#secret";
+  assert.ok(address.startsWith(`Editing workshop: ${page}\n`));
+  assert.deepEqual(after, [`opened ${page}`, "closed"]);
+  const saved = await ports.disk.readText(`${workshop}/application.json`);
+  assert.match(String(saved), /"label": "Tester"/u);
+  const letter = await ports.disk.readText(`${workshop}/letter.txt`);
+  assert.equal(letter, "Dear team");
+});
+
+test("application edit writes nothing by being opened, even when a file changes meanwhile", async () => {
+  const ports = machineToEdit(async (ask, { disk }) => {
+    await ask("application/open");
+    await ask("letter/open");
+    await disk.replaceFile(`${workshop}/letter.txt`, "From Claude");
+  });
+  const { exitCode } = await run(editWorkshop, ports);
+  assert.equal(exitCode, exitCodes.ok);
+  const { disk } = ports;
+  assert.equal(
+    await disk.readText(`${workshop}/application.json`),
+    JSON.stringify(exampleApplication),
+  );
+  assert.equal(await disk.readText(`${workshop}/letter.txt`), "From Claude");
+});
+
+test("application edit says each thing that it could not save", async () => {
+  const ports = machineToEdit(async (ask, { disk }) => {
+    await ask("application/change", writeLabel(""));
+    await disk.replaceFile(`${workshop}/letter.txt`, "From Claude");
+    await ask("letter/change", { change: "Mine", revision: 0 });
+    await ask("open");
+    await ask("change", setLabel(""));
+  });
+  const { exitCode, stdout, stderr } = await run(editWorkshop, ports);
+  assert.deepEqual([exitCode, stdout], [exitCodes.problemFound, ""]);
+  assert.match(
+    stderr,
+    /^Some fields of the application.*\n {2}changes\.label/u,
+  );
+  assert.match(stderr, /^Another program changed.*\n {2}letter\.txt$/mu);
+  assert.match(stderr, /^Some fields of the CV.*\n {2}basics\.label$/mu);
+  const letter = await ports.disk.readText(`${workshop}/letter.txt`);
+  assert.equal(letter, "From Claude");
+});
+
+test("an export made from the editor is the one of application export", async () => {
+  const filesAfter = async (args: string[], ports: Ports) => {
+    await ports.disk.replaceFile(`${workshop}/letter.txt`, "Dear team");
+    const outcome = await run(args, ports);
+    assert.equal(outcome.exitCode, exitCodes.ok, outcome.stderr);
+    const files: [string, unknown][] = [];
+    for (const folder of await ports.disk.readNames("/data/exports")) {
+      for (const name of ["export.json", "letter.txt"]) {
+        const path = `/data/exports/${folder}/${name}`;
+        files.push([path, await ports.disk.readText(path)]);
+      }
+    }
+    return files;
+  };
+  const exported = await filesAfter(
+    ["application", "export", "workshop"],
+    machineToEdit(),
+  );
+  assert.equal(exported.length, 2);
+  const editor = machineToEdit((ask) => ask("application/export"));
+  assert.deepEqual(await filesAfter(editWorkshop, editor), exported);
+});
+
+test("an application is sent on the date of the machine, even just after midnight", async () => {
+  const ports = machineToEdit(async (ask) => {
+    await ask("application/export");
+    await ask("application/send");
+  });
+  const now = () => new Date(2027, 0, 5, 0, 3);
+  await run(editWorkshop, { ...ports, now });
+  const saved = await ports.disk.readText(`${workshop}/application.json`);
+  const { steps } = JSON.parse(String(saved)) as typeof exampleApplication;
+  assert.deepEqual(steps.at(-1), { on: "2027-01-05", state: "sent" });
+});
+
+test("application edit opens with a skill that the CV does not hold, to remove it", async () => {
+  const skills = [{ name: "Tools", keywords: ["Invented", "Git"] }];
+  const ports = machineToEdit(
+    async (ask) => {
+      const change = { do: "leave", group: 0, skill: 0 };
+      await ask("application/change", { change, revision: 0 });
+    },
+    [],
+    { ...exampleApplication, changes: { skills } },
+  );
+  assert.equal((await run(editWorkshop, ports)).exitCode, exitCodes.ok);
+  const saved = await ports.disk.readText(`${workshop}/application.json`);
+  assert.doesNotMatch(String(saved), /Invented/u);
+});
+
+test("application edit opens nothing when something is missing", async () => {
+  const said: string[] = [];
+  const nobody = () => undefined;
+  const wrong: [Ports, RegExp][] = [
+    [machineToEdit(nobody, said, {}), /^Some fields of the application/u],
+    [
+      machineToEdit(nobody, said, { ...exampleApplication, cv: "absent" }),
+      /^No CV has this name/u,
+    ],
+  ];
+  const ports = machineToEdit(nobody, said);
+  const none = { openBrowser: () => Promise.resolve(null) };
+  const without = { ...ports, editor: { ...ports.editor, ...none } };
+  wrong.push([without, /^Google Chrome/u]);
+  for (const [machine, sentence] of wrong) {
+    const { exitCode, stderr } = await run(editWorkshop, machine);
+    assert.equal(exitCode, exitCodes.problemFound);
+    assert.match(stderr, sentence);
+  }
+  const absent = await run(["application", "edit", "absent"], ports);
+  assert.match(absent.stderr, /^No application has this name/u);
+  const { exitCode } = await run(["application", "edit", "My Job"], ports);
+  assert.equal(exitCode, exitCodes.usage);
   assert.deepEqual(said, []);
 });
 

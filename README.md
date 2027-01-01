@@ -5,8 +5,8 @@ applications. Their data stays on their machine, except [what they let Claude re
 
 **State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv edit` changes it on its sheet, in
 your browser, `cv preview` shows its PDF, and `cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts
-offers, and another one adapts a CV to an offer and writes the letter. Next: the applications in the editor, the France Travail API and
-the dashboard.
+offers, and another one adapts a CV to an offer and writes the letter, which you correct with `application edit`. Next: the France Travail
+API and the dashboard.
 
 ## Install
 
@@ -57,6 +57,14 @@ Then open [Claude Code](https://code.claude.com/docs) in the folder of your data
   Welcome to the Jungle, Indeed and APEC do not accept programs: paste the offers you like there, and they are sorted with the others.
 - **Give it an offer, and ask to prepare the application.** It shows you the title, the profile and the letter before any export: **read
   them, the tool cannot check that they are true**. It never sends anything for you.
+
+To correct an application yourself, its title, its profile, its skills or its letter, open it by its name:
+
+```
+node src/cli/main.ts application edit <name>
+```
+
+It opens in your browser, as your CV does, with the offer beside it.
 
 Run `skills install` again after each update of the tool or of Node, or if you move the tool.
 

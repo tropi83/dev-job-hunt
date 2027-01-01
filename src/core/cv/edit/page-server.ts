@@ -13,4 +13,6 @@ export interface PageServer {
 export type ServePage = (page: {
   readonly folder: string;
   readonly calls: Calls;
+  /** The file that the address opens, `index.html` without it. */
+  readonly first?: string;
 }) => Promise<PageServer>;

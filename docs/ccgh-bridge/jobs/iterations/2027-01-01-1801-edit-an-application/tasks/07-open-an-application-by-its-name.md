@@ -1,12 +1,12 @@
 ---
 title: Open an application by its name
 order: 7
-issue: null
+issue: 112
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 119
+  merged_at: 2027-01-01T21:07:54Z
+  synced_at: 2027-01-01T21:08:11.439Z
 ---
 
 # Open an application by its name

@@ -1,12 +1,12 @@
 ---
 title: Add the letter, the offer and the CV
 order: 6
-issue: null
+issue: 111
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 118
+  merged_at: 2027-01-01T20:58:34Z
+  synced_at: 2027-01-01T20:58:48.567Z
 ---
 
 # Add the letter, the offer and the CV
