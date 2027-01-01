@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { exampleApplication } from "../../testing/application.ts";
 import { memoryDisk } from "../../testing/memory-disk.ts";
 import { dataPaths } from "../cv/data-paths.ts";
+import { exampleCv } from "../cv/example.ts";
 import { readApplication } from "./application.ts";
 import { loadApplication } from "./load-application.ts";
 
@@ -33,12 +34,39 @@ test("an offer without an address, and a CV without a change, are accepted", () 
   assert.ok(readApplication(JSON.stringify(simple)).ok);
 });
 
-test("only the title, the profile and the skills can change", () => {
-  for (const field of ["sections", "work", "education", "contacts"]) {
+test("an application may hold any part of the sheet, as the CV writes it", () => {
+  const { firstName, lastName, contacts } = exampleCv.basics;
+  const whole = {
+    ...{ firstName, lastName, contacts, contactsTitle: null, summary: null },
+    sections: exampleCv.sections,
+    order: ["work", "skills"],
+    added: ["Invented Tool"],
+  };
+  const content = JSON.stringify({ ...exampleApplication, changes: whole });
+  const result = readApplication(content);
+  assert.ok(result.ok);
+  assert.deepEqual(result.value.changes, whole);
+});
+
+test("what belongs to the CV alone cannot change", () => {
+  for (const field of ["language", "theme", "version", "from", "work"]) {
     assert.deepEqual(
-      fieldsRefusedIn({ changes: { ...changes, [field]: [] } }),
+      fieldsRefusedIn({ changes: { ...changes, [field]: "web" } }),
       [`changes.${field}`],
     );
+  }
+});
+
+test("a part is there once, and the skills in one form only", () => {
+  const [skills, work] = exampleCv.sections;
+  const wrong: [object, string][] = [
+    [{ sections: [work, work] }, "changes.sections[1].type"],
+    [{ ...changes, sections: [skills] }, "changes.skills"],
+    [{ order: ["work", "work"] }, "changes.order"],
+    [{ order: ["jobs"] }, "changes.order[0]"],
+  ];
+  for (const [change, field] of wrong) {
+    assert.deepEqual(fieldsRefusedIn({ changes: change }), [field]);
   }
 });
 

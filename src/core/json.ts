@@ -34,3 +34,15 @@ export function fieldPath(path: readonly PropertyKey[]): string {
     .join("");
   return text === "" ? "(root)" : text.replace(/^\./u, "");
 }
+
+/** Whether two contents of a JSON file are the same, whatever the order of their keys. */
+export function isSame(one: unknown, other: unknown): boolean {
+  return JSON.stringify(inOrder(one)) === JSON.stringify(inOrder(other));
+}
+
+function inOrder(it: unknown): unknown {
+  if (Array.isArray(it)) return it.map(inOrder);
+  if (typeof it !== "object" || it === null) return it;
+  const entries = Object.entries(it).toSorted(([a], [b]) => (a < b ? -1 : 1));
+  return Object.fromEntries(entries.map(([key, own]) => [key, inOrder(own)]));
+}
