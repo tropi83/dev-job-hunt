@@ -1,7 +1,7 @@
 ---
 title: Keep whole parts in an application
 order: 1
-issue: null
+issue: 123
 github:
   state: null
   pr: null

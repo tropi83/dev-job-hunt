@@ -1,7 +1,7 @@
 ---
 title: Choose and add skills in one list
 order: 4
-issue: null
+issue: 126
 github:
   state: null
   pr: null

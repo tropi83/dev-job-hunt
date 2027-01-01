@@ -1,7 +1,7 @@
 ---
 title: Compare an application with its CV
 order: 2
-issue: null
+issue: 124
 github:
   state: null
   pr: null

@@ -1,7 +1,7 @@
 ---
 title: Put a skill of an application in the CV
 order: 5
-issue: null
+issue: 127
 github:
   state: null
   pr: null
