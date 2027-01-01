@@ -4,9 +4,9 @@ order: 1
 issue: 69
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 71
+  merged_at: 2027-01-01T11:01:10Z
+  synced_at: 2027-01-01T11:01:26.165Z
 ---
 
 # Refuse without a list
