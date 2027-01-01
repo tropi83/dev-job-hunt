@@ -73,8 +73,14 @@ export interface ApplicationWords extends EditorWords {
   readonly changing: Readonly<Record<Part, string>>;
   readonly skills: string;
   readonly unknownSkills: string;
-  readonly leftSkills: string;
+  readonly keepSkill: string;
+  /** Said of what the CV does not hold. */
+  readonly notInCv: string;
   readonly leaveGroup: string;
+  readonly addSkill: string;
+  readonly addGroup: string;
+  readonly groupName: string;
+  readonly firstSkill: string;
   readonly send: string;
   readonly sendNote: string;
   readonly sentOn: string;

@@ -300,32 +300,77 @@ test("a skill and a group move, and the keyboard stays on them", async (t) => {
   await until(() => saved().changes.skills?.[0]?.name === "Tools", "a group");
   await press(`Tools: ${words.leaveGroup}`);
   await until(() => saved().changes.skills?.length === 1, "without it");
-  await page
-    .getByRole("button", { name: `Languages: ${words.leaveGroup}` })
-    .and(page.locator(":disabled"))
-    .waitFor();
   await page.click("#undo");
   await until(() => saved().changes.skills?.length === 2, "undone");
 });
 
-test("the last skill cannot be left out", async (t) => {
+test("the last skill can be left out, and brings its part back", async (t) => {
   const changes = { skills: [{ name: "Tools", keywords: ["Git"] }] };
-  const { page } = await edit(t, { changes });
+  const { page, sheet, saved } = await edit(t, { changes });
   const git = page.locator("#skills").getByLabel("Git", { exact: true });
-  assert.deepEqual(
-    [await git.isChecked(), await git.isDisabled()],
-    [true, true],
-  );
+  await git.click();
+  await until(() => saved().changes.order?.length === 7, "without its part");
+  assert.equal(await sheet.locator(".cv-keyword").count(), 0);
+  assert.equal(await git.isChecked(), false);
+  await git.click();
+  await until(() => keywordsOf(saved())?.[0]?.join() === "Git", "it is back");
+  assert.equal(saved().changes.order, undefined);
 });
 
-test("a skill that the CV no longer holds is shown first, and removed by its button", async (t) => {
-  const changes = { skills: [{ name: "Tools", keywords: ["Gone", "Git"] }] };
+const addedTo = ({ changes }: Application) =>
+  (changes.added ?? []).map(lettersOf).join();
+
+test("a refused skill is shown first, and its buttons keep it or remove it", async (t) => {
+  const changes = {
+    skills: [{ name: "Tools", keywords: ["Gone", "Lost", "Git"] }],
+  };
   const { page, sheet, saved, press } = await edit(t, { changes });
   await page.getByText(words.unknownSkills).waitFor();
   await sheet.getByText("Gone").waitFor();
   await press(`Gone: ${words.remove}`);
+  await until(() => keywordsOf(saved())?.[0]?.join() === "Lost,Git", "removed");
+  await press(`Lost: ${words.keepSkill}`);
   await page.getByText(words.unknownSkills).waitFor({ state: "detached" });
-  assert.deepEqual(keywordsOf(saved()), [["Git"]]);
+  await until(() => addedTo(saved()) === "Lost", "kept");
+  await page.locator("#skills").getByText(words.notInCv).waitFor();
+});
+
+test("skills are added one after the other with the keyboard, and a group too", async (t) => {
+  const { page, sheet, saved, press, disk } = await edit(t);
+  const before = disk.files.get(cvPath);
+  const skills = page.locator("#skills");
+  const field = skills.getByLabel(`Tools: ${words.addSkill}`, { exact: true });
+  await field.fill("Invented Tool");
+  await field.press("Enter");
+  await sheet.getByText("Invented Tool", { exact: true }).waitFor();
+  await field.and(page.locator(":focus")).waitFor();
+  assert.equal(await field.inputValue(), "");
+  await page.keyboard.type("Another Tool");
+  await page.keyboard.press("Enter");
+  await until(() => saved().changes.added?.length === 2, "two skills");
+  await skills.getByText(words.notInCv).nth(1).waitFor();
+  await press(`Another Tool: ${words.remove}`);
+  await until(() => addedTo(saved()) === "Invented Tool", "one");
+
+  await skills.getByLabel(words.groupName, { exact: true }).fill("Methods");
+  await skills.getByLabel(words.firstSkill, { exact: true }).fill("Pairing");
+  await press(words.addGroup);
+  await until(() => saved().changes.skills?.length === 3, "a group");
+  assert.deepEqual(saved().changes.skills?.at(-1), {
+    ...{ name: "Methods", keywords: ["Pairing"] },
+  });
+  assert.equal(disk.files.get(cvPath), before);
+});
+
+test("what is typed in the panel stays there when the list changes", async (t) => {
+  const { page, saved } = await edit(t);
+  const skills = page.locator("#skills");
+  const field = skills.getByLabel(`Tools: ${words.addSkill}`, { exact: true });
+  await field.fill("Inven");
+  await skills.getByLabel("Git", { exact: true }).click();
+  await until(() => saved().changes.skills !== undefined, "left out");
+  await skills.locator("input:not(:checked)").first().waitFor();
+  assert.equal(await field.inputValue(), "Inven");
 });
 
 test("a click on a skill of the sheet goes to this skill in the panel", async (t) => {

@@ -312,3 +312,18 @@ test("a file that is broken, or that starts from another CV, cannot be taken", a
   await keepMine();
   assert.deepEqual([saved().cv, saved().changes.label], ["web", "Tester"]);
 });
+
+test("a skill that is refused is kept by the person, and then it is theirs", async () => {
+  const gone = [{ name: "Tools", keywords: ["Gone", "Lost", "Git"] }];
+  const { ask, saved } = await opened({ skills: gone });
+  assert.equal(await ask({ do: "keep", skill: "git" }), false);
+  assert.equal(await ask({ do: "keep", skill: "gone" }), true);
+  assert.deepEqual(saved().changes, { skills: gone, added: ["Gone"] });
+  assert.equal(await ask({ do: "keep", skill: "gone" }), false);
+  await ask({ do: "leave", group: 0, skill: 0 });
+  assert.deepEqual(saved().changes, {
+    skills: [{ name: "Tools", keywords: ["Lost", "Git"] }],
+  });
+  await ask({ do: "addSkill", group: "Tools", skill: "Invented Tool" });
+  assert.deepEqual(saved().changes.added, ["Invented Tool"]);
+});
