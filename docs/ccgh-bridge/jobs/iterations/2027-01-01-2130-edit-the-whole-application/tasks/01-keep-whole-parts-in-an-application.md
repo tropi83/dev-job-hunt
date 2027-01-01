@@ -4,9 +4,9 @@ order: 1
 issue: 123
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 131
+  merged_at: 2027-01-01T22:31:27Z
+  synced_at: 2027-01-01T22:31:43.859Z
 ---
 
 # Keep whole parts in an application
