@@ -4,19 +4,22 @@ import { exampleApplication } from "../../../testing/application.ts";
 import { memoryDisk } from "../../../testing/memory-disk.ts";
 import { dataPaths } from "../../cv/data-paths.ts";
 import { exampleCv } from "../../cv/example.ts";
-import type { Cv } from "../../cv/format.ts";
+import type { Cv, Section } from "../../cv/format.ts";
+import { adaptAnyway } from "../adapt-cv.ts";
 import type { Application, Changes } from "../application.ts";
 import {
   applicationChange,
-  differences,
   type ApplicationChange,
 } from "./change-application.ts";
+import { differingParts } from "./compare.ts";
 import { openApplication } from "./session.ts";
 
 const path = "/data/applications/workshop/application.json";
 const cvPath = "/data/cvs/web.json";
 const paths = dataPaths("/data", "linux");
 const { label, summary, skills } = exampleApplication.changes;
+const job = "sections[1].items[0]";
+const line = `${job}.highlights[1]`;
 
 async function opened(changes: Changes = {}, cv: Cv = exampleCv) {
   const content = JSON.stringify({ ...exampleApplication, changes });
@@ -26,11 +29,15 @@ async function opened(changes: Changes = {}, cv: Cv = exampleCv) {
   const saved = () => JSON.parse(String(disk.files.get(path))) as Application;
   const { change, state } = session.value;
   const ask = (asked: ApplicationChange) => change(asked, state().revision);
-  const write = (
-    field: Extract<ApplicationChange, { do: "write" }>["field"],
-    value: string,
-  ) => ask({ do: "write", field, value });
-  return { ...session.value, disk, content, saved, ask, write };
+  const write = (field: string, value: string) =>
+    ask({ do: "set", field, value });
+  /** What the sheet shows of a part. */
+  const shown = <T extends Section["type"]>(type: T) => {
+    const { sections } = adaptAnyway(session.value.cv(), state().value.changes);
+    return sections.find((it) => it.type === type) as
+      Extract<Section, { type: T }> | undefined;
+  };
+  return { ...session.value, disk, content, saved, ask, write, shown };
 }
 
 test("an application, or a CV, that cannot be read is not opened", async () => {
@@ -53,53 +60,87 @@ test("an application, or a CV, that cannot be read is not opened", async () => {
   );
 });
 
-test("the file is left alone until something changes", async () => {
-  const { disk, content, save, state } = await opened();
+test("the file is left alone until something changes, even one that could be shorter", async () => {
+  const same = { label: exampleCv.basics.label, scale: exampleCv.scale };
+  const { disk, content, save, state, write, saved } = await opened(same);
   await save();
   assert.equal(disk.files.get(path), content);
   assert.deepEqual([state().problem, state().canUndo], [null, false]);
+  await write("basics.firstName", "Dominique");
+  assert.deepEqual(saved().changes, { firstName: "Dominique" });
 });
 
-test("the first change of the profile copies it, and the title is written alone", async () => {
-  const { write, saved } = await opened();
+test("a text of the sheet is written in the application, with its part, and never in the CV", async () => {
+  const { disk, write, saved } = await opened();
+  const before = disk.files.get(cvPath);
   await write("basics.summary.text", " At  ease ");
   const { title } = exampleCv.basics.summary ?? assert.fail();
   assert.deepEqual(saved().changes, { summary: { title, text: "At ease" } });
-  await write("basics.label", "Tester");
-  assert.deepEqual(saved().changes, {
-    ...{ summary: { title, text: "At ease" }, label: "Tester" },
+  await write(line, "Wrote every test");
+  const { sections = [], ...others } = saved().changes;
+  assert.deepEqual(Object.keys(others), ["summary"]);
+  assert.deepEqual(
+    sections.map(({ type }) => type),
+    ["work"],
+  );
+  assert.equal(disk.files.get(cvPath), before);
+  assert.deepEqual(saved(), {
+    ...exampleApplication,
+    changes: saved().changes,
   });
 });
 
-test("all that is not the changes stays as it was, whatever is asked", async () => {
-  const { ask, write, saved } = await opened();
-  const actions: ApplicationChange[] = [
-    { do: "write", field: "basics.summary.title", value: "About me" },
-    { do: "resize", scale: 0.9 },
-    { do: "leave", group: 0 },
-    { do: "tick", skill: "sql" },
-    { do: "moveGroup", from: 0, to: 1 },
-    { do: "restore", what: "summary" },
-  ];
-  await write("basics.label", "Tester");
-  for (const action of actions) assert.ok(await ask(action), action.do);
-  const { changes } = saved();
-  assert.deepEqual(saved(), { ...exampleApplication, changes });
-  assert.deepEqual(Object.keys(changes).toSorted(), [
-    ...["label", "scale", "skills"],
-  ]);
+test("lines, experiences and parts are added, moved and removed", async () => {
+  const { ask, write, saved, shown } = await opened();
+  await ask({ do: "add", list: `${job}.highlights`, at: 0 });
+  assert.equal(saved().changes.sections, undefined);
+  assert.equal(shown("work")?.items[0]?.highlights?.[0], "");
+  await write(`${job}.highlights[0]`, "Invented line");
+  await ask({ do: "move", list: "sections[1].items", from: 0, to: 1 });
+  const moved = shown("work")?.items.at(1);
+  assert.equal(moved?.highlights?.[0], "Invented line");
+  assert.equal(moved.highlights.length, 3);
+  await ask({ do: "remove", field: "sections[2]" });
+  assert.equal(shown("projects"), undefined);
+  assert.equal(saved().changes.order?.includes("projects"), false);
+  await ask({ do: "remove", field: "basics.summary" });
+  assert.equal(saved().changes.summary, null);
 });
 
-test("a page cannot ask for anything else", () => {
+test("a part that was not changed follows the CV, and one that becomes the same again too", async () => {
+  const { disk, readCv, write, shown, saved } = await opened();
+  await write(line, "Wrote every test");
+  const title = { "sections[1].title": "Jobs", "sections[2].title": "Works" };
+  const sections = exampleCv.sections.map((it, index) => {
+    const now = Object.entries(title)[index - 1]?.[1];
+    return now === undefined ? it : { ...it, title: now };
+  });
+  disk.files.set(cvPath, JSON.stringify({ ...exampleCv, sections }));
+  await readCv();
+  assert.equal(shown("work")?.title, "Experience");
+  assert.equal(shown("projects")?.title, "Works");
+  await write("sections[1].title", "Jobs");
+  const own = exampleCv.sections[1];
+  assert.ok(own?.type === "work");
+  await write(line, own.items[0]?.highlights?.[1] as string);
+  assert.deepEqual(saved().changes, {});
+});
+
+test("what belongs to the CV alone is refused, and no call can name anything else", async () => {
+  const { write, disk } = await opened();
+  const before = [...disk.files];
+  for (const field of ["language", "theme", "version", "from", "$schema"]) {
+    assert.equal(await write(field, "fr"), false, field);
+  }
+  assert.equal(await write("sections[1].type", "other"), false);
+  assert.deepEqual([...disk.files], before);
   const wrong = [
-    { do: "write", field: "basics.firstName", value: "x" },
-    { do: "write", field: "sections[1].title", value: "x" },
-    { do: "write", field: "basics.label", value: 1 },
-    { do: "restore", what: "steps" },
-    { do: "resize", scale: 2 },
+    { do: "write", field: "basics.label", value: "x" },
+    { do: "set", field: "basics.label", value: "x", path: "/etc" },
+    { do: "restore" },
+    { do: "putBack", field: 1 },
     { do: "tick", skill: ["Git"] },
     { do: "send", on: "2027-01-04" },
-    { do: "set", field: "basics.label", value: "x" },
   ];
   for (const asked of wrong) {
     assert.ok(
@@ -109,52 +150,123 @@ test("a page cannot ask for anything else", () => {
   }
 });
 
-test("a title that is emptied is a problem, and the file keeps the last one", async () => {
+test("a text that is emptied is a problem, and the file keeps the last one", async () => {
   const { write, state, saved } = await opened();
   await write("basics.label", "Tester");
   await write("basics.label", "");
   assert.deepEqual(state().problem, {
     name: "application-invalid",
-    fields: ["changes.label"],
+    fields: ["basics.label"],
   });
   assert.equal(saved().changes.label, "Tester");
+  await write("basics.label", "Developer");
+  await write(`${job}.position`, "");
+  const { problem } = state();
+  assert.ok(problem?.name === "application-invalid");
+  assert.deepEqual(problem.fields, [`${job}.position`]);
 });
 
 test("a profile is added to an application whose CV has none, and only then", async () => {
   const { summary: own, ...basics } = exampleCv.basics;
   assert.ok(own);
   const it = await opened({}, { ...exampleCv, basics });
-  const text = { do: "write", field: "basics.summary.text" } as const;
-  assert.equal(await it.ask({ ...text, value: "x" }), false);
-  assert.equal(await it.ask({ do: "addSummary" }), true);
+  const add = { do: "add", list: "basics.summary" } as const;
+  assert.equal(await it.ask(add), true);
   assert.equal(it.state().problem?.name, "application-invalid");
   await it.write("basics.summary.title", "Profile");
   await it.write("basics.summary.text", "At ease");
   assert.deepEqual(it.saved().changes.summary, {
     ...{ title: "Profile", text: "At ease" },
   });
-  const other = await opened();
-  assert.equal(await other.ask({ do: "addSummary" }), false);
+  assert.equal(await (await opened()).ask(add), false);
 });
 
-test("what differs from the CV is known, and can be taken back", async () => {
-  const all = { label, summary, skills, scale: 0.9 };
-  const { ask, state } = await opened(all);
-  const now = () => differences(state().value.changes, exampleCv);
-  assert.deepEqual(now(), ["label", "summary", "skills", "scale"]);
-  for (const what of now()) await ask({ do: "restore", what });
-  assert.deepEqual([now(), state().value.changes], [[], {}]);
-  const same = { label: exampleCv.basics.label, scale: 1 };
-  assert.deepEqual(differences(same, exampleCv), []);
+test("each part that differs can be taken from the CV again", async () => {
+  const { ask, state, write, saved } = await opened({
+    ...{ label, summary, skills, scale: 0.9, contacts: [] },
+    firstName: "Dominique",
+  });
+  await write(line, "Wrote every test");
+  await ask({ do: "move", list: "sections", from: 0, to: 3 });
+  const now = () =>
+    differingParts(
+      exampleCv,
+      adaptAnyway(exampleCv, state().value.changes),
+    ).map(({ what }) => what);
+  assert.deepEqual(now().toSorted(), [
+    ...["contacts", "firstName", "label", "order", "scale"],
+    ...["skills", "summary", "work"],
+  ]);
+  for (const what of now()) assert.ok(await ask({ do: "restore", what }), what);
+  assert.deepEqual([now(), saved().changes], [[], {}]);
+  for (const what of ["work", "steps", "language"]) {
+    assert.equal(await ask({ do: "restore", what }), false);
+  }
+});
+
+test("one text is taken from the CV again, and the others stay", async () => {
+  const { ask, write, saved, shown } = await opened();
+  await write(line, "Wrote every test");
+  await write(`${job}.position`, "Developer");
+  await ask({ do: "restoreText", field: line });
+  assert.equal(
+    shown("work")?.items[0]?.highlights?.[1],
+    "Wrote the end-to-end tests of the customer area",
+  );
+  assert.equal(shown("work")?.items[0]?.position, "Developer");
+  await ask({ do: "restoreText", field: `${job}.position` });
+  assert.deepEqual(saved().changes, {});
+  for (const field of [line, "basics", "nothing"]) {
+    assert.equal(await ask({ do: "restoreText", field }), false);
+  }
+});
+
+test("what was left out goes back where it was", async () => {
+  const { ask, saved } = await opened();
+  const fields = [
+    ...[line, `${job}.location`, `${job}.highlights[0]`],
+    ...["sections[3]", "sections[2]", "basics.summary", "basics.contacts[1]"],
+  ];
+  for (const field of fields) {
+    assert.ok(await ask({ do: "remove", field }), field);
+  }
+  // Two parts are gone: on the sheet, this line has another field than in the CV.
+  assert.ok(await ask({ do: "remove", field: "sections[5].lines[0]" }));
+  for (const field of ["sections[7].lines[0]", ...fields]) {
+    assert.notDeepEqual(saved().changes, {});
+    assert.ok(await ask({ do: "putBack", field }), field);
+  }
+  assert.deepEqual(saved().changes, {});
+  assert.equal(await ask({ do: "putBack", field: line }), false);
+});
+
+test("what is written among the skills is a skill that the person adds", async () => {
+  const gone = [{ name: "Tools", keywords: ["Gone", "Git"] }];
+  const { ask, write, saved, state } = await opened({ skills: gone });
+  const keyword = "sections[0].items[0].keywords[1]";
+  await write(keyword, "Invented Tool");
+  assert.deepEqual(saved().changes.added, ["Invented Tool"]);
+  await write(keyword, "Invented Tool 2");
+  assert.deepEqual(saved().changes.added, ["Invented Tool 2"]);
+  // One that was refused before is not confirmed by a change elsewhere.
+  await write("sections[0].title", "My tools");
+  assert.deepEqual(saved().changes.added, ["Invented Tool 2"]);
+  assert.equal(saved().changes.skills, undefined);
+  await write(keyword, "sql");
+  assert.equal("added" in saved().changes, false);
+  await ask({ do: "restore", what: "skills" });
+  assert.deepEqual(state().value.changes, {});
 });
 
 test("Undo brings back the exact application before", async () => {
-  const { ask, undo, saved } = await opened({ skills });
+  const { ask, undo, saved, write } = await opened({ skills });
   const before = saved();
   await ask({ do: "tick", skill: "sql" });
+  await write(line, "Wrote every test");
   await ask({ do: "restore", what: "skills" });
   await undo();
   assert.equal(saved().changes.skills?.length, 2);
+  await undo();
   await undo();
   assert.deepEqual(saved(), before);
 });

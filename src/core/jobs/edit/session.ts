@@ -15,6 +15,7 @@ import {
 import { loadApplicationFile } from "../load-application.ts";
 import {
   changeApplication,
+  finishApplication,
   type ApplicationChange,
 } from "./change-application.ts";
 import type { ApplicationEditProblem } from "./problems.ts";
@@ -64,12 +65,9 @@ export async function openApplication(
     {
       read,
       write: writeApplication,
-      finish: (draft) => readApplication(writeApplication(draft)),
+      finish: (draft) => finishApplication(draft, cv),
       change: (draft, asked) => changeApplication(draft, asked, cv),
-      typedIn: (asked) => {
-        if (asked.do === "write") return asked.field;
-        return asked.do === "resize" ? "scale" : null;
-      },
+      typedIn: (asked) => (asked.do === "set" ? asked.field : null),
       changedElsewhere: (refused) => ({
         ...{ name: "application-changed-elsewhere", file: "application.json" },
         // What reads a file gives no other problem.

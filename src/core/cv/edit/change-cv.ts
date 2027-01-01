@@ -57,6 +57,28 @@ export function changeCv(draft: Cv, change: Change): Cv | null {
   return makeChange(cv, change) && isPossible(cv) ? cv : null;
 }
 
+/** The draft with this value in a field, as it is, or null when it has no place for it. */
+export function putIn(draft: Cv, field: string, value: unknown): Cv | null {
+  const cv = structuredClone(draft);
+  const place = placeOf(cv, field);
+  if (place === null) return null;
+  place.parent[place.key] = structuredClone(value);
+  return isPossible(cv) ? cv : null;
+}
+
+/** The draft with one more item in a list, which is made when it is not there. */
+export function insertIn(
+  draft: Cv,
+  { list: field, at }: { readonly list: string; readonly at: number },
+  value: unknown,
+): Cv | null {
+  const cv = structuredClone(draft);
+  const list = listAt(cv, field) ?? newListAt(cv, field);
+  if (list === null || at > list.length) return null;
+  list.splice(at, 0, structuredClone(value));
+  return isPossible(cv) ? cv : null;
+}
+
 /** The CV to write in the file, without its empty texts. The fields of a problem are those of the draft. */
 export function finishCv(draft: Cv): Result<Cv, CvProblem> {
   // Only texts leave a list: the numbers of the items, which the fields hold, do not change.
