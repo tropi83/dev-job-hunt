@@ -1,7 +1,10 @@
 import { z } from "zod";
 import type { Theme } from "../../theme/theme.ts";
+import { contactTypes } from "../format.ts";
 import { writeEditedPage } from "../page.ts";
+import { sectionTypes } from "./blanks.ts";
 import { changeFormat } from "./change-cv.ts";
+import { itemFields, panelFields } from "./item-fields.ts";
 import type { Calls } from "./page-server.ts";
 import type { EditProblem, Session } from "./session.ts";
 import {
@@ -53,7 +56,10 @@ export function editorCalls({
   return {
     open: () => {
       const { html } = writeEditedPage(session.state().cv, theme);
-      const opening: Opening = { ...view(), html, plainKeys, words };
+      const opening: Opening = {
+        ...{ ...view(), html, words, plainKeys, itemFields, panelFields },
+        ...{ contactTypes, sectionTypes },
+      };
       return Promise.resolve(opening);
     },
     change: async (body) => {

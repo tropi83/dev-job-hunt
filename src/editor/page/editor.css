@@ -45,8 +45,54 @@ body {
   background: #fef3f2;
 }
 
-#problem[hidden] {
-  display: none;
+[hidden] {
+  display: none !important;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+section > div {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label {
+  display: grid;
+  gap: 0.2rem;
+}
+
+input,
+select {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #b8c2d6;
+  border-radius: 0.4rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+#selected .row {
+  align-items: center;
+}
+
+#selected .row span {
+  flex: 1;
+}
+
+/* Over the sheet, and never in it: its lines stay where the PDF has them. */
+#tools {
+  position: absolute;
+  z-index: 1;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+#tools button {
+  padding: 0.1rem 0.5rem;
+  border-radius: 0;
 }
 
 .row {
@@ -80,6 +126,7 @@ button:disabled {
 }
 
 #desk {
+  position: relative;
   overflow: auto;
   padding: 2rem;
 }

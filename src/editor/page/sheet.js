@@ -9,6 +9,8 @@
  * @property {() => void} redo
  * @property {() => void} save
  * @property {(field: string) => void} leave The person leaves this text with Escape.
+ * @property {(field: string) => void} select The caret comes in this text.
+ * @property {(field: string, step: -1 | 1) => void} move Moves what holds this text.
  *
  * @typedef {object} Writing
  * @property {string} html The whole page of the sheet.
@@ -164,6 +166,11 @@ export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
     fitFrame();
   });
 
+  page.addEventListener("focusin", (event) => {
+    const field = fieldOf(textOf(event.target));
+    if (field !== "") orders.select(field);
+  });
+
   page.addEventListener("focusout", () => {
     flush();
     isTyping = false;
@@ -211,7 +218,10 @@ export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
     }
     if (text === null) return;
     const field = fieldOf(text);
-    if (event.key === "Escape") {
+    if (event.altKey && ["ArrowUp", "ArrowDown"].includes(event.key)) {
+      event.preventDefault();
+      orders.move(field, event.key === "ArrowUp" ? -1 : 1);
+    } else if (event.key === "Escape") {
       event.preventDefault();
       text.blur();
       orders.leave(field);
@@ -273,6 +283,18 @@ export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
       if (shown !== null) shown.outerHTML = sheet;
       prepare();
       if (field !== "" && isHere) focus(field);
+    },
+
+    /**
+     * Where an item is in the frame, or null when the sheet does not have it.
+     *
+     * @param {string} path
+     */
+    placeOf(path) {
+      /** @type {NodeListOf<HTMLElement>} */
+      const items = page.querySelectorAll("[data-item]");
+      const item = [...items].find((it) => it.dataset.item === path);
+      return item?.getBoundingClientRect() ?? null;
     },
 
     /** @param {readonly string[]} fields */

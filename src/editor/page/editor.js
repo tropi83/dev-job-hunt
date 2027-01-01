@@ -1,4 +1,5 @@
 import { button, byId } from "./elements.js";
+import { openItems } from "./items.js";
 import { call } from "./program.js";
 import { keyOf, openSheet, takeBack } from "./sheet.js";
 
@@ -51,14 +52,29 @@ const orders = {
   save: () => {
     void ask("save");
   },
-  leave: () => undefined,
+  leave: () => {
+    items.enter();
+  },
+  /** @param {string} field */
+  select: (field) => {
+    items.select(field);
+  },
+  /** @type {import("./sheet.js").Orders["move"]} */
+  move: (field, step) => {
+    items.step(field, step);
+  },
 };
 
+const frame = byId("frame", HTMLIFrameElement);
 const sheet = await openSheet(
-  byId("frame", HTMLIFrameElement),
+  frame,
   { html: opening.html, plainKeys: opening.plainKeys, nameOf },
   orders,
 );
+const items = openItems({
+  ...{ frame, sheet, opening, nameOf, change: orders.change },
+  cvOf: () => view.cv,
+});
 showView();
 
 /**
@@ -129,6 +145,7 @@ function drawPanel() {
   isLate = isPressed;
   if (isPressed) return;
   showProblem();
+  items.draw();
 }
 
 function showProblem() {
@@ -140,7 +157,10 @@ function showProblem() {
   const row = document.createElement("div");
   row.className = "row";
   for (const field of problem.fields) {
-    row.append(button(nameOf(field), () => sheet.focus(field)));
+    const show = () => {
+      if (!sheet.focus(field)) items.focus(field);
+    };
+    row.append(button(nameOf(field), show));
   }
   if (problem.name === "cv-changed-elsewhere") {
     row.append(button(words.keep, () => ask("keep")));
