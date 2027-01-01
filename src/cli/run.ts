@@ -9,7 +9,7 @@ import type { Environment, FileSystem } from "../core/data-dir/ports.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { checkGuardWords, guardWordsPath } from "../core/guard-words.ts";
 import { doctorReport, errorMessages, help, seeHelp } from "../messages/en.ts";
-import { isCvAction, runCv } from "./cv.ts";
+import { findCvAction, runCv } from "./cv.ts";
 import { exitCodes, toJson, type Outcome } from "./outcome.ts";
 
 /** What the commands need of the outside world. main.ts gives the real one, a test an invented one. */
@@ -40,12 +40,11 @@ export async function run(
     }
     return await doctor(json, ports);
   }
-  const [action, name, ...others] = rest;
-  if (command !== "cv" || !isCvAction(action)) {
-    return usageError("command-unknown", json);
-  }
+  const [actionName, name, ...others] = rest;
+  const action = findCvAction(command, actionName);
+  if (action === null) return usageError("command-unknown", json);
   const isTooMuch =
-    others.length > 0 || (from !== undefined && action !== "new");
+    others.length > 0 || (from !== undefined && action.name !== "new");
   if (name === undefined || isTooMuch) {
     return usageError("arguments-invalid", json);
   }

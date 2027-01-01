@@ -13,6 +13,9 @@ export interface DataPaths {
   readonly exports: string;
   /** An export, or one of its files. */
   readonly exported: (folder: string, file?: string) => string;
+  /** The file that describes an application. */
+  readonly application: (name: string) => string;
+  readonly letter: (name: string) => string;
 }
 
 export function dataPaths(
@@ -29,5 +32,8 @@ export function dataPaths(
     preview: (name) => join(folder, "previews", `${name}.pdf`),
     exports: join(folder, "exports"),
     exported: (name, file = "") => join(folder, "exports", name, file),
+    application: (name) =>
+      join(folder, "applications", name, "application.json"),
+    letter: (name) => join(folder, "applications", name, "letter.txt"),
   };
 }

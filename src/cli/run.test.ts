@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { exampleCv } from "../core/cv/example.ts";
 import { errorNames, type ErrorName } from "../core/error-names.ts";
+import { exampleApplication } from "../testing/application.ts";
 import { inventedBrowser, readInventedPdf } from "../testing/browser.ts";
 import { memoryDisk } from "../testing/memory-disk.ts";
 import { themeIn } from "../testing/theme.ts";
@@ -60,6 +61,19 @@ function machineWith(
 const web = (changes: object = {}) => ({
   web: JSON.stringify({ ...exampleCv, ...changes }),
 });
+
+/** A machine that holds the example, and an application to it named "workshop". */
+function machineWithApplication(content: string): Ports {
+  const disk = memoryDisk({
+    ...themeIn("/tool/theme"),
+    "/data/cvs/web.json": web().web,
+    "/data/applications/workshop/application.json": content,
+  });
+  return machineWith({}, { disk });
+}
+
+const application = (changes: object = {}) =>
+  JSON.stringify({ ...exampleApplication, ...changes });
 
 interface Scenario {
   readonly args: readonly string[];
@@ -179,6 +193,33 @@ const scenarios: Record<Exclude<ErrorName, "unexpected">, Scenario> = {
     args: ["cv", "preview", "web"],
     exitCode: exitCodes.problemFound,
     ports: machineWith(web(), {}, ["/data/previews/web.pdf"]),
+  },
+  "application-name-invalid": {
+    args: ["application", "preview", "My application"],
+    exitCode: exitCodes.usage,
+    ports: machineWith({}),
+  },
+  "application-not-found": {
+    args: ["application", "preview", "absent"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWith({}),
+  },
+  "application-unreadable": {
+    args: ["application", "preview", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication("{"),
+  },
+  "application-invalid": {
+    args: ["application", "preview", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication(application({ steps: [] })),
+  },
+  "cv-skill-unknown": {
+    args: ["application", "export", "workshop"],
+    exitCode: exitCodes.problemFound,
+    ports: machineWithApplication(
+      application({ changes: { skills: [{ name: "Invented Skill" }] } }),
+    ),
   },
 };
 
@@ -381,6 +422,31 @@ test("cv export shows the path of the PDF, in its own folder", async () => {
   );
 });
 
+test("application preview and export show the path of the PDF", async () => {
+  const ports = machineWithApplication(application());
+  const preview = await run(["application", "preview", "workshop"], ports);
+  assert.equal(preview.exitCode, exitCodes.ok);
+  assert.match(preview.stdout, /previews\/application_workshop\.pdf\n$/);
+
+  const args = ["application", "export", "workshop", "--json"];
+  const { path } = JSON.parse((await run(args, ports)).stdout) as {
+    path: string;
+  };
+  assert.equal(
+    path,
+    "/data/exports/2026-12-30_143207_workshop_full-stack-developer/CV_Camille_EXEMPLE_Full_stack_developer.pdf",
+  );
+});
+
+test("a skill that is refused is shown by its path, and never by its name", async () => {
+  const { args, ports } = scenarios["cv-skill-unknown"];
+  assert.ok(ports);
+  const text = await run(args, ports);
+  assert.match(text.stderr, /^ {2}changes\.skills\[0\]\.name$/m);
+  const json = await run([...args, "--json"], ports);
+  assert.doesNotMatch(text.stderr + json.stdout, /invented skill/i);
+});
+
 test("each problem says what to do, and its JSON holds the details", async () => {
   const expected: [ErrorName, RegExp, object][] = [
     [
@@ -437,6 +503,10 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["cv", "new"], "arguments-invalid"],
     [["cv", "new", "web", "again"], "arguments-invalid"],
     [["cv", "preview", "web", "--from", "other"], "arguments-invalid"],
+    [["application"], "command-unknown"],
+    [["application", "new", "workshop"], "command-unknown"],
+    [["application", "export"], "arguments-invalid"],
+    [["application", "export", "a", "--from", "web"], "arguments-invalid"],
     [["doctor", "--from", "web"], "arguments-invalid"],
   ];
   for (const [args, error] of wrong) {
