@@ -239,6 +239,12 @@ export const applicationWords: ApplicationWords = {
     "What you change here is for this application only. Your CV stays as it is:",
   differs: "Not the same as in your CV",
   restore: "Use the one of the CV",
+  inYourCv: "In your CV:",
+  showMarks: "Show what differs",
+  nextChange: "Next change",
+  onlyMoved: "only the order",
+  leftOut: "Left out of this application:",
+  putBack: "Put back",
   changing: {
     ...editorWords.parts,
     ...{ firstName: "First name", lastName: "Last name", label: "Job title" },

@@ -82,6 +82,14 @@ export interface ApplicationWords extends EditorWords {
   readonly differs: string;
   readonly restore: string;
   readonly changing: Readonly<Record<Part, string>>;
+  /** Said before the text of the CV. */
+  readonly inYourCv: string;
+  readonly showMarks: string;
+  readonly nextChange: string;
+  /** Said of a part that holds the same things in another order. */
+  readonly onlyMoved: string;
+  readonly leftOut: string;
+  readonly putBack: string;
   readonly skills: string;
   readonly unknownSkills: string;
   readonly keepSkill: string;

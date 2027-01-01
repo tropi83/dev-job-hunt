@@ -44,6 +44,7 @@
         <h2 data-word="selected"></h2>
         <div id="selected"></div>
       </section>
+      <div id="here" hidden></div>
       <section>
         <h2 data-word="yourCv"></h2>
         <div>
@@ -52,7 +53,18 @@
       </section>
       <section id="differences" hidden>
         <h2 data-word="differs"></h2>
-        <div id="restore"></div>
+        <div>
+          <label class="tick">
+            <input type="checkbox" id="marks" checked />
+            <span data-word="showMarks"></span>
+          </label>
+          <button type="button" id="next" data-word="nextChange"></button>
+          <div id="restore"></div>
+          <div id="left" hidden>
+            <p class="note" data-word="leftOut"></p>
+            <div id="put"></div>
+          </div>
+        </div>
       </section>
       <section>
         <h2 data-word="skills"></h2>
@@ -74,6 +86,7 @@
         <button type="button" data-tab="offer" data-word="offerTab"></button>
       </div>
       <div id="tools" class="row" hidden></div>
+      <div id="bubble" hidden></div>
       <iframe id="frame" sandbox="allow-same-origin"></iframe>
       <div id="letter" class="paper" hidden>
         <div class="row">

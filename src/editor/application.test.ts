@@ -255,7 +255,8 @@ test("each line is where the PDF has it", async (t) => {
     ...{ label: "A very long job title", scale: 0.95 },
     summary: { title: "Profile", text: long },
   };
-  const { page } = await edit(t, { changes });
+  const { page, sheet } = await edit(t, { changes });
+  await sheet.locator("[data-changed]").nth(1).waitFor();
   const { html } = writePage(adaptAnyway(exampleCv, changes), theme);
   const boxes = await (await engine.open(html)).measure(0.95);
   await assertSamePlaces(page, boxes);
@@ -664,4 +665,152 @@ test("the CV opens at the text that was chosen, wherever it is here", async (t) 
   await text("sections[1].items[1].position")
     .and(page.frameLocator("#frame").locator(":focus"))
     .waitFor();
+});
+
+const jobs = exampleCv.sections.find((it) => it.type === "work");
+assert.ok(jobs);
+const [firstJob, ...otherJobs] = jobs.items;
+assert.ok(firstJob);
+/** A title, a line that is written in another way, and a new line. */
+const adapted: Changes = {
+  label: "Tester",
+  sections: [
+    {
+      ...jobs,
+      items: [
+        {
+          ...firstJob,
+          highlights: [
+            "Cut the build from 12 to 3 minutes",
+            ...(firstJob.highlights ?? []).slice(1),
+            "Invented line",
+          ],
+        },
+        ...otherJobs,
+      ],
+    },
+  ],
+};
+const reworded = `${job}.highlights[0]`;
+
+test("what differs is highlighted, and the mouse shows the text of the CV", async (t) => {
+  const { page, sheet, text } = await edit(t, { changes: adapted });
+  await sheet.locator("[data-changed]").nth(2).waitFor();
+  assert.equal(await sheet.locator("[data-changed]").count(), 3);
+  const bubble = page.locator("#bubble");
+  assert.equal(await bubble.isVisible(), false);
+  await text(reworded).hover();
+  await bubble.getByText(words.inYourCv).waitFor();
+  assert.equal(await bubble.locator("strong").innerText(), "12 to 3 minutes");
+  assert.match(await bubble.innerText(), /on every branch/u);
+  await text(`${job}.highlights[2]`).hover();
+  await bubble.getByText(words.notInCv).waitFor();
+  await text("basics.firstName").hover();
+  await bubble.waitFor({ state: "hidden" });
+});
+
+test("the text of the CV leaves when somebody writes, and with the tab", async (t) => {
+  const { page, sheet, text } = await edit(t, { changes: adapted });
+  const bubble = page.locator("#bubble");
+  await text("basics.label").click();
+  await bubble.waitFor();
+  await page.keyboard.type("x");
+  await bubble.waitFor({ state: "hidden" });
+  await text("basics.firstName").click();
+  await page.keyboard.press("End");
+  await page.keyboard.type("-Lou");
+  await sheet.locator("[data-changed]", { hasText: "-Lou" }).waitFor();
+  await text(reworded).hover();
+  await bubble.waitFor();
+  await openTab(page, words.letterTab);
+  await bubble.waitFor({ state: "hidden" });
+});
+
+test("the panel shows the text of the CV too, and one button takes it", async (t) => {
+  const { page, text, saved, press } = await edit(t, { changes: adapted });
+  const here = page.locator("#here");
+  await text("basics.firstName").click();
+  assert.equal(await here.isVisible(), false);
+  await text(reworded).click();
+  await here.getByText(/on every branch/u).waitFor();
+  await press(words.restore);
+  await here.waitFor({ state: "hidden" });
+  await until(
+    () => linesOf(saved())[0]?.[0]?.includes("every branch") === true,
+    "the line of the CV",
+  );
+  assert.equal(saved().changes.label, "Tester");
+  await text(`${job}.highlights[2]`).click();
+  await here.getByText(words.notInCv).waitFor();
+  assert.equal(await here.getByRole("button").count(), 0);
+});
+
+test("one button goes from a change to the next, and starts again", async (t) => {
+  const { page, sheet, press } = await edit(t, { changes: adapted });
+  const isOn = (field: string) =>
+    sheet
+      .locator(`[data-field="${field}"]`)
+      .and(sheet.locator(":focus"))
+      .waitFor();
+  await openTab(page, words.offerTab);
+  for (const field of [
+    ...["basics.label", reworded, `${job}.highlights[2]`, "basics.label"],
+  ]) {
+    await press(words.nextChange);
+    await isOn(field);
+  }
+});
+
+test("the highlight can be hidden, and nothing else changes", async (t) => {
+  const { page, text, press, disk } = await edit(t, { changes: adapted });
+  const before = [...disk.files];
+  // The theme may give a colour to this text: the highlight is over it, and does not replace it.
+  const colour = () =>
+    page.evaluate(`{
+      const sheet = document.querySelector("#frame").contentDocument;
+      const label = sheet.querySelector('[data-field="basics.label"]');
+      getComputedStyle(label).backgroundImage;
+    }`);
+  const none = "none";
+  await page.locator("#next").waitFor();
+  assert.notEqual(await colour(), none);
+  const box = page.locator("#panel").getByLabel(words.showMarks);
+  await box.click();
+  assert.equal(await colour(), none);
+  await text(reworded).hover();
+  assert.equal(await page.locator("#bubble").isVisible(), false);
+  await press(words.nextChange);
+  await box.click();
+  assert.notEqual(await colour(), none);
+  assert.deepEqual([...disk.files], before);
+});
+
+test("what was left out is listed, and goes back where it was", async (t) => {
+  const [, second = assert.fail()] = firstJob.highlights ?? [];
+  const highlights = [firstJob.highlights?.[0] ?? assert.fail()];
+  const changes: Changes = {
+    order: exampleCv.sections
+      .map(({ type }) => type)
+      .filter((type) => type !== "projects"),
+    sections: [{ ...jobs, items: [{ ...firstJob, highlights }, ...otherJobs] }],
+  };
+  const { page, text, saved, press } = await edit(t, { changes });
+  const left = page.locator("#left");
+  await left.getByText(words.leftOut).waitFor();
+  await press(`${lettersOf(second)}: ${words.putBack}`);
+  await text(`${job}.highlights[1]`).waitFor();
+  await until(() => saved().changes.sections === undefined, "the line");
+  await press(`Projects: ${words.putBack}`);
+  await left.waitFor({ state: "hidden" });
+  await until(() => Object.keys(saved().changes).length === 0, "the part");
+  assert.equal(await page.locator("#differences").isVisible(), false);
+});
+
+test("a part where only the order changed says so", async (t) => {
+  const changes: Changes = {
+    sections: [{ ...jobs, items: jobs.items.toReversed() }],
+  };
+  const { page, sheet } = await edit(t, { changes });
+  await page.locator("#restore").getByText(words.onlyMoved).waitFor();
+  assert.equal(await sheet.locator("[data-changed]").count(), 0);
 });

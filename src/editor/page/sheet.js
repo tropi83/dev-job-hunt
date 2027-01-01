@@ -23,6 +23,8 @@
 // theme, over which it has no weight.
 const style = `
 [data-field] { cursor: text; outline-offset: 2px }
+[data-marked] [data-changed] { background-image: linear-gradient(rgb(255 212 0 / 32%) 0 0) }
+[data-marked] [data-changed]:hover { background-image: linear-gradient(rgb(255 212 0 / 50%) 0 0) }
 [data-field]:hover { outline: 1px dashed #7c9ad6 }
 [data-field]:focus { outline: 2px solid #2563eb }
 [data-field][data-wrong] { outline: 2px solid #d92d20 }
@@ -297,6 +299,29 @@ export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
       const items = page.querySelectorAll("[data-item]");
       const item = [...items].find((it) => it.dataset.item === path);
       return item?.getBoundingClientRect() ?? null;
+    },
+
+    /** @param {EventTarget | null} target */
+    fieldAt: (target) => fieldOf(textOf(target)),
+
+    /** @param {string} field */
+    textWith: (field) =>
+      [...texts()].find((it) => fieldOf(it) === field) ?? null,
+
+    /** @param {readonly string[]} fields Those that are not the same in the CV. */
+    showChanged(fields) {
+      for (const text of texts()) {
+        text.toggleAttribute("data-changed", fields.includes(fieldOf(text)));
+      }
+    },
+
+    /** The fields that are marked as changed, in the order of the sheet. */
+    changedFields: () =>
+      [...texts()].filter((it) => "changed" in it.dataset).map(fieldOf),
+
+    /** @param {boolean} isShown */
+    showMarks(isShown) {
+      page.documentElement.toggleAttribute("data-marked", isShown);
     },
 
     /** @param {number} scale */
