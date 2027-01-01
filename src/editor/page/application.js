@@ -1,3 +1,4 @@
+import { openDifferences } from "./differences.js";
 import { button, byId } from "./elements.js";
 import { openFile } from "./file.js";
 import { openItems } from "./items.js";
@@ -109,6 +110,7 @@ const orders = {
   select: (field) => {
     chosen = field;
     items.select(field);
+    differences.select(field);
   },
   /** @type {import("./sheet.js").Orders["move"]} */
   move: (field, step) => {
@@ -130,7 +132,7 @@ const skills = openSkills({
 const drawPanel = whenReleased(() => {
   skills.draw();
   drawProblems();
-  drawDifferences();
+  differences.draw();
   items.draw();
   const { canSend, sentOn } = application.view();
   sendButton.hidden = !canSend;
@@ -148,6 +150,19 @@ const sheet = await openSheet(
 const items = openItems({
   ...{ frame, sheet, opening, nameOf, change: orders.change },
   cvOf: () => application.view().cv,
+});
+const differences = openDifferences({
+  ...{ frame, sheet, words, viewOf: application.view },
+  change: (asked, focus) => {
+    change(asked, {
+      ...{ draws: true },
+      ...(focus === undefined ? {} : { focus }),
+    });
+  },
+  goTo: (field) => {
+    show("frame");
+    sheet.focus(field);
+  },
 });
 const making = openMaking({
   ...{ opening, folder: "application/", buttonTo, check: orders.save },
@@ -184,7 +199,10 @@ function show(tab) {
     byId(name, HTMLElement).hidden = name !== tab;
   }
   if (tab === "frame") sheet.fit();
-  else items.hide();
+  else {
+    items.hide();
+    differences.hide();
+  }
   showSaving();
 }
 
@@ -242,6 +260,7 @@ function buttonTo(field) {
 
 function showView() {
   sheet.showWrong(application.view().problem?.fields ?? []);
+  differences.mark();
   drawPanel();
   if (!application.isBusy()) making.draw();
   showSaving();
@@ -281,25 +300,6 @@ function drawProblems() {
   }
   problemBox.hidden = rows.length === 0;
   problemBox.replaceChildren(...rows);
-}
-
-function drawDifferences() {
-  const { differs } = application.view();
-  byId("differences", HTMLElement).hidden = differs.length === 0;
-  byId("restore", HTMLElement).replaceChildren(
-    ...differs.map(({ what }) => {
-      const row = document.createElement("div");
-      row.className = "row";
-      const name = document.createElement("span");
-      name.textContent = words.changing[what];
-      const restore = button(words.restore, () => {
-        change({ do: "restore", what }, { draws: true });
-      });
-      restore.ariaLabel = `${words.changing[what]}: ${words.restore}`;
-      row.append(name, restore);
-      return row;
-    }),
-  );
 }
 
 undoButton.addEventListener("click", orders.undo);
