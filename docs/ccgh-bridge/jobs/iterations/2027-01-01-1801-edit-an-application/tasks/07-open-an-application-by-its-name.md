@@ -3,10 +3,10 @@ title: Open an application by its name
 order: 7
 issue: 112
 github:
-  state: open
+  state: closed
   pr: 119
   merged_at: 2027-01-01T21:07:54Z
-  synced_at: 2027-01-01T21:08:11.439Z
+  synced_at: 2027-01-01T21:23:57.480Z
 ---
 
 # Open an application by its name

@@ -3,10 +3,10 @@ title: Save the letter as a CV is saved
 order: 1
 issue: 106
 github:
-  state: open
+  state: closed
   pr: 113
   merged_at: 2027-01-01T20:25:48Z
-  synced_at: 2027-01-01T20:26:10.652Z
+  synced_at: 2027-01-01T21:23:57.483Z
 ---
 
 # Save the letter as a CV is saved
