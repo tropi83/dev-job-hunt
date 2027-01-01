@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/editor.css" />
+    <script type="module" src="/application.js"></script>
+  </head>
+  <body>
+    <aside id="panel">
+      <header>
+        <p id="job"></p>
+        <p id="company"></p>
+      </header>
+      <p id="state" role="status"></p>
+      <div id="problem" hidden></div>
+      <div class="row">
+        <button type="button" id="undo" data-word="undo"></button>
+        <button type="button" id="redo" data-word="redo"></button>
+        <button type="button" id="bold" data-word="bold"></button>
+      </div>
+      <section>
+        <h2 data-word="page"></h2>
+        <div>
+          <label for="size"><span data-word="size"></span></label>
+          <div class="row">
+            <input type="range" id="size" step="1" />
+            <output id="percent" for="size"></output>
+          </div>
+          <div id="length" role="status"></div>
+          <button type="button" id="fit" data-word="fit"></button>
+          <button type="button" id="export" data-word="export"></button>
+          <div id="exported" role="status"></div>
+          <button type="button" id="send" data-word="send" hidden></button>
+          <p id="note" class="note" data-word="sendNote" hidden></p>
+          <p id="sent" role="status" hidden></p>
+        </div>
+      </section>
+      <section>
+        <h2 data-word="yourCv"></h2>
+        <div>
+          <p id="chosen" role="status" data-word="ofCv" hidden></p>
+          <div id="missing" class="row"></div>
+        </div>
+      </section>
+      <section id="differences" hidden>
+        <h2 data-word="differs"></h2>
+        <div id="restore"></div>
+      </section>
+    </aside>
+    <main id="desk">
+      <iframe id="frame" sandbox="allow-same-origin"></iframe>
+    </main>
+  </body>
+</html>
