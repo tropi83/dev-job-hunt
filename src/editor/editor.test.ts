@@ -6,11 +6,18 @@ import { openChrome } from "../adapters/chrome.ts";
 import { servePage } from "../adapters/page-server.ts";
 import { dataPaths } from "../core/cv/data-paths.ts";
 import { editorCalls } from "../core/cv/edit/calls.ts";
+import { openMeasurer } from "../core/cv/edit/measurer.ts";
 import { openSession } from "../core/cv/edit/session.ts";
 import { exampleCv } from "../core/cv/example.ts";
 import type { Cv, Section } from "../core/cv/format.ts";
 import { writePage } from "../core/cv/page.ts";
-import { editorWords as words, editProblem } from "../messages/en.ts";
+import { succeed } from "../core/result.ts";
+import {
+  editorWords as words,
+  editProblem,
+  exportReport,
+  pageReport,
+} from "../messages/en.ts";
 import { loadDefaultTheme } from "../testing/default-theme.ts";
 import { memoryDisk } from "../testing/memory-disk.ts";
 
@@ -22,6 +29,12 @@ const chrome = await chromium.launch({
   chromiumSandbox: true,
 });
 after(() => chrome.close());
+const engine = await openChrome();
+assert.ok(engine);
+after(() => engine.close());
+/** One engine for all the tests: none of them closes it. */
+const openEngine = () =>
+  Promise.resolve({ ...engine, close: () => Promise.resolve() });
 
 /** The editor in a real Chrome, with a disk in memory. */
 async function edit(t: TestContext, cv: Cv = exampleCv) {
@@ -31,6 +44,10 @@ async function edit(t: TestContext, cv: Cv = exampleCv) {
   assert.ok(session.ok);
   const calls = editorCalls({
     ...{ session: session.value, theme, words, describe: editProblem },
+    measurer: (await openMeasurer(theme, openEngine)) ?? assert.fail(),
+    exportCv: () => Promise.resolve(succeed("/data/exports/CV.pdf")),
+    describePage: pageReport,
+    describeExport: exportReport,
   });
   const server = await servePage({ folder, calls });
   const page = await chrome.newPage({ viewport: { width: 1200, height: 900 } });
@@ -246,9 +263,6 @@ test("each line is where the PDF has it", async (t) => {
     },
   };
   const { page } = await edit(t, cv);
-  const engine = await openChrome();
-  assert.ok(engine);
-  t.after(() => engine.close());
   const boxes = await (await engine.open(writePage(cv, theme).html)).measure(1);
   const seen = await page.evaluate<[number, number, number][]>(`(() => {
     const { contentDocument: page } = document.querySelector("#frame");
@@ -442,4 +456,47 @@ test("the answer of the program does not change what is selected in the panel", 
   await state(words.saved);
   assert.equal(saved().basics.contactsTitle, "Contact");
   assert.equal(saved().language, "fr");
+});
+
+test("the page says whether the text fits, and one button makes it fit", async (t) => {
+  const lines = Array.from({ length: 20 }, (_, it) => `Line ${String(it)}`);
+  const other = { type: "other", title: "Other", lines } as const;
+  const sections = exampleCv.sections.map((it) =>
+    it.type === "other" ? { ...other, lines: [...lines] } : it,
+  );
+  const { page, saved } = await edit(t, { ...exampleCv, sections });
+  const says = (text: string) =>
+    page.locator("#length", { hasText: text }).waitFor({ timeout: 8000 });
+  await says("does not fit");
+  await page.click("#fit");
+  await says(pageReport(null));
+  assert.ok(saved().scale < 1);
+  assert.equal(
+    await page.locator("#percent").innerText(),
+    `${String(Math.round(saved().scale * 100))} %`,
+  );
+});
+
+test("the size changes by one hundredth, and Undo brings it back", async (t) => {
+  const { page, saved } = await edit(t);
+  await page.locator("#size").focus();
+  await page.keyboard.press("ArrowLeft");
+  await until(() => saved().scale === 0.99, "smaller");
+  await page.click("#undo");
+  await until(() => saved().scale === 1, "back");
+  await page.locator("#percent", { hasText: "100 %" }).waitFor();
+});
+
+test("the export says where the PDF is, or what is wrong", async (t) => {
+  const { page, text, state } = await edit(t);
+  const exported = page.locator("#exported");
+  await page.click("#export");
+  await exported.getByText("/data/exports/CV.pdf").waitFor();
+  await text("basics.label").click();
+  await page.keyboard.press("Control+a");
+  await page.keyboard.press("Delete");
+  await page.click("#export");
+  await exported.getByRole("button", { name: nameOf("label") }).click();
+  await page.keyboard.type("Tester");
+  await state(words.saved);
 });

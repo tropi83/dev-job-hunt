@@ -44,6 +44,7 @@ async function outcomeOf(): Promise<Outcome> {
       editor: {
         folder: join(toolFolder, "src", "editor", "page"),
         ...{ servePage, openPage, untilStopped },
+        openBrowser: () => openChrome("chrome", false),
         say: (text) => process.stdout.write(text),
       },
       now: () => new Date(),

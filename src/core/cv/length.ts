@@ -30,8 +30,11 @@ export async function checkLength(
   return points < smallestPoints ? { name: "cv-text-too-small", points } : null;
 }
 
-/** One scale after the other, downwards: a text that wraps does not shrink evenly. */
-async function findFit(
+/**
+ * The largest scale under `from` that would do. One after the other, downwards: a text that wraps
+ * does not shrink evenly.
+ */
+export async function findFit(
   sheet: Sheet,
   from: number,
   area: Area,

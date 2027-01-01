@@ -5,8 +5,8 @@ applications. Their data stays on their machine, except [what they let Claude re
 
 **State**: the CV engine is ready. `doctor` says whether the tool is ready, `cv new` creates a CV, `cv edit` changes it on its sheet, in
 your browser, `cv preview` shows its PDF, and `cv export` makes and keeps the one to send. With Claude Code, one skill finds and sorts
-offers, and another one adapts a CV to an offer and writes the letter. Next: the rest of the editor, the France Travail API and the
-dashboard.
+offers, and another one adapts a CV to an offer and writes the letter. Next: the applications in the editor, the France Travail API and
+the dashboard.
 
 ## Install
 
@@ -27,6 +27,19 @@ node src/cli/main.ts doctor
 ```
 
 The options, the exit codes, the errors and the folder of your data: [docs/CLI.md](docs/CLI.md).
+
+## Edit your CV
+
+```
+node src/cli/main.ts cv new web
+node src/cli/main.ts cv edit web
+```
+
+The CV opens in your Google Chrome. Click on a text and write: everything is saved on your machine as you go. Press Ctrl+C in the terminal
+to stop.
+
+**Your browser sees your CV.** Its extensions may read any page, and its enhanced spell check, when you turned it on, sends what you type
+to Google: look at it in `chrome://settings/languages`.
 
 ## With Claude Code
 

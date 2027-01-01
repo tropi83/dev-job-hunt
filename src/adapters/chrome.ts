@@ -3,10 +3,14 @@ import type { Browser, Sheet, TextBox } from "../core/browser.ts";
 
 /**
  * Opens the Google Chrome of the machine, or gives null when there is none. Never another browser
- * instead: the page could change without a word.
+ * instead: the page could change without a word. Ctrl+C stops it and the whole program at once, unless
+ * `stopsWithProgram` is false: whoever opens it then closes it.
  */
-export async function openChrome(channel = "chrome"): Promise<Browser | null> {
-  const browser = await launch(channel);
+export async function openChrome(
+  channel = "chrome",
+  stopsWithProgram = true,
+): Promise<Browser | null> {
+  const browser = await launch(channel, stopsWithProgram);
   if (browser === null) return null;
   return {
     version: browser.version(),
@@ -15,11 +19,19 @@ export async function openChrome(channel = "chrome"): Promise<Browser | null> {
   };
 }
 
-async function launch(channel: string): Promise<RunningBrowser | null> {
+async function launch(
+  channel: string,
+  handlesSignals: boolean,
+): Promise<RunningBrowser | null> {
   // Loaded here, because most commands do not need it.
   const { chromium } = await import("playwright-core");
   try {
-    return await chromium.launch({ channel, chromiumSandbox: true });
+    return await chromium.launch({
+      ...{ channel, chromiumSandbox: true },
+      handleSIGINT: handlesSignals,
+      handleSIGTERM: handlesSignals,
+      handleSIGHUP: handlesSignals,
+    });
   } catch (error) {
     // Playwright gives no code to this error.
     const isMissing =
@@ -49,6 +61,7 @@ async function openSheet(
   return {
     measure: (scale) => page.evaluate(measureTexts, scale),
     print: (scale) => print(page, scale),
+    close: () => context.close(),
   };
 }
 

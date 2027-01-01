@@ -74,6 +74,23 @@ select {
   font: inherit;
 }
 
+#size {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+
+/* The path of a PDF is long. */
+#length,
+#exported {
+  overflow-wrap: anywhere;
+}
+
+#length[data-state="wrong"] p,
+#exported[data-state="wrong"] p {
+  color: #b42318;
+}
+
 #selected .row {
   align-items: center;
 }

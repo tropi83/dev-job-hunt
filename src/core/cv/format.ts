@@ -113,6 +113,7 @@ const anySection = z.discriminatedUnion("type", [
 ]);
 
 export const smallestScale = 0.5;
+export const largestScale = 1.5;
 
 /** Version 1 of the format, with the names of JSON Resume where they mean the same thing. */
 export const cvFormat = z.strictObject({
@@ -120,7 +121,7 @@ export const cvFormat = z.strictObject({
   version: z.literal(currentVersion),
   language: z.string().regex(/^[a-z]{2,3}(?:-[A-Z]{2})?$/u),
   theme: name.default("default"),
-  scale: z.number().min(smallestScale).max(1.5).default(1),
+  scale: z.number().min(smallestScale).max(largestScale).default(1),
   from: name.optional(),
   basics: z.strictObject({
     firstName: plain,

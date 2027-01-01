@@ -1,5 +1,6 @@
 import { button, byId } from "./elements.js";
 import { openItems } from "./items.js";
+import { openMaking } from "./making.js";
 import { call } from "./program.js";
 import { keyOf, openSheet, takeBack } from "./sheet.js";
 
@@ -75,6 +76,23 @@ const items = openItems({
   ...{ frame, sheet, opening, nameOf, change: orders.change },
   cvOf: () => view.cv,
 });
+const making = openMaking({
+  ...{ opening, buttonTo, check: orders.save },
+  viewOf: () => view,
+  resize: (scale) => {
+    sheet.resize(scale);
+  },
+  choose: (value) => {
+    orders.change({ do: "set", field: "scale", value }, {});
+  },
+  fit: () => {
+    void ask("fit", undefined, { draws: true });
+  },
+  settle: () => {
+    sheet.flush();
+    return last;
+  },
+});
 showView();
 
 /**
@@ -136,6 +154,7 @@ function showView() {
   sheet.showWrong(problem?.fields ?? []);
   drawPanel();
   if (asked > 0) return;
+  making.draw();
   if (problem === null) showState("right", words.saved);
   else showState("wrong", words.notSaved);
 }
@@ -157,10 +176,7 @@ function showProblem() {
   const row = document.createElement("div");
   row.className = "row";
   for (const field of problem.fields) {
-    const show = () => {
-      if (!sheet.focus(field)) items.focus(field);
-    };
-    row.append(button(nameOf(field), show));
+    row.append(buttonTo(field));
   }
   if (problem.name === "cv-changed-elsewhere") {
     row.append(button(words.keep, () => ask("keep")));
@@ -174,6 +190,13 @@ function showProblem() {
     row.append(button(words.retry, () => ask("save")));
   }
   problemBox.replaceChildren(message, row);
+}
+
+/** @param {string} field */
+function buttonTo(field) {
+  return button(nameOf(field), () => {
+    if (!sheet.focus(field)) items.focus(field);
+  });
 }
 
 undoButton.addEventListener("click", orders.undo);
