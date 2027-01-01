@@ -122,9 +122,16 @@ select {
   padding: 0.05rem 0.45rem;
 }
 
-#skills strong,
-#skills .note {
+#skills strong {
   margin-top: 0.4rem;
+}
+
+#skills .note {
+  font-size: 0.8rem;
+}
+
+#skills input[type="text"] {
+  padding: 0.15rem 0.4rem;
 }
 
 #skills .wrong {

@@ -50,7 +50,7 @@ export const errorMessages = {
   "application-invalid":
     "Some fields of the application are missing, empty or wrong:",
   "cv-skill-unknown":
-    "The CV of the application does not hold these skills. Remove them, or add them to the CV if they are true:",
+    "The CV of the application does not hold these skills. Remove them, or keep them in its editor if they are true:",
   "cv-changed-elsewhere":
     "Another program changed the file of the CV. Nothing was replaced.",
   "application-changed-elsewhere":
@@ -128,7 +128,7 @@ export function pageReport(
     case "cv-character-unsupported":
       return errorMessages[problem.name];
     case "cv-skill-unknown":
-      return "Your CV does not hold some of these skills. Remove them in the panel.";
+      return "Your CV does not hold some of these skills. Keep them or remove them in the panel.";
     default:
       return problemReport(problem);
   }
@@ -244,10 +244,16 @@ export const applicationWords: ApplicationWords = {
     ...{ contactsTitle: "Title of the contacts", contacts: "Contacts" },
     ...{ order: "Order of the parts", scale: "Size" },
   },
-  skills: "Skills",
-  unknownSkills: "Your CV does not hold these. Remove them to export:",
-  leftSkills: "Left out",
+  skills: "Your skills",
+  unknownSkills:
+    "Your CV does not hold these, and you did not add them. Keep them only if they are true:",
+  keepSkill: "Keep it",
+  notInCv: "Not in your CV",
   leaveGroup: "Leave out",
+  addSkill: "Add a skill",
+  addGroup: "Add a group",
+  groupName: "Name of a new group",
+  firstSkill: "Its first skill",
   send: "Mark as sent",
   sendNote: "It only writes the date: you answer the offer yourself.",
   sentOn: "Marked as sent on",

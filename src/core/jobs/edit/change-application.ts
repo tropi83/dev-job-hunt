@@ -36,6 +36,8 @@ export const applicationChange = z.discriminatedUnion("do", [
   /** What the sheet left out, by its field in the CV. */
   z.strictObject({ do: z.literal("putBack"), field: z.string() }),
   ...skillActions,
+  /** The person confirms a skill that is refused. `skill` is its `words`. */
+  z.strictObject({ do: z.literal("keep"), skill: z.string() }),
 ]);
 
 export type ApplicationChange =
@@ -55,8 +57,12 @@ export function changeApplication(
       ? { ...draft, steps: [...draft.steps, { on, state: "sent" }] }
       : null;
   }
-  const sheet = changeSheet(draft.changes, change, cv);
-  return sheet && { ...draft, changes: keepChanges(cv, sheet, draft.changes) };
+  const before = draft.changes;
+  const sheet = changeSheet(before, change, cv);
+  const kept = change.do === "keep" ? change.skill : null;
+  return (
+    sheet && { ...draft, changes: keepChanges(cv, sheet, { before, kept }) }
+  );
 }
 
 /** What goes in the file, without the empty texts. The fields of a problem are those of the sheet. */
@@ -74,18 +80,24 @@ export function finishApplication(
   // A file that has nothing to change is left as it is, even when it could be shorter.
   const changes = isSame(finished.value, sheet)
     ? draft.changes
-    : keepChanges(cv, finished.value, draft.changes);
+    : keepChanges(cv, finished.value, { before: draft.changes });
   return readApplication(writeApplication({ ...draft, changes }));
 }
 
 /**
  * What an application has to hold for this sheet. A skill that is new on it was added by the person:
- * those that were refused before still are.
+ * those that were refused before still are, except the one that the person keeps.
  */
-export function keepChanges(cv: Cv, sheet: Cv, before: Changes): Changes {
+function keepChanges(
+  cv: Cv,
+  sheet: Cv,
+  { before, kept = null }: { before: Changes; kept?: string | null },
+): Changes {
   const changes = changesBetween(cv, sheet);
   const seen = new Set(
-    refusedSkills(before, cv).map(({ text }) => wordsOf(text)),
+    refusedSkills(before, cv)
+      .map(({ text }) => wordsOf(text))
+      .filter((words) => words !== kept),
   );
   const added = refusedSkills(changes, cv).flatMap(({ text }) => {
     const words = wordsOf(text);
@@ -129,10 +141,15 @@ function changeSheet(
         ? putIn(sheet, to, value)
         : insertIn(sheet, { list: to, at }, value);
     }
-    default: {
-      const next = changeSkills(changes, change, cv);
-      return next && adaptAnyway(cv, next);
+    case "keep": {
+      const refused = refusedSkills(changes, cv);
+      const isRefused = refused.some(
+        ({ text }) => wordsOf(text) === change.skill,
+      );
+      return isRefused ? sheet : null;
     }
+    default:
+      return changeSkills(sheet, change, cv);
   }
 }
 

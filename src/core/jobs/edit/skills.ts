@@ -1,19 +1,24 @@
 import { z } from "zod";
+import { insertIn } from "../../cv/edit/change-cv.ts";
+import { cleanText } from "../../cv/edit/clean-text.ts";
 import type { Cv, Text } from "../../cv/format.ts";
 import {
+  adaptAnyway,
   lettersOf,
+  refusedSkills,
   skillsOf,
   unknownSkills,
   wordsOf,
   type Skills,
 } from "../adapt-cv.ts";
 import type { Changes } from "../application.ts";
+import { compareSheets } from "./compare.ts";
 
 const index = z.int().min(0);
 
-/** What a page may ask of the skills. It never sends the text of one: the CV gives it. */
+/** What a page may ask of the skills, beside what it writes on the sheet. */
 export const skillActions = [
-  /** `skill` is the `words` of one that is left out. */
+  /** `skill` is the `words` of one of the CV that is left out. */
   z.strictObject({ do: z.literal("tick"), skill: z.string() }),
   /** Without `skill`, the whole group. */
   z.strictObject({
@@ -28,100 +33,171 @@ export const skillActions = [
     to: index,
   }),
   z.strictObject({ do: z.literal("moveGroup"), from: index, to: index }),
+  /** `group` is the name of a group, which is added when there is none. */
+  z.strictObject({
+    do: z.literal("addSkill"),
+    group: z.string(),
+    skill: z.string(),
+  }),
 ] as const;
 
 export type SkillAction = z.output<(typeof skillActions)[number]>;
 
-interface NamedSkill {
+/** A skill, or a group, without bold. */
+interface Shown {
   readonly text: string;
   /** The same for two texts that are the same skill. */
   readonly words: string;
+  /** Its place on the sheet, or null when it is left out. */
+  readonly at: number | null;
+  /** Whether the CV holds it. The person added the others. */
+  readonly isOwn: boolean;
 }
 
-/** What the panel shows, without bold. */
 export interface ShownSkills {
-  /** Those of the application that the CV does not hold. `skill` is null for the name of a group. */
-  readonly unknown: readonly (NamedSkill & {
+  /** Those that neither the CV nor the person gave. `skill` is null for the name of a group. */
+  readonly refused: readonly (Pick<Shown, "text" | "words"> & {
     readonly group: number;
     readonly skill: number | null;
   })[];
-  /** The groups of the application, in the order of the sheet. */
-  readonly groups: readonly {
+  /** The groups of the sheet, in its order, then those of the CV that it does not show. */
+  readonly groups: readonly (Omit<Shown, "text" | "words"> & {
     readonly name: string;
-    /** `at` is the place in the group. */
-    readonly skills: readonly (NamedSkill & { readonly at: number })[];
-  }[];
-  /** Those of the CV that the application leaves out, by the groups of the CV. */
-  readonly left: readonly {
-    readonly name: string;
-    readonly skills: readonly NamedSkill[];
-  }[];
+    /** Those of the sheet, then those of the CV that are left out. */
+    readonly skills: readonly Shown[];
+  })[];
 }
 
-const named = (text: Text): NamedSkill => ({
-  text: lettersOf(text),
-  words: wordsOf(text),
-});
-
-/** The skills of an application, where `undefined` means those of its CV. */
-export function showSkills(cv: Cv, skills: Skills | undefined): ShownSkills {
-  const own = skillsOf(cv);
-  const chosen = skills ?? own ?? [];
-  const unknown = unknownSkills(chosen, cv).map(({ text, ...place }) => ({
+/** All the skills that an application has or could have. */
+export function showSkills(cv: Cv, changes: Changes): ShownSkills {
+  const own = skillsOf(cv) ?? [];
+  const sheet = skillsOf(adaptAnyway(cv, changes)) ?? [];
+  const named = (text: Text) => ({
+    text: lettersOf(text),
+    words: wordsOf(text),
+  });
+  const refused = refusedSkills(changes, cv).map(({ text, ...place }) => ({
     ...named(text),
     ...place,
   }));
-  if (own === null) return { unknown, groups: [], left: [] };
-  const shown = new Set(unknown.map(({ words }) => words));
-  const groups = chosen.map(({ name, keywords = [] }) => ({
-    name: lettersOf(name),
-    skills: keywords.flatMap((text, at) => {
+  const added = new Set(
+    unknownSkills(sheet, cv).map(({ text }) => wordsOf(text)),
+  );
+  const isOwn = (words: string) => !added.has(words);
+
+  const left = leftOut(own, sheet);
+  const leftIn = (group: string) =>
+    left
+      .filter((it) => wordsOf(it.group) === group)
+      .map((it) => ({
+        ...{ ...named(it.skill ?? it.group), at: null, isOwn: true },
+      }));
+  const seen = new Set(["", ...refused.map(({ words }) => words)]);
+  const names = sheet.map(({ name }) => wordsOf(name));
+  const groups = sheet.map(({ name, keywords = [] }, at) => {
+    const skills = keywords.flatMap((text, place) => {
       const skill = named(text);
-      if (shown.has(skill.words)) return [];
-      shown.add(skill.words);
-      return [{ ...skill, at }];
-    }),
-  }));
-  const left = Map.groupBy(leftOut(own, chosen), ({ group }) => group);
+      if (seen.has(skill.words)) return [];
+      seen.add(skill.words);
+      return [{ ...skill, at: place, isOwn: isOwn(skill.words) }];
+    });
+    const words = wordsOf(name);
+    // Two groups may have the same name: a skill that is ticked goes in the first one.
+    const others = names.indexOf(words) === at ? leftIn(words) : [];
+    return {
+      ...{ name: lettersOf(name), at, isOwn: isOwn(words) },
+      skills: [...skills, ...others],
+    };
+  });
+  const gone = new Map(
+    left
+      .filter(({ group }) => !names.includes(wordsOf(group)))
+      .map(({ group }) => [wordsOf(group), lettersOf(group)]),
+  );
   return {
-    ...{ unknown, groups },
-    left: [...left].map(([group, choices]) => ({
-      name: lettersOf(group),
-      skills: choices.map(({ skill }) => named(skill ?? group)),
-    })),
+    refused,
+    groups: [
+      ...groups,
+      ...[...gone].map(([words, name]) => ({
+        ...{ name, at: null, isOwn: true, skills: leftIn(words) },
+      })),
+    ],
   };
 }
 
-/** The changes after an action on the skills, or null when it is refused. */
+/** The sheet after an action on its skills, or null when it is refused. */
 export function changeSkills(
-  changes: Changes,
+  sheet: Cv,
   action: SkillAction,
   cv: Cv,
-): Changes | null {
-  const own = skillsOf(cv);
-  const skills = changes.skills ?? own;
+): Cv | null {
+  const skills = changeItems(skillsOf(sheet) ?? [], action, cv);
   if (skills === null) return null;
+  const { sections } = sheet;
+  if (skillsOf(sheet) !== null) {
+    // The format refuses an empty part.
+    const isKept = ({ type }: Cv["sections"][number]) =>
+      type !== "skills" || skills.length > 0;
+    return {
+      ...sheet,
+      sections: sections
+        .filter(isKept)
+        .map((it) => (it.type === "skills" ? { ...it, items: skills } : it)),
+    };
+  }
+  const own = cv.sections.find(({ type }) => type === "skills");
+  const at = compareSheets(cv, sheet).left.find(
+    ({ value }) => value === own,
+  )?.at;
+  return own === undefined || at === undefined || at === null
+    ? null
+    : insertIn(sheet, { list: "sections", at }, { ...own, items: skills });
+}
+
+function changeItems(
+  skills: Skills,
+  action: SkillAction,
+  cv: Cv,
+): Skills | null {
+  const left = leftOut(skillsOf(cv) ?? [], skills);
   switch (action.do) {
     case "tick": {
-      const left = leftOut(own ?? [], skills);
       const choice = left.find((it) => wordsOfChoice(it) === action.skill);
-      return choice === undefined
-        ? null
-        : { ...changes, skills: withChoice(skills, choice) };
+      return choice === undefined ? null : withChoice(skills, choice);
+    }
+    case "addSkill": {
+      const [name, skill] = [action.group, action.skill].map(cleanText) as [
+        Text,
+        Text,
+      ];
+      const words = wordsOf(skill);
+      const isThere = choicesOf(skills).some(
+        (it) => wordsOfChoice(it) === words,
+      );
+      if (isThere || words === "" || wordsOf(name) === "") return null;
+      const choice = left.find((it) => wordsOfChoice(it) === words);
+      const group = (skillsOf(cv) ?? []).find(
+        (it) => wordsOf(it.name) === wordsOf(name),
+      );
+      return withChoice(
+        skills,
+        choice ?? { group: group?.name ?? name, skill },
+      );
     }
     case "leave":
-      return leave({ ...changes, skills }, action, cv);
+      return leave(skills, action);
     case "moveSkill": {
       const keywords = skills[action.group]?.keywords ?? [];
       const moved = move(keywords, action);
-      const inGroup = (it: Skills[number], at: number) =>
-        at === action.group && moved !== null ? { ...it, keywords: moved } : it;
-      return moved && { ...changes, skills: skills.map(inGroup) };
+      return (
+        moved &&
+        skills.map((it, at) =>
+          at === action.group ? { ...it, keywords: moved } : it,
+        )
+      );
     }
-    case "moveGroup": {
-      const moved = move(skills, action);
-      return moved && { ...changes, skills: moved };
-    }
+    case "moveGroup":
+      return move(skills, action);
   }
 }
 
@@ -164,27 +240,20 @@ function withChoice(skills: Skills, { group, skill }: Choice): Skills {
 }
 
 function leave(
-  changes: Changes & { readonly skills: Skills },
+  skills: Skills,
   { group, skill }: Extract<SkillAction, { do: "leave" }>,
-  cv: Cv,
-): Changes | null {
-  const { skills, ...others } = changes;
+): Skills | null {
   const place = skills[group];
-  const text = skill === undefined ? place?.name : place?.keywords?.[skill];
+  if (place === undefined) return null;
+  if (skill === undefined) return skills.toSpliced(group, 1);
+  const text = place.keywords?.[skill];
   if (text === undefined) return null;
   const words = wordsOf(text);
-  const left =
-    skill === undefined
-      ? skills.toSpliced(group, 1)
-      : skills.flatMap((it) => {
-          if (it.keywords === undefined) return [it];
-          const keywords = it.keywords.filter((own) => wordsOf(own) !== words);
-          return keywords.length === 0 ? [] : [{ ...it, keywords }];
-        });
-  if (left.length > 0) return { ...others, skills: left };
-  // The format refuses an empty list: nothing is left but the skills of the CV.
-  const isUnknown = unknownSkills([{ name: text }], cv).length > 0;
-  return isUnknown ? others : null;
+  return skills.flatMap((it) => {
+    if (it.keywords === undefined) return [it];
+    const keywords = it.keywords.filter((own) => wordsOf(own) !== words);
+    return keywords.length === 0 ? [] : [{ ...it, keywords }];
+  });
 }
 
 function move<T>(

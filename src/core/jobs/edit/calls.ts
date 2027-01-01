@@ -95,7 +95,7 @@ export function applicationCalls({
       ...{ ...state, accepted, cv },
       sheet: writeEditedPage(cv, theme).sheet,
       problem: problem && showProblem(problem, describe.problem),
-      skills: showSkills(own, changes.skills),
+      skills: showSkills(own, changes),
       differs: differingParts(own, cv),
       changed: texts
         .filter((it) => !it.isSame)
