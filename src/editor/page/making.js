@@ -11,24 +11,31 @@ import { call } from "./program.js";
  * The size of the text, whether it fits on the page, and the export.
  *
  * @param {object} page
- * @param {Opening} page.opening
+ * @param {Pick<Opening, "words" | "scales">} page.opening
+ * @param {string} [page.folder] What the names of its calls start with.
  * @param {() => View} page.viewOf
  * @param {(scale: number) => void} page.resize Shows this size on the sheet, before it is chosen.
  * @param {(scale: number) => void} page.choose
  * @param {() => void} page.fit
- * @param {() => Promise<void>} page.settle Ends once all that was written is sent.
+ * @param {() => Promise<unknown>} page.settle Ends once all that was written is sent.
  * @param {() => void} page.check Asks for what the editor says of the file.
  * @param {(field: string) => HTMLElement} page.buttonTo Goes to a field.
  */
-export function openMaking({ opening, viewOf, buttonTo, ...orders }) {
+export function openMaking({
+  opening,
+  folder = "",
+  viewOf,
+  buttonTo,
+  ...orders
+}) {
   const { words, scales } = opening;
   const size = byId("size", HTMLInputElement);
   const percent = byId("percent", HTMLElement);
   const lengthBox = byId("length", HTMLElement);
   const exportButton = byId("export", HTMLButtonElement);
   const exportedBox = byId("exported", HTMLElement);
-  /** The revision that was measured last. */
-  let measured = -1;
+  /** The sheet that was measured last. */
+  let measured = "";
   let isMeasuring = false;
 
   size.min = String(scales.smallest * 100);
@@ -40,17 +47,17 @@ export function openMaking({ opening, viewOf, buttonTo, ...orders }) {
 
   /** One measure at a time, and another one when the CV changed meanwhile. Saving never waits for it. */
   async function measure() {
-    const { revision } = viewOf();
-    if (isMeasuring || revision === measured) return;
+    const { sheet } = viewOf();
+    if (isMeasuring || sheet === measured) return;
     isMeasuring = true;
     try {
       const report = await reportOf("measure");
-      if (viewOf().revision === revision) show(lengthBox, report);
+      if (viewOf().sheet === sheet) show(lengthBox, report);
     } catch {
       // The state of the page already says that the program has stopped.
       show(lengthBox, null);
     }
-    measured = revision;
+    measured = sheet;
     isMeasuring = false;
     await measure();
   }
@@ -68,6 +75,12 @@ export function openMaking({ opening, viewOf, buttonTo, ...orders }) {
     message.textContent = report.message;
     box.dataset.state = report.isRight ? "right" : "wrong";
     box.replaceChildren(message, ...report.fields.map(buttonTo));
+  }
+
+  /** @param {string} name */
+  async function reportOf(name) {
+    const answer = await call(folder + name);
+    return /** @type {{ report: Report | null }} */ (answer).report;
   }
 
   async function exportFile() {
@@ -101,10 +114,4 @@ export function openMaking({ opening, viewOf, buttonTo, ...orders }) {
       void measure();
     },
   };
-}
-
-/** @param {string} name */
-async function reportOf(name) {
-  const answer = await call(name);
-  return /** @type {{ report: Report | null }} */ (answer).report;
 }

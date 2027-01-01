@@ -19,6 +19,7 @@ import {
   pageReport,
 } from "../messages/en.ts";
 import { loadDefaultTheme } from "../testing/default-theme.ts";
+import { assertSamePlaces, until } from "../testing/editor-page.ts";
 import { memoryDisk } from "../testing/memory-disk.ts";
 
 const theme = await loadDefaultTheme();
@@ -70,14 +71,6 @@ async function edit(t: TestContext, cv: Cv = exampleCv) {
         .locator("#state", { hasText: new RegExp(`^${RegExp.escape(text)}$`) })
         .waitFor({ timeout: 5000 }),
   };
-}
-
-/** Waits until this holds, and no more than some seconds. */
-async function until(isTrue: () => boolean, what: string) {
-  for (let count = 0; !isTrue(); count++) {
-    assert.ok(count < 100, what);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
 }
 
 /** Selects the first word of the text that has the focus. */
@@ -264,27 +257,7 @@ test("each line is where the PDF has it", async (t) => {
   };
   const { page } = await edit(t, cv);
   const boxes = await (await engine.open(writePage(cv, theme).html)).measure(1);
-  const seen = await page.evaluate<[number, number, number][]>(`(() => {
-    const { contentDocument: page } = document.querySelector("#frame");
-    const texts = page.createTreeWalker(page.querySelector(".cv"), 4);
-    const boxes = [];
-    while (texts.nextNode()) {
-      if (texts.currentNode.data.trim() === "") continue;
-      const range = page.createRange();
-      range.selectNodeContents(texts.currentNode);
-      for (const { left, top, right } of range.getClientRects())
-        boxes.push([left, top, right].map((it) => it * 0.75));
-    }
-    return boxes;
-  })()`);
-  assert.equal(seen.length, boxes.length);
-  boxes.forEach(({ left, top, right }, index) => {
-    const [x = 0, y = 0, end = 0] = seen[index] ?? [];
-    const gap = Math.max(
-      ...[x - left, y - top, end - right].map((it) => Math.abs(it)),
-    );
-    assert.ok(gap < 0.1, `line ${String(index)} is ${String(gap)} pt away`);
-  });
+  await assertSamePlaces(page, boxes);
 });
 
 test("once the program is stopped, the page says that nothing is saved any more", async (t) => {

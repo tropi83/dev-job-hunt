@@ -143,3 +143,14 @@ test("once it is closed, nothing answers", async () => {
   await other.close();
   await assert.rejects(fetch(other.address));
 });
+
+test("the address opens another page of the folder when it is asked", async () => {
+  const other = await servePage({ folder, calls: {}, first: "page.js" });
+  try {
+    const { pathname: path, hash: own } = new URL(other.address);
+    assert.equal(path, "/page.js");
+    assert.match(own, /^#[\da-f]{64}$/u);
+  } finally {
+    await other.close();
+  }
+});

@@ -6,7 +6,7 @@ const key = "secret";
 // stays in this tab, so that the page can be loaded again.
 const secret = location.hash.slice(1) || (sessionStorage.getItem(key) ?? "");
 sessionStorage.setItem(key, secret);
-history.replaceState(null, "", "/");
+history.replaceState(null, "", location.pathname);
 
 /**
  * Asks something of the program that saves the CV. Fails with a TypeError when it has stopped.

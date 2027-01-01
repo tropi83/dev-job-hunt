@@ -28,8 +28,13 @@ body {
   margin: 0;
 }
 
-#state {
+#state,
+#job {
   font-weight: 600;
+}
+
+#panel .note {
+  color: #5b6b8c;
 }
 
 #state[data-state="wrong"] {
