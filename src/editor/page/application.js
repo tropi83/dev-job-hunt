@@ -11,6 +11,7 @@ import {
 } from "./panel.js";
 import { call } from "./program.js";
 import { openSheet, takeBack } from "./sheet.js";
+import { openSkills } from "./skills.js";
 
 /**
  * @typedef {import("../../core/jobs/edit/view.ts").ApplicationOpening} ApplicationOpening
@@ -88,7 +89,16 @@ const orders = {
   move: () => undefined,
 };
 
+const skills = openSkills({
+  words,
+  skillsOf: () => application.view().skills,
+  change: (asked) => {
+    change(asked, { draws: true });
+  },
+});
+
 const drawPanel = whenReleased(() => {
+  skills.draw();
   drawProblems();
   drawDifferences();
   drawCv();
@@ -143,14 +153,23 @@ function nameOf(field) {
 }
 
 /**
- * Says to whom a text belongs.
+ * Says to whom a text belongs, and goes to a skill in the panel.
  *
  * @param {string} field
  */
 function choose(field) {
-  chosen = opening.writable.includes(field) ? "" : field;
+  const [, part, group, skill] =
+    /^sections\[(\d+)\]\.items\[(\d+)\]\.(?:name|keywords\[(\d+)\])$/u.exec(
+      field,
+    ) ?? [];
+  const { sections } = application.view().cv;
+  const isSkill =
+    part !== undefined && sections[Number(part)]?.type === "skills";
+  chosen = isSkill || opening.writable.includes(field) ? "" : field;
   sheet.mark(chosen);
   drawPanel();
+  if (!isSkill) return;
+  skills.focus(Number(group), skill === undefined ? undefined : Number(skill));
 }
 
 /** @param {string} field */

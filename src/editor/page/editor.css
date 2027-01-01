@@ -96,12 +96,39 @@ select {
   color: #b42318;
 }
 
-#selected .row {
+#selected .row,
+#restore .row,
+.skill {
   align-items: center;
 }
 
-#selected .row span {
+#selected .row span,
+#restore .row span,
+.skill > :first-child {
   flex: 1;
+}
+
+#skills {
+  gap: 0.25rem;
+}
+
+#skills label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+#skills button {
+  padding: 0.05rem 0.45rem;
+}
+
+#skills strong,
+#skills .note {
+  margin-top: 0.4rem;
+}
+
+#skills .wrong {
+  color: #b42318;
 }
 
 /* Over the sheet, and never in it: its lines stay where the PDF has them. */

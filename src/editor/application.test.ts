@@ -7,7 +7,7 @@ import { servePage } from "../adapters/page-server.ts";
 import { exampleCv } from "../core/cv/example.ts";
 import type { Cv } from "../core/cv/format.ts";
 import { writePage } from "../core/cv/page.ts";
-import { adaptAnyway } from "../core/jobs/adapt-cv.ts";
+import { adaptAnyway, lettersOf } from "../core/jobs/adapt-cv.ts";
 import type { Application, Changes } from "../core/jobs/application.ts";
 import { succeed } from "../core/result.ts";
 import { applicationWords as words, pageReport } from "../messages/en.ts";
@@ -159,8 +159,9 @@ test("a profile is added when the CV has none", async (t) => {
   const { summary, ...basics } = exampleCv.basics;
   assert.ok(summary);
   const cv = { ...exampleCv, basics };
-  const { page, text, saved, press } = await edit(t, { cv });
+  const { page, sheet, text, saved, press } = await edit(t, { cv });
   await press(`+ ${words.parts.summary}`);
+  await sheet.locator(":focus").waitFor();
   await page.keyboard.type("Profile");
   await text("basics.summary.text").click();
   await page.keyboard.type("At ease");
@@ -248,4 +249,93 @@ test("no text of the page is missing", async (t) => {
   assert.doesNotMatch(shown, /undefined/u);
   assert.match(shown, /Full stack developer\s+Fictional Workshop/u);
   assert.equal(await page.title(), words.title);
+});
+
+const keywordsOf = ({ changes }: Application) =>
+  changes.skills?.map(({ keywords = [] }) => keywords.map(lettersOf));
+
+test("a skill is ticked and left out, in the file and on the sheet", async (t) => {
+  const changes = { skills: [{ name: "Tools", keywords: ["Git", "Node.js"] }] };
+  const { page, sheet, saved } = await edit(t, { changes });
+  const skills = page.locator("#skills");
+  const keywords = sheet.locator(".cv-keyword");
+  assert.deepEqual(await keywords.allInnerTexts(), ["Git", "Node.js"]);
+  await skills.getByLabel("PostgreSQL", { exact: true }).click();
+  await until(() => keywordsOf(saved())?.[0]?.length === 3, "in its group");
+  await skills.getByLabel("SQL", { exact: true }).click();
+  await until(() => keywordsOf(saved())?.length === 2, "a group comes back");
+  await skills.getByLabel("Git", { exact: true }).click();
+  await until(() => keywordsOf(saved())?.[0]?.length === 2, "left out");
+  assert.deepEqual(saved().changes.skills, [
+    { name: "Tools", keywords: ["Node.js", "PostgreSQL"] },
+    { name: "Languages", keywords: ["SQL"] },
+  ]);
+  await sheet.getByText("SQL", { exact: true }).waitFor();
+  assert.deepEqual(await keywords.allInnerTexts(), [
+    ...["Node.js", "PostgreSQL", "SQL"],
+  ]);
+  // The box that was clicked keeps the focus where it went.
+  const git = skills.getByLabel("Git", { exact: true });
+  await git.and(page.locator(":focus")).waitFor();
+  assert.equal(await git.isChecked(), false);
+});
+
+test("a skill and a group move, and the keyboard stays on them", async (t) => {
+  const { page, saved, press } = await edit(t);
+  await press(`HTML and CSS: ${words.up}`);
+  await until(
+    () => keywordsOf(saved())?.[0]?.join() === "TypeScript,HTML and CSS,SQL",
+    "moved once",
+  );
+  await page.keyboard.press("Enter");
+  await until(
+    () => keywordsOf(saved())?.[0]?.join() === "HTML and CSS,TypeScript,SQL",
+    "moved twice",
+  );
+  await press(`Tools: ${words.up}`);
+  await until(() => saved().changes.skills?.[0]?.name === "Tools", "a group");
+  await press(`Tools: ${words.leaveGroup}`);
+  await until(() => saved().changes.skills?.length === 1, "without it");
+  await page
+    .getByRole("button", { name: `Languages: ${words.leaveGroup}` })
+    .and(page.locator(":disabled"))
+    .waitFor();
+  await page.click("#undo");
+  await until(() => saved().changes.skills?.length === 2, "undone");
+});
+
+test("the last skill cannot be left out", async (t) => {
+  const changes = { skills: [{ name: "Tools", keywords: ["Git"] }] };
+  const { page } = await edit(t, { changes });
+  const git = page.locator("#skills").getByLabel("Git", { exact: true });
+  assert.deepEqual(
+    [await git.isChecked(), await git.isDisabled()],
+    [true, true],
+  );
+});
+
+test("a skill that the CV no longer holds is shown first, and removed by its button", async (t) => {
+  const changes = { skills: [{ name: "Tools", keywords: ["Gone", "Git"] }] };
+  const { page, sheet, saved, press } = await edit(t, { changes });
+  await page.getByText(words.unknownSkills).waitFor();
+  await sheet.getByText("Gone").waitFor();
+  await press(`Gone: ${words.remove}`);
+  await page.getByText(words.unknownSkills).waitFor({ state: "detached" });
+  assert.deepEqual(keywordsOf(saved()), [["Git"]]);
+});
+
+test("a click on a skill of the sheet goes to this skill in the panel", async (t) => {
+  const { page, text } = await edit(t);
+  await text("sections[0].items[1].keywords[1]").click();
+  const skills = page.locator("#skills");
+  const box = skills.getByLabel("PostgreSQL", { exact: true });
+  await box.and(page.locator(":focus")).waitFor();
+  assert.equal(await page.getByText(words.ofCv).isVisible(), false);
+  await text("sections[0].items[1].name").click();
+  const group = skills.getByRole("button", {
+    name: `Tools: ${words.leaveGroup}`,
+  });
+  await group.and(page.locator(":focus")).waitFor();
+  await text("sections[0].title").click();
+  await page.getByText(words.ofCv).waitFor();
 });
