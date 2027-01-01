@@ -104,6 +104,7 @@ node src/cli/main.ts skills install [--json]
   JSON adds `applications`, with `name`, `cv`, `offer` and `steps`, and `problems`, with `application`, `error` and, when there are some,
   `fields`. One application that cannot be read does not hide the others: the exit code is then 20.
 - `skills install` writes the skills in the data folder and replaces those it wrote before. Its JSON adds `path`, the folder of the skills.
+  They hold the whole path of the Node that installed them: a version manager may run another one in the data folder, where the tool fails.
 
 Nothing changes for the commands that exist.
 
@@ -151,7 +152,7 @@ There is no new dependency.
 - A skill that the original does not hold is refused by its path, and nothing is written. So is an experience written in `changes`.
 - An export holds the letter, and the name of the application.
 - A broken application is shown in the list, and the others too.
-- The skills are written with the path of the tool, and written again when they have changed.
+- The skills are written with the paths of Node and of the tool, in a command that works from the data folder.
 - Each command that a skill names exists, and the example of `application.json` in the skill is accepted.
 
 The skills themselves are also tried for real before their pull request, with an invented person: a test cannot say whether Claude follows a
@@ -165,7 +166,7 @@ text.
 | The adapted text is too long | `cv-too-long`, as for a CV. Nothing is exported |
 | The original has been deleted or renamed | `cv-not-found` |
 | The person changes a skill that was installed | `skills install` replaces it |
-| The tool is moved | the installed skills point to the old place. `skills install` repairs them |
+| The tool is moved, or its version of Node removed | the installed skills point to the old place. `skills install` repairs them |
 | Claude Code is opened elsewhere than in the data folder | the skills are not there |
 | A site refuses a page | the skill names it, and the person pastes the offer |
 

@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -178,4 +178,31 @@ test("doctor shows the version of the real Chrome", (t) => {
   });
   assert.deepEqual([status, stderr], [0, ""]);
   assert.match(stdout, /^Google Chrome: \d+\.[\d.]+$/m);
+});
+
+test("skills install writes a command that a shell runs from the folder of the data", (t) => {
+  const dataDir = mkdtempSync(join(tmpdir(), "skills-"));
+  t.after(() => {
+    rmSync(dataDir, { recursive: true, force: true });
+  });
+  const env = { DEV_JOB_HUNT_DATA_DIR: dataDir };
+  assert.equal(start(["skills", "install"], { env }).status, 0);
+  const skills = join(dataDir, ".claude", "skills");
+  const text = readFileSync(
+    join(skills, "prepare-application", "SKILL.md"),
+    "utf8",
+  );
+  const [, command = ""] = /`([^`]+ doctor --json)`/.exec(text) ?? [];
+  // A version manager may give another Node in this folder: the command names the right one.
+  assert.ok(command.startsWith(`"${process.execPath.replaceAll(sep, "/")}" `));
+  const { stdout } = spawnSync(command, {
+    shell: true,
+    cwd: dataDir,
+    encoding: "utf8",
+    env: { ...process.env, ...env },
+  });
+  const { dataDir: found } = JSON.parse(stdout) as {
+    dataDir: { path: string };
+  };
+  assert.equal(found.path, dataDir);
 });

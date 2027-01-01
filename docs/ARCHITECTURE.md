@@ -24,6 +24,7 @@ An arrow goes from the one that knows to the one that is known. `core` knows nob
 | `src/cli`           | the arguments, the text or the JSON, the exit code                     | `adapters`, except `main.ts`                                                           |
 | `src/testing`       | what several tests share. The program never imports it                 |                                                                                        |
 | `themes/default`    | the theme that the tool brings. It holds no code                       |                                                                                        |
+| `skills`            | what Claude Code reads to use the tool. It holds no code               |                                                                                        |
 | `tools/guard`       | the guard that protects the repository. It is not part of the product  |                                                                                        |
 | `tools/language`    | the check that keeps the repository in English                         |                                                                                        |
 | `tools/messages.ts` | the texts of the tools                                                 |                                                                                        |
@@ -42,6 +43,8 @@ ESLint refuses the imports of the right column: see `eslint.config.js`.
   in `src/cli/main.ts`.
 - **A theme**: a folder like `themes/default`. The classes that its style sheet may use are listed in `src/core/cv/page.ts`, and what
   it may not hold in `src/core/theme`. It comes with the licenses of its fonts and of its icons.
+- **A skill**: a folder in `skills`, whose `SKILL.md` runs the tool with `{{tool}}`. A test checks the commands and the errors it names. What
+  has to be true whatever Claude does is enforced by the code, not by a skill.
 - **An error**: its name in `src/core/error-names.ts`. `tsc` and the tests then ask for its sentence, its scenario and its line in
   [CLI.md](CLI.md).
 

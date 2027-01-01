@@ -17,6 +17,10 @@ export interface DataPaths {
   /** The file that describes an application. */
   readonly application: (name: string) => string;
   readonly letter: (name: string) => string;
+  /** Where Claude Code looks for skills when it is opened in the data folder. */
+  readonly skills: string;
+  /** A file of a skill, by its path in the folder of the skills. */
+  readonly skill: (file: string) => string;
 }
 
 export function dataPaths(
@@ -37,5 +41,7 @@ export function dataPaths(
     application: (name) =>
       join(folder, "applications", name, "application.json"),
     letter: (name) => join(folder, "applications", name, "letter.txt"),
+    skills: join(folder, ".claude", "skills"),
+    skill: (file) => join(folder, ".claude", "skills", file),
   };
 }
