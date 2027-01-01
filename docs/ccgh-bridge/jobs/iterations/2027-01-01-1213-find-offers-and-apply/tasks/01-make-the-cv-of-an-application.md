@@ -4,9 +4,9 @@ order: 1
 issue: 80
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 84
+  merged_at: 2027-01-01T15:12:24Z
+  synced_at: 2027-01-01T15:12:40.297Z
 ---
 
 # Make the CV of an application
