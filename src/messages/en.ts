@@ -3,6 +3,8 @@ import type { PdfCheck } from "../core/cv/pdf-check.ts";
 import type { DataDirReport } from "../core/data-dir/check.ts";
 import type { ErrorName } from "../core/error-names.ts";
 import { guardWordsFile, type GuardWordsReport } from "../core/guard-words.ts";
+import { lastStep } from "../core/jobs/application.ts";
+import type { ApplicationList } from "../core/jobs/list-applications.ts";
 import type { ApplyingProblem } from "../core/jobs/make-application.ts";
 
 /** One sentence for each error name: tsc refuses a missing one, and one too many. */
@@ -55,6 +57,7 @@ Commands:
   cv new <name>      creates a CV to fill
   cv preview <name>  makes its PDF, always in the same file, to look at it
   cv export <name>   makes the PDF to send, and keeps it with its content
+  application list   shows where each of your applications stands
   application preview <name>
                      makes the CV adapted to an offer, to look at it
   application export <name>
@@ -81,6 +84,34 @@ const checkMessages = {
   tags: "the tags do not follow the titles, or hold a figure or a form field",
   links: "the links are not those of the CV, or not in its order",
 } satisfies Record<PdfCheck, string>;
+
+/** One line for each application that could be read. */
+export function applicationLines({
+  applications,
+  problems,
+}: ApplicationList): string {
+  if (applications.length === 0 && problems.length === 0) {
+    return "No application yet.\n";
+  }
+  return applications
+    .map(({ name, offer, steps }) => {
+      const { on, state } = lastStep(steps);
+      return `${on}  ${state.padEnd(9)}  ${name}: ${offer.title}, ${offer.company}\n`;
+    })
+    .join("");
+}
+
+/** What is wrong with each of the others. */
+export function brokenApplicationLines({ problems }: ApplicationList): string {
+  return problems
+    .map(({ application, error, fields = [] }) =>
+      [
+        `${application}: ${errorMessages[error]}\n`,
+        ...fields.map((field) => `  ${field}\n`),
+      ].join(""),
+    )
+    .join("");
+}
 
 export function problemReport(problem: ApplyingProblem): string {
   return [

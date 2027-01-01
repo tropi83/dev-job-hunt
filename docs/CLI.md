@@ -5,6 +5,7 @@ node src/cli/main.ts doctor [--json]
 node src/cli/main.ts cv new <name> [--from <name>] [--json]
 node src/cli/main.ts cv preview <name> [--json]
 node src/cli/main.ts cv export <name> [--json]
+node src/cli/main.ts application list [--json]
 node src/cli/main.ts application preview <name> [--json]
 node src/cli/main.ts application export <name> [--json]
 node src/cli/main.ts --help
@@ -33,6 +34,9 @@ another profile and other skills. These changes are in the file `application.jso
 **A skill that your CV does not hold is refused**: add it to your CV first, if it is true. Nothing checks the title, the profile and
 the letter: read them. The export also keeps `letter.txt` when the application has one, and its `export.json` holds the name of the
 application.
+
+`application list` shows each application with its last step, the latest first. One that cannot be read is shown with its problem, and the
+others are shown all the same.
 
 The name of a CV or of an application holds lowercase letters without accents, digits and single hyphens, 60 characters at most. It is
 not one that Windows keeps for itself, such as `con` or `nul`.
@@ -67,6 +71,10 @@ With `--json`, the standard output only holds JSON, on one line:
 `dataDir`, with `path` (the folder), `source` (`variable` or `system`) and `exists`. The path often holds your name:
 do not publish this output. It also adds `guardWords`, with `exists` and `count`, the number of words of the list, or `null` when the
 list is missing or is not in UTF-8. The whole of `guardWords` is `null` when the data folder has a problem.
+
+`application list` adds `applications`, with the `name`, the `cv`, the `offer` and the `steps` of each one, and `problems`, with the name of
+the `application`, its `error`, and its `fields` when there are some. The last step says where an application stands. Any problem gives the
+code `20`, even the name of a folder that is not accepted. Do not publish this output: it says where you apply.
 
 The `cv` commands, `application preview` and `application export` add `path`, the one of what they wrote: do not publish it either.
 Some errors add what explains them, never a text of the CV:

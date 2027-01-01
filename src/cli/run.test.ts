@@ -438,6 +438,63 @@ test("application preview and export show the path of the PDF", async () => {
   );
 });
 
+test("application list shows where each application stands", async () => {
+  const ports = machineWithApplication(application());
+  const text = await run(["application", "list"], ports);
+  assert.deepEqual(text, {
+    exitCode: exitCodes.ok,
+    stdout:
+      "2027-01-04  prepared   workshop: Full stack developer, Fictional Workshop\n",
+    stderr: "",
+  });
+
+  const { cv, offer, steps } = exampleApplication;
+  const json = await run(["application", "list", "--json"], ports);
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: true, errors: [] },
+    applications: [{ name: "workshop", cv, offer, steps }],
+    problems: [],
+  });
+});
+
+test("application list says that there is none yet", async () => {
+  const text = await run(["application", "list"], machineWith({}));
+  assert.equal(text.exitCode, exitCodes.ok);
+  assert.equal(text.stdout, "No application yet.\n");
+});
+
+test("application list shows what it cannot read, and ends with the code of a problem", async () => {
+  const ports = machineWithApplication(application({ steps: [] }));
+  const text = await run(["application", "list"], ports);
+  assert.equal(text.exitCode, exitCodes.problemFound);
+  assert.equal(text.stdout, "");
+  assert.match(text.stderr, /^workshop: Some fields.*\n {2}steps\n$/);
+
+  const json = await run(["application", "list", "--json"], ports);
+  assert.equal(json.exitCode, exitCodes.problemFound);
+  assert.equal(json.stderr, "");
+  assert.deepEqual(JSON.parse(json.stdout), {
+    ...{ schema: 1, ok: false, errors: ["application-invalid"] },
+    applications: [],
+    problems: [
+      {
+        application: "workshop",
+        error: "application-invalid",
+        fields: ["steps"],
+      },
+    ],
+  });
+});
+
+test("application list looks for nothing in a folder that must not be used", async () => {
+  const { exitCode, stderr } = await run(
+    ["application", "list"],
+    machine("data"),
+  );
+  assert.equal(exitCode, exitCodes.problemFound);
+  assert.match(stderr, /must be absolute/);
+});
+
 test("a skill that is refused is shown by its path, and never by its name", async () => {
   const { args, ports } = scenarios["cv-skill-unknown"];
   assert.ok(ports);
@@ -506,6 +563,8 @@ test("a cv command that is incomplete, or given too much, is a usage error", asy
     [["application"], "command-unknown"],
     [["application", "new", "workshop"], "command-unknown"],
     [["application", "export"], "arguments-invalid"],
+    [["application", "list", "workshop"], "arguments-invalid"],
+    [["application", "list", "--from", "web"], "arguments-invalid"],
     [["application", "export", "a", "--from", "web"], "arguments-invalid"],
     [["doctor", "--from", "web"], "arguments-invalid"],
   ];

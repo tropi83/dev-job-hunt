@@ -1,0 +1,48 @@
+import type { CvStore } from "../cv/load-cv.ts";
+import {
+  lastStep,
+  loadApplication,
+  type Application,
+  type ApplicationProblem,
+} from "./application.ts";
+
+export interface ListedApplication extends Pick<
+  Application,
+  "cv" | "offer" | "steps"
+> {
+  readonly name: string;
+}
+
+export interface BrokenApplication {
+  readonly application: string;
+  readonly error: ApplicationProblem["name"];
+  readonly fields?: readonly string[];
+}
+
+export interface ApplicationList {
+  readonly applications: readonly ListedApplication[];
+  readonly problems: readonly BrokenApplication[];
+}
+
+/** Every application, the latest change first. One that cannot be read hides no other. */
+export async function listApplications(
+  store: CvStore,
+): Promise<ApplicationList> {
+  const applications: ListedApplication[] = [];
+  const problems: BrokenApplication[] = [];
+  for (const name of await store.disk.readNames(store.paths.applications)) {
+    // No folder of an application has a dot in its name: this is a file, often one of the system.
+    if (name.includes(".")) continue;
+    const loaded = await loadApplication(name, store);
+    if (loaded.ok) {
+      const { cv, offer, steps } = loaded.value;
+      applications.push({ name, cv, offer, steps });
+    } else {
+      const { name: error, ...details } = loaded.problem;
+      problems.push({ application: name, error, ...details });
+    }
+  }
+  const date = ({ steps }: ListedApplication) => lastStep(steps).on;
+  applications.sort((a, b) => date(b).localeCompare(date(a)));
+  return { applications, problems };
+}
