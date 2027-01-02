@@ -8,7 +8,7 @@ import { loadApplication } from "./load-application.ts";
 
 export interface ListedApplication extends Pick<
   Application,
-  "cv" | "offer" | "steps"
+  "cv" | "offer" | "steps" | "note"
 > {
   readonly name: string;
 }
@@ -35,8 +35,9 @@ export async function listApplications(
     if (name.includes(".")) continue;
     const loaded = await loadApplication(name, store);
     if (loaded.ok) {
-      const { cv, offer, steps } = loaded.value;
-      applications.push({ name, cv, offer, steps });
+      const { cv, offer, steps, note } = loaded.value;
+      const own = note === undefined ? {} : { note };
+      applications.push({ name, cv, offer, steps, ...own });
     } else {
       const { name: error, ...details } = loaded.problem;
       problems.push({ application: name, error, ...details });

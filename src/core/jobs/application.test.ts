@@ -108,3 +108,19 @@ test("an application is looked for in its folder, under a name that is checked",
     "application-unreadable",
   ]);
 });
+
+test("a note keeps its lines, and nothing that a screen does not show", () => {
+  const noteOf = (note: unknown) => {
+    const read = readApplication(
+      JSON.stringify({ ...exampleApplication, note }),
+    );
+    return read.ok ? read.value.note : read.problem;
+  };
+  assert.equal(noteOf("Call on Monday\n\tat 10"), "Call on Monday\n\tat 10");
+  assert.equal(noteOf("One\r\ntwo\rthree\u0007"), "One\ntwo\nthree");
+  assert.equal(noteOf(""), "");
+  assert.deepEqual(noteOf(1), {
+    name: "application-invalid",
+    fields: ["note"],
+  });
+});

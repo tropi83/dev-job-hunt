@@ -327,3 +327,12 @@ test("a skill that is refused is kept by the person, and then it is theirs", asy
   await ask({ do: "addSkill", group: "Tools", skill: "Invented Tool" });
   assert.deepEqual(saved().changes.added, ["Invented Tool"]);
 });
+
+test("the editor keeps the note that it does not show", async () => {
+  const { disk, takeFile, write, saved } = await opened();
+  const note = "Call on Monday\nat 10";
+  disk.files.set(path, JSON.stringify({ ...saved(), note }));
+  await takeFile();
+  await write("basics.label", "Tester");
+  assert.deepEqual([saved().note, saved().changes.label], [note, "Tester"]);
+});

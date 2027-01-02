@@ -124,3 +124,24 @@ test("an application whose CV is gone is refused", async () => {
     problem: { name: "cv-not-found" },
   });
 });
+
+test("a note is in nothing that is made to be sent or looked at", async () => {
+  const it = exporter({
+    [`${source}/application.json`]: JSON.stringify({
+      ...exampleApplication,
+      note: "Ask for Dominique",
+    }),
+    [`${source}/letter.txt`]: "Hello,\n",
+  });
+  assert.ok((await exportApplication(order, it)).ok);
+  assert.ok((await previewApplication(order, it)).ok);
+  const made = [...it.disk.files].filter(([path]) =>
+    /\/(?:exports|previews)\//u.test(path),
+  );
+  assert.equal(made.length, 5);
+  for (const [path, content] of made) {
+    const text =
+      typeof content === "string" ? content : new TextDecoder().decode(content);
+    assert.doesNotMatch(text, /Dominique/u, path);
+  }
+});

@@ -127,6 +127,8 @@ You may also adapt the lines of a part, when it serves the offer. Copy the **who
 Never write `added`: it holds the skills that the person added or confirmed. Never add nor remove `scale`, the size of the text. Never
 change `firstName`, `lastName` nor `contacts`. Keep all of them when they are there.
 
+`note`, beside `steps`, is what the person wants to remember, such as the day of an interview. Keep it, and only write `note` when they ask.
+
 ## 5. Write the letter
 
 Write `applications/<name>/letter.txt`, in the language of the offer: plain text, 300 words at most, ready to paste. Say why this job, then two
