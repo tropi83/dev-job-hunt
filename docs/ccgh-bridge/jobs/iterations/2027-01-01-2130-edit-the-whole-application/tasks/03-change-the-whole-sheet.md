@@ -3,10 +3,10 @@ title: Change the whole sheet of an application
 order: 3
 issue: 125
 github:
-  state: open
+  state: closed
   pr: 133
   merged_at: 2027-01-01T22:37:30Z
-  synced_at: 2027-01-01T22:38:05.998Z
+  synced_at: 2027-01-02T11:47:37.107Z
 ---
 
 # Change the whole sheet of an application

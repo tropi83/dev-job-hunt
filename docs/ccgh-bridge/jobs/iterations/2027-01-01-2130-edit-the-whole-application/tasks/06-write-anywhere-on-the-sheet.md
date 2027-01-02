@@ -3,10 +3,10 @@ title: Write anywhere on the sheet of an application
 order: 6
 issue: 128
 github:
-  state: open
+  state: closed
   pr: 136
   merged_at: 2027-01-01T22:46:45Z
-  synced_at: 2027-01-01T22:47:00.458Z
+  synced_at: 2027-01-02T11:47:37.107Z
 ---
 
 # Write anywhere on the sheet of an application

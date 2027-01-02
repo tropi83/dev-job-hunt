@@ -3,10 +3,10 @@ title: Put a skill of an application in the CV
 order: 5
 issue: 127
 github:
-  state: open
+  state: closed
   pr: 135
   merged_at: 2027-01-01T22:43:52Z
-  synced_at: 2027-01-01T22:44:05.927Z
+  synced_at: 2027-01-02T11:47:37.106Z
 ---
 
 # Put a skill of an application in the CV

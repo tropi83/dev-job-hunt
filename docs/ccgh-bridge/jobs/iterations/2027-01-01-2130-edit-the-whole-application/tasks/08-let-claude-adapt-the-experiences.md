@@ -3,10 +3,10 @@ title: Let Claude adapt the experiences
 order: 8
 issue: 130
 github:
-  state: open
+  state: closed
   pr: 138
   merged_at: 2027-01-01T22:52:03Z
-  synced_at: 2027-01-01T22:52:19.170Z
+  synced_at: 2027-01-02T11:47:37.105Z
 ---
 
 # Let Claude adapt the experiences

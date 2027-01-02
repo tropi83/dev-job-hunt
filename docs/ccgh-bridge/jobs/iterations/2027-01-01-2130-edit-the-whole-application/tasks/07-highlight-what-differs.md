@@ -3,10 +3,10 @@ title: Highlight what differs from the CV
 order: 7
 issue: 129
 github:
-  state: open
+  state: closed
   pr: 137
   merged_at: 2027-01-01T22:49:31Z
-  synced_at: 2027-01-01T22:49:58.272Z
+  synced_at: 2027-01-02T11:47:37.105Z
 ---
 
 # Highlight what differs from the CV
