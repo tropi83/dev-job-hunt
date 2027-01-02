@@ -4,9 +4,9 @@ order: 1
 issue: 142
 github:
   state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  pr: 154
+  merged_at: 2027-01-02T14:07:47Z
+  synced_at: 2027-01-02T14:08:02.853Z
 ---
 
 # Keep a note
