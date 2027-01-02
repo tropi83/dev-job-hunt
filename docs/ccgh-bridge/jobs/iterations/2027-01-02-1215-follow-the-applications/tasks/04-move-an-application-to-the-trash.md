@@ -1,7 +1,7 @@
 ---
 title: Move an application to the trash
 order: 4
-issue: null
+issue: 145
 github:
   state: null
   pr: null

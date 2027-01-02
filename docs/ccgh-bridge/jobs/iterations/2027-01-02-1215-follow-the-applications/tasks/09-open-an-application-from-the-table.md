@@ -1,7 +1,7 @@
 ---
 title: Open an application from the table
 order: 9
-issue: null
+issue: 150
 github:
   state: null
   pr: null

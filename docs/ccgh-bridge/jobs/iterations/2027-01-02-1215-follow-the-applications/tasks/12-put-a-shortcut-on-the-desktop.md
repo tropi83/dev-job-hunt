@@ -1,7 +1,7 @@
 ---
 title: Put a shortcut on the desktop
 order: 12
-issue: null
+issue: 153
 github:
   state: null
   pr: null

@@ -1,7 +1,7 @@
 ---
 title: Show every application
 order: 7
-issue: null
+issue: 148
 github:
   state: null
   pr: null

@@ -1,7 +1,7 @@
 ---
 title: Open several applications in one program
 order: 5
-issue: null
+issue: 146
 github:
   state: null
   pr: null

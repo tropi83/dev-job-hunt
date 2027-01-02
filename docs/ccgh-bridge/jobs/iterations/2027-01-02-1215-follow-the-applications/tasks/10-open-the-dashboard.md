@@ -1,7 +1,7 @@
 ---
 title: Open the dashboard
 order: 10
-issue: null
+issue: 151
 github:
   state: null
   pr: null
