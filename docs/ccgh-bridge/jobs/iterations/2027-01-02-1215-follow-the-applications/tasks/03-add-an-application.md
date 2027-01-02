@@ -3,10 +3,10 @@ title: Add an application
 order: 3
 issue: 144
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.004Z
 ---
 
 # Add an application

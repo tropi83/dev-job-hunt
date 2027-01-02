@@ -3,10 +3,10 @@ title: Answer the page of the table
 order: 6
 issue: 147
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.002Z
 ---
 
 # Answer the page of the table

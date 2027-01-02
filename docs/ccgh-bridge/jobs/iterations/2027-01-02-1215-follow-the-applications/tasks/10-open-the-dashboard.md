@@ -3,10 +3,10 @@ title: Open the dashboard
 order: 10
 issue: 151
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.004Z
 ---
 
 # Open the dashboard

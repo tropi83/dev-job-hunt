@@ -3,10 +3,10 @@ title: Move an application to the trash
 order: 4
 issue: 145
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.006Z
 ---
 
 # Move an application to the trash

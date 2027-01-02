@@ -3,10 +3,10 @@ title: Show every application
 order: 7
 issue: 148
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.003Z
 ---
 
 # Show every application

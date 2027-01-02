@@ -3,10 +3,10 @@ title: Act from the table
 order: 8
 issue: 149
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.005Z
 ---
 
 # Act from the table

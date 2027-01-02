@@ -3,10 +3,10 @@ title: Keep a note
 order: 1
 issue: 142
 github:
-  state: null
+  state: open
   pr: 154
   merged_at: 2027-01-02T14:07:47Z
-  synced_at: 2027-01-02T14:08:02.853Z
+  synced_at: 2027-01-02T14:08:10.001Z
 ---
 
 # Keep a note

@@ -3,10 +3,10 @@ title: Open several applications in one program
 order: 5
 issue: 146
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.006Z
 ---
 
 # Open several applications in one program

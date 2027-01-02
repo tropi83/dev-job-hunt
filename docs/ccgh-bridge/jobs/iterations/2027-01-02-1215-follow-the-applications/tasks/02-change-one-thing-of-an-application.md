@@ -3,10 +3,10 @@ title: Change one thing of an application
 order: 2
 issue: 143
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.002Z
 ---
 
 # Change one thing of an application

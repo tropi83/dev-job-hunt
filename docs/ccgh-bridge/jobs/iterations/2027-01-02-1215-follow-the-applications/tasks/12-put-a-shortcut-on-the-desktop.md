@@ -3,10 +3,10 @@ title: Put a shortcut on the desktop
 order: 12
 issue: 153
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.003Z
 ---
 
 # Put a shortcut on the desktop

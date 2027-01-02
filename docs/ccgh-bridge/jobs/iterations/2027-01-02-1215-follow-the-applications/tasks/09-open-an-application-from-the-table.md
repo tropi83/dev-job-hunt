@@ -3,10 +3,10 @@ title: Open an application from the table
 order: 9
 issue: 150
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:09.998Z
 ---
 
 # Open an application from the table

@@ -3,10 +3,10 @@ title: Stop with the last window
 order: 11
 issue: 152
 github:
-  state: null
+  state: open
   pr: null
   merged_at: null
-  synced_at: null
+  synced_at: 2027-01-02T14:08:10.005Z
 ---
 
 # Stop with the last window
