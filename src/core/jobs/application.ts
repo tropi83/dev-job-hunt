@@ -54,6 +54,25 @@ const changes = z
     { path: ["skills"] },
   );
 
+/** Where an application may stand, in the order of the ordinary ones. */
+export const states = [
+  "prepared",
+  "sent",
+  "interview",
+  "accepted",
+  "refused",
+  "dropped",
+] as const;
+
+export type State = (typeof states)[number];
+
+export const step = z.strictObject({
+  on: z.iso.date(),
+  state: z.enum(states),
+});
+
+export type Step = z.output<typeof step>;
+
 /** With its line breaks. An empty one is accepted: a person may have left it in the file. */
 const note = z
   .string()
@@ -71,21 +90,7 @@ const applicationFormat = z.strictObject({
     url: z.url({ protocol: /^https?$/u }).optional(),
   }),
   /** The last one says where the application stands. */
-  steps: z
-    .array(
-      z.strictObject({
-        on: z.iso.date(),
-        state: z.enum([
-          "prepared",
-          "sent",
-          "interview",
-          "accepted",
-          "refused",
-          "dropped",
-        ]),
-      }),
-    )
-    .min(1),
+  steps: z.array(step).min(1),
   /** What the person wants to remember. It is never in what is sent. */
   note: note.optional(),
   changes,
