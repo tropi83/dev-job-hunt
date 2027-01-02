@@ -3,10 +3,10 @@ title: Compare an application with its CV
 order: 2
 issue: 124
 github:
-  state: open
+  state: closed
   pr: 132
   merged_at: 2027-01-01T22:34:59Z
-  synced_at: 2027-01-01T22:35:14.038Z
+  synced_at: 2027-01-02T11:47:37.103Z
 ---
 
 # Compare an application with its CV

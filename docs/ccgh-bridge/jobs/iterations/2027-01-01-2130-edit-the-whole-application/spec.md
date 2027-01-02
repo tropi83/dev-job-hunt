@@ -1,6 +1,6 @@
 ---
 title: Edit the whole application
-status: active
+status: shipped
 depends_on:
   - jobs/2027-01-01-1801-edit-an-application
 impacts:
