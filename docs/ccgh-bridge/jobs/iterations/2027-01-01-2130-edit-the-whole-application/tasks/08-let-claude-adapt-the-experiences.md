@@ -1,12 +1,12 @@
 ---
 title: Let Claude adapt the experiences
 order: 8
-issue: null
+issue: 130
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 138
+  merged_at: 2027-01-01T22:52:03Z
+  synced_at: 2027-01-01T22:52:19.170Z
 ---
 
 # Let Claude adapt the experiences

@@ -1,35 +1,43 @@
 import { z } from "zod";
-import { writtenText } from "../../cv/edit/change-cv.ts";
-import { cleanText } from "../../cv/edit/clean-text.ts";
-import { scale, type Cv } from "../../cv/format.ts";
-import { skillsOf } from "../adapt-cv.ts";
-import { lastStep, type Application, type Changes } from "../application.ts";
+import {
+  changeCv,
+  changeFormat,
+  finishCv,
+  insertIn,
+  putIn,
+} from "../../cv/edit/change-cv.ts";
+import type { Cv } from "../../cv/format.ts";
+import { isSame } from "../../json.ts";
+import { fail, type Result } from "../../result.ts";
+import {
+  adaptAnyway,
+  changesBetween,
+  refusedSkills,
+  wordsOf,
+} from "../adapt-cv.ts";
+import {
+  lastStep,
+  readApplication,
+  writeApplication,
+  type Application,
+  type ApplicationProblem,
+  type Changes,
+} from "../application.ts";
+import { compareSheets, differingParts } from "./compare.ts";
 import { changeSkills, skillActions } from "./skills.ts";
 
-/** What of the sheet an application may write, as paths of the CV. */
-export const writableFields = [
-  "basics.label",
-  "basics.summary.title",
-  "basics.summary.text",
-] as const;
-
-/** What an application may change, in the order of the panel. */
-const changing = ["label", "summary", "skills", "scale"] as const;
-export type Changing = (typeof changing)[number];
-
-/** All that a page may ask of an application. An experience has no place here. */
+/** All that a page may ask of an application: what it may ask of a CV, and what takes the CV again. */
 export const applicationChange = z.discriminatedUnion("do", [
-  z.strictObject({
-    do: z.literal("write"),
-    field: z.enum(writableFields),
-    value: writtenText,
-  }),
-  /** For a CV that has no profile. */
-  z.strictObject({ do: z.literal("addSummary") }),
-  z.strictObject({ do: z.literal("resize"), scale }),
-  /** Takes the one of the CV again. */
-  z.strictObject({ do: z.literal("restore"), what: z.enum(changing) }),
+  ...changeFormat.options,
+  /** A whole part. */
+  z.strictObject({ do: z.literal("restore"), what: z.string() }),
+  /** One text, by its field on the sheet. */
+  z.strictObject({ do: z.literal("restoreText"), field: z.string() }),
+  /** What the sheet left out, by its field in the CV. */
+  z.strictObject({ do: z.literal("putBack"), field: z.string() }),
   ...skillActions,
+  /** The person confirms a skill that is refused. `skill` is its `words`. */
+  z.strictObject({ do: z.literal("keep"), skill: z.string() }),
 ]);
 
 export type ApplicationChange =
@@ -37,7 +45,7 @@ export type ApplicationChange =
   /** Only the program asks for it, with the date of today. */
   | { readonly do: "send"; readonly on: string };
 
-/** The draft after a change, or null when it is refused. Its title and its profile may be empty. */
+/** The draft after a change, or null when it is refused. Its texts may be empty, as those of a CV. */
 export function changeApplication(
   draft: Application,
   change: ApplicationChange,
@@ -49,68 +57,122 @@ export function changeApplication(
       ? { ...draft, steps: [...draft.steps, { on, state: "sent" }] }
       : null;
   }
-  const changes = makeChange(draft.changes, change, cv);
-  return changes && { ...draft, changes };
+  const before = draft.changes;
+  const sheet = changeSheet(before, change, cv);
+  const kept = change.do === "keep" ? change.skill : null;
+  return (
+    sheet && { ...draft, changes: keepChanges(cv, sheet, { before, kept }) }
+  );
 }
 
-type Asked<T extends ApplicationChange["do"]> = Extract<
-  ApplicationChange,
-  { do: T }
->;
+/** What goes in the file, without the empty texts. The fields of a problem are those of the sheet. */
+export function finishApplication(
+  draft: Application,
+  cv: Cv,
+): Result<Application, ApplicationProblem> {
+  const sheet = adaptAnyway(cv, draft.changes);
+  const finished = finishCv(sheet);
+  if (!finished.ok) {
+    const { problem } = finished;
+    const fields = "fields" in problem ? problem.fields : [];
+    return fail({ name: "application-invalid", fields });
+  }
+  // A file that has nothing to change is left as it is, even when it could be shorter.
+  const changes = isSame(finished.value, sheet)
+    ? draft.changes
+    : keepChanges(cv, finished.value, { before: draft.changes });
+  return readApplication(writeApplication({ ...draft, changes }));
+}
 
-function makeChange(
+/**
+ * What an application has to hold for this sheet. A skill that is new on it was added by the person:
+ * those that were refused before still are, except the one that the person keeps.
+ */
+function keepChanges(
+  cv: Cv,
+  sheet: Cv,
+  { before, kept = null }: { before: Changes; kept?: string | null },
+): Changes {
+  const changes = changesBetween(cv, sheet);
+  const seen = new Set(
+    refusedSkills(before, cv)
+      .map(({ text }) => wordsOf(text))
+      .filter((words) => words !== kept),
+  );
+  const added = refusedSkills(changes, cv).flatMap(({ text }) => {
+    const words = wordsOf(text);
+    if (seen.has(words)) return [];
+    seen.add(words);
+    return [text];
+  });
+  return added.length === 0 ? changes : { ...changes, added };
+}
+
+function changeSheet(
   changes: Changes,
   change: Exclude<ApplicationChange, { do: "send" }>,
   cv: Cv,
-): Changes | null {
+): Cv | null {
+  const sheet = adaptAnyway(cv, changes);
   switch (change.do) {
-    case "write":
-      return write(changes, change, cv);
-    case "addSummary": {
-      const isThere = (changes.summary ?? cv.basics.summary) !== undefined;
-      return isThere ? null : { ...changes, summary: { title: "", text: "" } };
+    case "set":
+    case "add":
+    case "move":
+    case "remove":
+      // The words of the page are written in one language, which is the one of the CV.
+      return "field" in change && change.field === "language"
+        ? null
+        : changeCv(sheet, change);
+    case "restore":
+      return restorePart(sheet, change.what, cv);
+    case "restoreText": {
+      const { texts } = compareSheets(cv, sheet);
+      const text = texts.find(({ field }) => field === change.field);
+      return text === undefined || text.isSame || text.before === null
+        ? null
+        : putIn(sheet, text.field, text.before);
     }
-    case "resize":
-      return { ...changes, scale: change.scale };
-    case "restore": {
-      const left = { ...changes };
-      Reflect.deleteProperty(left, change.what);
-      return left;
+    case "putBack": {
+      const { left } = compareSheets(cv, sheet);
+      const found = left.find(({ field }) => field === change.field);
+      if (found === undefined) return null;
+      const { to, at, value } = found;
+      return at === null
+        ? putIn(sheet, to, value)
+        : insertIn(sheet, { list: to, at }, value);
+    }
+    case "keep": {
+      const refused = refusedSkills(changes, cv);
+      const isRefused = refused.some(
+        ({ text }) => wordsOf(text) === change.skill,
+      );
+      return isRefused ? sheet : null;
     }
     default:
-      return changeSkills(changes, change, cv);
+      return changeSkills(sheet, change, cv);
   }
 }
 
-function write(
-  changes: Changes,
-  { field, value }: Asked<"write">,
-  { basics }: Cv,
-): Changes | null {
-  const text = cleanText(value);
-  const isPlain = typeof text === "string";
-  if (field === "basics.label") {
-    return isPlain ? { ...changes, label: text } : null;
+function restorePart(sheet: Cv, asked: string, cv: Cv): Cv | null {
+  const what = differingParts(cv, sheet).find((it) => it.what === asked)?.what;
+  if (what === undefined) return null;
+  if (what === "scale") return { ...sheet, scale: cv.scale };
+  if (what === "order") {
+    const own = cv.sections.map(({ type }) => type);
+    const placeOf = ({ type }: Cv["sections"][number]) =>
+      own.includes(type) ? own.indexOf(type) : own.length;
+    return {
+      ...sheet,
+      sections: sheet.sections.toSorted((a, b) => placeOf(a) - placeOf(b)),
+    };
   }
-  const summary = changes.summary ?? basics.summary;
-  if (summary === undefined) return null;
-  if (field === "basics.summary.text") {
-    return { ...changes, summary: { ...summary, text } };
+  const section = cv.sections.find(({ type }) => type === what);
+  if (section === undefined) {
+    const value = cv.basics[what as keyof Cv["basics"]];
+    return putIn(sheet, `basics.${what}`, value);
   }
-  return isPlain ? { ...changes, summary: { ...summary, title: text } } : null;
-}
-
-/** What an application has that is not the same in its CV. */
-export function differences(changes: Changes, cv: Cv): Changing[] {
-  const own = {
-    label: cv.basics.label,
-    summary: cv.basics.summary,
-    skills: skillsOf(cv),
-    scale: cv.scale,
-  };
-  return changing.filter(
-    (it) =>
-      changes[it] !== undefined &&
-      JSON.stringify(changes[it]) !== JSON.stringify(own[it]),
+  const sections = sheet.sections.map((it) =>
+    it.type === what ? section : it,
   );
+  return { ...sheet, sections };
 }

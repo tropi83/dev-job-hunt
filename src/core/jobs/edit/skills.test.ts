@@ -2,10 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exampleCv } from "../../cv/example.ts";
 import type { Cv } from "../../cv/format.ts";
-import type { Skills } from "../adapt-cv.ts";
-import { changeSkills, showSkills, type SkillAction } from "./skills.ts";
+import { adaptAnyway, skillsOf, type Skills } from "../adapt-cv.ts";
+import {
+  changeSkills,
+  shareSkill,
+  showSkills,
+  type SkillAction,
+} from "./skills.ts";
 
 const chosen: Skills = [{ name: "Tools", keywords: ["Git", "Node.js"] }];
+const typesOf = ({ sections }: Cv) => sections.map(({ type }) => type);
 
 /** The example, with these skills. */
 const cvWith = (items: Skills | null): Cv => ({
@@ -17,47 +23,57 @@ const cvWith = (items: Skills | null): Cv => ({
     ),
 });
 
-/** The skills after an action, `own` for those of the CV, or null when it is refused. */
+/** The skills of the sheet after an action, "gone" without them, or null when it is refused. */
 function after(
   action: SkillAction,
   skills: Skills | null = chosen,
   cv = exampleCv,
 ) {
-  const changes = skills === null ? {} : { skills };
-  const next = changeSkills({ label: "Tester", ...changes }, action, cv);
-  if (next === null) return null;
-  assert.equal(next.label, "Tester");
-  return next.skills ?? "own";
+  const sheet = adaptAnyway(cv, skills === null ? {} : { skills });
+  const next = changeSkills(sheet, action, cv);
+  return next && (skillsOf(next) ?? "gone");
 }
 
-test("the skills that are left out are shown by the groups of the CV", () => {
-  const { unknown, groups, left } = showSkills(exampleCv, chosen);
-  assert.deepEqual(unknown, []);
-  assert.deepEqual(groups, [
-    {
-      name: "Tools",
-      skills: [
-        { text: "Git", words: "git", at: 0 },
-        { text: "Node.js", words: "node.js", at: 1 },
-      ],
-    },
-  ]);
-  assert.deepEqual(
-    left.map(({ name, skills }) => [name, skills.map(({ text }) => text)]),
-    [
-      ["Languages", ["TypeScript", "SQL", "HTML and CSS"]],
-      ["Tools", ["PostgreSQL"]],
+/** Each group, and its skills: in brackets those that the sheet does not show, with a star the added ones. */
+function listed(cv: Cv, skills?: Skills, added: string[] = []) {
+  const changes = skills === undefined ? {} : { skills, added };
+  const write = (it: { text: string; at: number | null; isOwn: boolean }) =>
+    `${it.at === null ? `[${it.text}]` : it.text}${it.isOwn ? "" : "*"}`;
+  return showSkills(cv, changes).groups.map(
+    ({ name, skills: all, ...group }) => [
+      write({ text: name, ...group }),
+      ...all.map(write),
     ],
   );
+}
+
+test("every skill of the CV is in the list, in its group, whether it is shown or not", () => {
+  assert.deepEqual(listed(exampleCv), [
+    ["Languages", "TypeScript", "SQL", "HTML and CSS"],
+    ["Tools", "Node.js", "PostgreSQL", "Git"],
+  ]);
+  assert.deepEqual(listed(exampleCv, chosen), [
+    ["Tools", "Git", "Node.js", "[PostgreSQL]"],
+    ["[Languages]", "[TypeScript]", "[SQL]", "[HTML and CSS]"],
+  ]);
+  const { groups } = showSkills(exampleCv, { skills: chosen });
+  assert.deepEqual(groups[0]?.skills, [
+    { text: "Git", words: "git", at: 0, isOwn: true },
+    { text: "Node.js", words: "node.js", at: 1, isOwn: true },
+    { text: "PostgreSQL", words: "postgresql", at: null, isOwn: true },
+  ]);
 });
 
-test("without a change, the skills are those of the CV, and none is left out", () => {
-  const { groups, left } = showSkills(exampleCv, undefined);
+test("the skills stay in the list when their part has left the sheet", () => {
+  const order = typesOf(exampleCv).filter((type) => type !== "skills");
+  const { groups } = showSkills(exampleCv, { order });
   assert.deepEqual(
-    groups.map(({ name }) => name),
-    ["Languages", "Tools"],
+    groups.map(({ name, at, skills }) => [name, at, skills.length]),
+    [
+      ["Languages", null, 3],
+      ["Tools", null, 3],
+    ],
   );
-  assert.deepEqual(left, []);
 });
 
 test("a skill goes at the end of its group, with the exact text of the CV", () => {
@@ -68,29 +84,28 @@ test("a skill goes at the end of its group, with the exact text of the CV", () =
   ]);
 });
 
-test("a group that the application does not have comes back with its skill", () => {
+test("a group that the sheet does not have comes back with its skill", () => {
   assert.deepEqual(after({ do: "tick", skill: "sql" }), [
     ...chosen,
     { name: "Languages", keywords: ["SQL"] },
   ]);
   const alone = cvWith([...chosen, { name: "Accessibility" }]);
+  assert.deepEqual(listed(alone, chosen)[1], [
+    ...["[Accessibility]", "[Accessibility]"],
+  ]);
   assert.deepEqual(
     after({ do: "tick", skill: "accessibility" }, chosen, alone),
     [...chosen, { name: "Accessibility" }],
   );
 });
 
-test("a skill that the CV does not hold, or that is there already, cannot be added", () => {
+test("only a skill of the CV can be ticked, and only once", () => {
   for (const skill of ["invented tool", "git", "Git", ""]) {
     assert.equal(after({ do: "tick", skill }), null, skill);
   }
-  assert.equal(after({ do: "tick", skill: "sql" }, chosen, cvWith(null)), null);
 });
 
 test("a skill is left out, and a group that loses its last one goes too", () => {
-  const [languages, tools] = showSkills(exampleCv, undefined).groups;
-  assert.equal(languages?.skills.length, 3);
-  assert.equal(tools?.skills.length, 3);
   assert.deepEqual(after({ do: "leave", group: 0, skill: 1 }, null), [
     { name: "Languages", keywords: ["TypeScript", "HTML and CSS"] },
     { name: "Tools", keywords: ["Node.js", "PostgreSQL", "Git"] },
@@ -100,10 +115,53 @@ test("a skill is left out, and a group that loses its last one goes too", () => 
   assert.deepEqual(after({ do: "leave", group: 1 }, two), chosen);
 });
 
-test("the last group cannot be left out", () => {
-  assert.equal(after({ do: "leave", group: 0 }), null);
+test("without its last skill the part leaves the sheet, and a ticked one brings it back", () => {
   const one = [{ name: "Tools", keywords: ["Git"] }];
-  assert.equal(after({ do: "leave", group: 0, skill: 0 }, one), null);
+  assert.equal(after({ do: "leave", group: 0 }), "gone");
+  const sheet = changeSkills(
+    adaptAnyway(exampleCv, { skills: one }),
+    { do: "leave", group: 0, skill: 0 },
+    exampleCv,
+  );
+  assert.ok(sheet);
+  assert.equal(typesOf(sheet)[0], "work");
+  const back = changeSkills(sheet, { do: "tick", skill: "git" }, exampleCv);
+  assert.ok(back);
+  assert.deepEqual(back.sections[0], {
+    ...{ type: "skills", title: "Skills", items: one },
+  });
+});
+
+test("a skill is added at the end of a group, and a group at the end of the part", () => {
+  const add = (group: string, skill: string) =>
+    after({ do: "addSkill", group, skill });
+  assert.deepEqual(add("tools", "  Invented  Tool "), [
+    { name: "Tools", keywords: ["Git", "Node.js", "Invented Tool"] },
+  ]);
+  // The name of a group that is left out is the one of the CV.
+  assert.deepEqual(add("languages", "Rust"), [
+    ...chosen,
+    { name: "Languages", keywords: ["Rust"] },
+  ]);
+  assert.deepEqual(add("Methods", "Pairing"), [
+    ...chosen,
+    { name: "Methods", keywords: ["Pairing"] },
+  ]);
+  for (const [group, skill] of [
+    ["Tools", " "],
+    ["", "Rust"],
+    ["Tools", "GIT"],
+  ] as const) {
+    assert.equal(add(group, skill), null);
+  }
+});
+
+test("adding a skill of the CV ticks it, as the CV writes it", () => {
+  const add = { do: "addSkill", group: "Tools", skill: "sql" } as const;
+  assert.deepEqual(after(add), [
+    ...chosen,
+    { name: "Languages", keywords: ["SQL"] },
+  ]);
 });
 
 test("a skill moves in its group, and a group among the others", () => {
@@ -129,34 +187,30 @@ test("a place that does not exist is refused", () => {
   for (const action of wrong) assert.equal(after(action), null, action.do);
 });
 
-test("a skill that the CV no longer holds is shown apart, and can be removed", () => {
-  const skills = [{ name: "Tools", keywords: ["Gone", "Git"] }];
-  const { unknown, groups, left } = showSkills(exampleCv, skills);
-  const gone = { text: "Gone", words: "gone", group: 0, skill: 0 };
-  assert.deepEqual(unknown, [gone]);
-  assert.deepEqual(groups[0]?.skills, [{ text: "Git", words: "git", at: 1 }]);
-  assert.equal(left.length, 2);
-  assert.deepEqual(after({ do: "leave", group: 0, skill: 0 }, skills), [
-    { name: "Tools", keywords: ["Git"] },
+test("a skill that was added is marked, and one that is refused is apart", () => {
+  const skills = [{ name: "Tools", keywords: ["Gone", "Git", "New"] }];
+  assert.deepEqual(listed(exampleCv, skills, ["new"])[0], [
+    ...["Tools", "Git", "New*", "[Node.js]", "[PostgreSQL]"],
   ]);
+  const { refused } = showSkills(exampleCv, { skills, added: ["new"] });
+  assert.deepEqual(refused, [
+    { text: "Gone", words: "gone", group: 0, skill: 0 },
+  ]);
+  assert.deepEqual(after({ do: "leave", group: 0, skill: 0 }, skills), [
+    { name: "Tools", keywords: ["Git", "New"] },
+  ]);
+  const renamed = [{ name: "My tools", keywords: ["Git"] }];
+  assert.equal(listed(exampleCv, renamed, ["My tools"])[0]?.[0], "My tools*");
 });
 
-test("when nothing else is left, the skills of the CV come back", () => {
-  const leave = { do: "leave", group: 0 } as const;
-  assert.equal(after(leave, [{ name: "Gone", keywords: ["Git"] }]), "own");
-  const last = [{ name: "Tools", keywords: ["Gone"] }];
-  assert.equal(after({ ...leave, skill: 0 }, last), "own");
-  assert.equal(after(leave, chosen, cvWith(null)), "own");
-});
-
-test("without skills in the CV, those of the application can only be removed", () => {
-  const { unknown, groups, left } = showSkills(cvWith(null), chosen);
-  assert.deepEqual(
-    unknown.map(({ text }) => text),
-    ["Tools", "Git", "Node.js"],
-  );
-  assert.deepEqual([groups, left], [[], []]);
-  assert.deepEqual(showSkills(cvWith(null), undefined).groups, []);
+test("without skills in the CV nor on the sheet, there is no list", () => {
+  assert.deepEqual(showSkills(cvWith(null), {}), {
+    ...{ refused: [], groups: [], canShare: false },
+  });
+  const add = { do: "addSkill", group: "Tools", skill: "Git" } as const;
+  assert.equal(after(add, null, cvWith(null)), null);
+  const { refused } = showSkills(cvWith(null), { skills: chosen });
+  assert.equal(refused.length, 3);
 });
 
 test("a skill that the CV holds twice is shown once, and leaves every group", () => {
@@ -164,17 +218,51 @@ test("a skill that the CV holds twice is shown once, and leaves every group", ()
     { name: "Tools", keywords: ["Git", "SQL"] },
     { name: "Data", keywords: [[{ bold: "sql" }], "R"] },
   ]);
-  const texts = showSkills(cv, undefined).groups.map(({ skills }) =>
-    skills.map(({ text }) => text),
-  );
-  assert.deepEqual(texts, [["Git", "SQL"], ["R"]]);
+  assert.deepEqual(listed(cv), [
+    ["Tools", "Git", "SQL"],
+    ["Data", "R"],
+  ]);
   assert.deepEqual(after({ do: "leave", group: 0, skill: 1 }, null, cv), [
     { name: "Tools", keywords: ["Git"] },
     { name: "Data", keywords: ["R"] },
   ]);
-  const { left } = showSkills(cv, [{ name: "Tools", keywords: ["Git"] }]);
+  assert.deepEqual(listed(cv, [{ name: "Tools", keywords: ["Git"] }]), [
+    ["Tools", "Git", "[SQL]"],
+    ["[Data]", "[R]"],
+  ]);
+});
+
+test("a skill that is being written has no line in the list", () => {
   assert.deepEqual(
-    left.map(({ skills }) => skills.map(({ text }) => text)),
-    [["SQL"], ["R"]],
+    listed(exampleCv, [{ name: "Tools", keywords: ["", "Git"] }])[0],
+    [...["Tools", "Git", "[Node.js]", "[PostgreSQL]"]],
   );
+});
+
+test("a skill goes in the group of the CV that has the same name, or in a new one", () => {
+  const sheet = adaptAnyway(exampleCv, {
+    skills: [
+      { name: "tools", keywords: ["Git", [{ bold: "Invented Tool" }]] },
+      { name: "Methods", keywords: ["Pairing"] },
+    ],
+  });
+  const share = (words: string, cv = exampleCv) => shareSkill(cv, sheet, words);
+  const own = skillsOf(exampleCv) ?? assert.fail();
+  const [languages, tools] = own;
+  assert.deepEqual(share("invented tool"), {
+    field: "sections[0].items",
+    value: [
+      languages,
+      {
+        ...{ name: "Tools" },
+        keywords: [...(tools?.keywords ?? []), [{ bold: "Invented Tool" }]],
+      },
+    ],
+  });
+  assert.deepEqual(share("pairing")?.value, [
+    ...own,
+    { name: "Methods", keywords: ["Pairing"] },
+  ]);
+  assert.deepEqual([share("git"), share("unknown")], [null, null]);
+  assert.equal(share("pairing", cvWith(null)), null);
 });

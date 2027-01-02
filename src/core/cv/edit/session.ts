@@ -3,7 +3,7 @@ import type { Cv } from "../format.ts";
 import { loadCvFile, type CvStore } from "../load-cv.ts";
 import type { CvProblem } from "../problems.ts";
 import { readCv, writeCv } from "../read-cv.ts";
-import { changeCv, finishCv, type Change } from "./change-cv.ts";
+import { changeCv, finishCv, type Change, type Put } from "./change-cv.ts";
 import {
   openFileSession,
   type FileKind,
@@ -28,13 +28,13 @@ export interface EditState extends Omit<FileState<Cv, EditProblem>, "value"> {
 
 /** A CV that is open. What is asked together is done one after the other. */
 export interface Session extends Omit<
-  FileSession<Cv, Change, EditProblem>,
+  FileSession<Cv, Change | Put, EditProblem>,
   "state"
 > {
   readonly state: () => EditState;
 }
 
-const kind: FileKind<Cv, Change, EditProblem> = {
+const kind: FileKind<Cv, Change | Put, EditProblem> = {
   read: readFound,
   write: writeCv,
   finish: finishCv,

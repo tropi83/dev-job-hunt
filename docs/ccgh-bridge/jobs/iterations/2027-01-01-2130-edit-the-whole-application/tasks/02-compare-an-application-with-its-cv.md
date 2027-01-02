@@ -1,12 +1,12 @@
 ---
 title: Compare an application with its CV
 order: 2
-issue: null
+issue: 124
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 132
+  merged_at: 2027-01-01T22:34:59Z
+  synced_at: 2027-01-01T22:35:14.038Z
 ---
 
 # Compare an application with its CV

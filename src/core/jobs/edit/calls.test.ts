@@ -65,7 +65,7 @@ async function opened({
     return await view("change", { change: asked, revision });
   };
   const write = (field: string, value: string) =>
-    change({ do: "write", field, value });
+    change({ do: "set", field, value });
   const letter = async (name: string, body?: unknown) =>
     (await ask(`letter/${name}`, body)) as LetterView;
   const report = async (name: string) =>
@@ -93,8 +93,13 @@ test("the page receives the sheet of the application, its offer and its texts", 
     ...{ company: "Fictional Workshop", title: "Full stack developer" },
     ...{ url: "https://jobs.example.com/42", text: offer },
   });
-  assert.deepEqual(opening.differs, ["label", "scale"]);
+  assert.deepEqual(
+    opening.differs.map(({ what }) => what),
+    ["label", "scale"],
+  );
   assert.equal(opening.cv.basics.label, "Full stack developer");
+  // The language belongs to the CV.
+  assert.deepEqual(opening.panelFields, ["basics.contactsTitle"]);
   assert.deepEqual(
     [opening.canSend, opening.sentOn, opening.cvProblem],
     [false, null, null],
@@ -106,8 +111,8 @@ test("the calls of a page cannot name a file, and change nothing else", async ()
   const before = [...disk.files];
   const revision = 0;
   for (const change of [
-    { do: "set", field: "sections[1].title", value: "x" },
     { do: "write", field: "sections[1].title", value: "x" },
+    { do: "set", field: "basics.label", value: "x", cv: "other" },
     { do: "send", on: "2027-01-05" },
     { do: "tick", skill: "git", group: "Invented" },
   ]) {
@@ -125,9 +130,9 @@ test("a change gives the new sheet, and a late one is refused", async () => {
   const { accepted, sheet, differs } = await write("basics.label", "Tester");
   assert.ok(accepted);
   assert.match(sheet, />Tester</u);
-  assert.deepEqual(differs, ["label"]);
+  assert.deepEqual(differs, [{ what: "label", isMoved: false }]);
   assert.equal(saved().changes.label, "Tester");
-  const change = { do: "resize", scale: 0.9 };
+  const change = { do: "set", field: "scale", value: 0.9 };
   const late = await view("change", { change, revision: 0 });
   assert.deepEqual([late.accepted, late.cv.scale], [false, 1]);
 });
@@ -265,4 +270,94 @@ test("a CV that only changed elsewhere is opened again, and one that is being ch
   const { cv, problem } = (await ask("open")) as View;
   assert.equal(cv.basics.label, "Tester");
   assert.equal(problem?.name, "cv-changed-elsewhere");
+});
+
+test("the page receives each text that differs, with the one of the CV, and what is left out", async () => {
+  const { write, change } = await opened();
+  const list = "sections[1].items[0].highlights";
+  await change({ do: "remove", field: `${list}[0]` });
+  const { changed, left, places } = await write("basics.label", "Tester");
+  assert.deepEqual(changed, [
+    { field: "basics.label", before: exampleCv.basics.label },
+  ]);
+  assert.deepEqual(left, [
+    {
+      field: `${list}[0]`,
+      text: "Cut the build from 12 to 3 minutes on every branch",
+    },
+  ]);
+  assert.deepEqual(places, { [`${list}[0]`]: `${list}[1]` });
+});
+
+test("the length is measured without the texts that are still empty", async () => {
+  const { change, report } = await opened();
+  const list = "sections[1].items[0].highlights";
+  const { problem } = await change({ do: "add", list });
+  assert.equal(problem, null);
+  assert.equal((await report("measure"))?.isRight, true);
+});
+
+const added = { do: "addSkill", group: "Tools", skill: "Invented Tool" };
+const share = { skill: "invented tool" };
+const toolsIn = (content: unknown) => {
+  const { sections } = JSON.parse(String(content)) as typeof exampleCv;
+  const [part] = sections;
+  return part?.type === "skills" ? part.items[1]?.keywords : undefined;
+};
+
+test("a skill is put in the CV, and nothing else of the application", async () => {
+  const { disk, change, view, ask } = await opened();
+  await change(added);
+  await change({ do: "set", field: "basics.label", value: "Tester" });
+  const before = disk.files.get(path);
+  const { skills, cvProblem } = await view("share", share);
+  assert.equal(cvProblem, null);
+  assert.deepEqual(toolsIn(disk.files.get(cvPath)), [
+    ...["Node.js", "PostgreSQL", "Git", "Invented Tool"],
+  ]);
+  const { basics } = JSON.parse(
+    String(disk.files.get(cvPath)),
+  ) as typeof exampleCv;
+  assert.deepEqual(basics, exampleCv.basics);
+  assert.equal(disk.files.get(path), before);
+  assert.ok(skills.groups[1]?.skills.every(({ isOwn }) => isOwn));
+  // Undo belongs to the application, and the history of the CV to its own page.
+  await view("undo");
+  assert.equal(toolsIn(disk.files.get(cvPath))?.length, 4);
+  await ask("undo");
+  assert.equal(toolsIn(disk.files.get(cvPath))?.length, 3);
+});
+
+test("a skill that is there already, or that no application has, is not put in the CV", async () => {
+  const { disk, ask, view } = await opened();
+  const before = disk.files.get(cvPath);
+  await view("share", { skill: "git" });
+  await view("share", share);
+  for (const body of [null, {}, { skill: 1 }, { ...share, cv: "other" }]) {
+    assert.equal(await ask("application/share", body), null);
+  }
+  assert.equal(disk.files.get(cvPath), before);
+});
+
+test("nothing is added to a CV that waits for something, and the page says why", async () => {
+  const { disk, ask, change, view } = await opened();
+  await change(added);
+  const { revision } = (await ask("open")) as View;
+  const emptied = { do: "set", field: "basics.firstName", value: "" };
+  await ask("change", { change: emptied, revision });
+  const before = disk.files.get(cvPath);
+  const { cvProblem } = await view("share", share);
+  assert.match(cvProblem ?? "", /missing, empty or wrong/u);
+  assert.equal(disk.files.get(cvPath), before);
+  await ask("undo");
+  disk.files.set(cvPath, "{");
+  assert.ok((await view("share", share)).cvProblem);
+  assert.equal(disk.files.get(cvPath), "{");
+});
+
+test("a page of the CV cannot put a whole value in it", async () => {
+  const { ask } = await opened();
+  const { revision } = (await ask("open")) as View;
+  const change = { do: "put", field: "sections", value: [] };
+  assert.equal(await ask("change", { change, revision }), null);
 });

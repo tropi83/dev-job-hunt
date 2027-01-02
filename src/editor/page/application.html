@@ -13,6 +13,9 @@
         <p id="job"></p>
         <p id="company"></p>
       </header>
+      <p class="note">
+        <span data-word="ofApplication"></span> <strong id="cv"></strong>
+      </p>
       <p id="state" role="status"></p>
       <div id="problem" hidden></div>
       <div class="row">
@@ -37,21 +40,43 @@
           <p id="sent" role="status" hidden></p>
         </div>
       </section>
+      <section hidden>
+        <h2 data-word="selected"></h2>
+        <div id="selected"></div>
+      </section>
+      <div id="here" hidden></div>
       <section>
         <h2 data-word="yourCv"></h2>
         <div>
-          <p id="chosen" role="status" data-word="ofCv" hidden></p>
-          <div id="missing" class="row"></div>
           <button type="button" id="open" data-word="openCv"></button>
         </div>
       </section>
       <section id="differences" hidden>
         <h2 data-word="differs"></h2>
-        <div id="restore"></div>
+        <div>
+          <label class="tick">
+            <input type="checkbox" id="marks" checked />
+            <span data-word="showMarks"></span>
+          </label>
+          <button type="button" id="next" data-word="nextChange"></button>
+          <div id="restore"></div>
+          <div id="left" hidden>
+            <p class="note" data-word="leftOut"></p>
+            <div id="put"></div>
+          </div>
+        </div>
       </section>
       <section>
         <h2 data-word="skills"></h2>
         <div id="skills"></div>
+      </section>
+      <section hidden>
+        <h2 data-word="missing"></h2>
+        <div id="parts"></div>
+      </section>
+      <section>
+        <h2 data-word="document"></h2>
+        <div id="document"></div>
       </section>
     </aside>
     <main id="desk">
@@ -60,6 +85,8 @@
         <button type="button" data-tab="letter" data-word="letterTab"></button>
         <button type="button" data-tab="offer" data-word="offerTab"></button>
       </div>
+      <div id="tools" class="row" hidden></div>
+      <div id="bubble" hidden></div>
       <iframe id="frame" sandbox="allow-same-origin"></iframe>
       <div id="letter" class="paper" hidden>
         <div class="row">

@@ -9,15 +9,13 @@
  * @property {() => void} redo
  * @property {() => void} save
  * @property {(field: string) => void} leave The person leaves this text with Escape.
- * @property {(field: string) => void} select The caret comes in this text, or a click on one that
- *   cannot be written.
+ * @property {(field: string) => void} select The caret comes in this text.
  * @property {(field: string, step: -1 | 1) => void} move Moves what holds this text.
  *
  * @typedef {object} Writing
  * @property {string} html The whole page of the sheet.
  * @property {readonly string[]} plainKeys
  * @property {(field: string) => string} nameOf What to show in an empty text.
- * @property {(field: string) => boolean} [canWrite] Without it, each text can be written.
  */
 
 // Only in the editor: the page to print never has it. An outline moves nothing. A browser breaks
@@ -25,12 +23,12 @@
 // theme, over which it has no weight.
 const style = `
 [data-field] { cursor: text; outline-offset: 2px }
+[data-marked] [data-changed] { background-image: linear-gradient(rgb(255 212 0 / 32%) 0 0) }
+[data-marked] [data-changed]:hover { background-image: linear-gradient(rgb(255 212 0 / 50%) 0 0) }
 [data-field]:hover { outline: 1px dashed #7c9ad6 }
 [data-field]:focus { outline: 2px solid #2563eb }
 [data-field][data-wrong] { outline: 2px solid #d92d20 }
 [data-field]:empty::before { content: attr(data-name); opacity: 0.55 }
-[data-field][data-locked] { cursor: pointer; opacity: 0.45 }
-[data-field][data-chosen] { outline: 2px solid #5b6b8c }
 :where([data-field]) { overflow-wrap: inherit; line-break: inherit; white-space: inherit }
 `;
 
@@ -49,11 +47,7 @@ export function keyOf(field) {
  * @param {Writing} writing
  * @param {Orders} orders
  */
-export async function openSheet(
-  frame,
-  { html, plainKeys, nameOf, canWrite = () => true },
-  orders,
-) {
+export async function openSheet(frame, { html, plainKeys, nameOf }, orders) {
   const isLoaded = new Promise((resolve) => {
     frame.addEventListener("load", resolve, { once: true });
   });
@@ -102,10 +96,6 @@ export async function openSheet(
 
   function prepare() {
     for (const text of texts()) {
-      if (!canWrite(fieldOf(text))) {
-        text.toggleAttribute("data-locked", true);
-        continue;
-      }
       const name = nameOf(fieldOf(text));
       text.contentEditable = "true";
       text.spellcheck = true;
@@ -156,7 +146,7 @@ export async function openSheet(
   /** @param {string} field */
   function focus(field) {
     const text = find(field);
-    if (text === undefined || !canWrite(fieldOf(text))) return false;
+    if (text === undefined) return false;
     text.focus();
     page?.getSelection()?.selectAllChildren(text);
     page?.getSelection()?.collapseToEnd();
@@ -210,8 +200,6 @@ export async function openSheet(
   // A link is a text like the others.
   page.addEventListener("click", (event) => {
     event.preventDefault();
-    const field = fieldOf(textOf(event.target));
-    if (field !== "" && !canWrite(field)) orders.select(field);
   });
 
   page.addEventListener("keydown", (event) => {
@@ -313,11 +301,27 @@ export async function openSheet(
       return item?.getBoundingClientRect() ?? null;
     },
 
-    /** @param {string} chosen The field of a text that cannot be written, or nothing. */
-    mark(chosen) {
+    /** @param {EventTarget | null} target */
+    fieldAt: (target) => fieldOf(textOf(target)),
+
+    /** @param {string} field */
+    textWith: (field) =>
+      [...texts()].find((it) => fieldOf(it) === field) ?? null,
+
+    /** @param {readonly string[]} fields Those that are not the same in the CV. */
+    showChanged(fields) {
       for (const text of texts()) {
-        text.toggleAttribute("data-chosen", fieldOf(text) === chosen);
+        text.toggleAttribute("data-changed", fields.includes(fieldOf(text)));
       }
+    },
+
+    /** The fields that are marked as changed, in the order of the sheet. */
+    changedFields: () =>
+      [...texts()].filter((it) => "changed" in it.dataset).map(fieldOf),
+
+    /** @param {boolean} isShown */
+    showMarks(isShown) {
+      page.documentElement.toggleAttribute("data-marked", isShown);
     },
 
     /** @param {number} scale */

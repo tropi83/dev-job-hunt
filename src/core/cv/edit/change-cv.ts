@@ -45,6 +45,13 @@ export const changeFormat = z.discriminatedUnion("do", [
 
 export type Change = z.output<typeof changeFormat>;
 
+/** Only the program asks for it: a whole value in a field. */
+export interface Put {
+  readonly do: "put";
+  readonly field: string;
+  readonly value: unknown;
+}
+
 /** What the editor keeps as it is. */
 const fixedFields = /^(?:version|theme|from|sections\[\d+\]\.type)$/u;
 
@@ -52,9 +59,32 @@ const fixedFields = /^(?:version|theme|from|sections\[\d+\]\.type)$/u;
  * The draft after a change, or null when it is refused. A draft is a CV whose texts may be empty, or
  * wrong where somebody types an address or a date: `finishCv` says which.
  */
-export function changeCv(draft: Cv, change: Change): Cv | null {
+export function changeCv(draft: Cv, change: Change | Put): Cv | null {
+  if (change.do === "put") return putIn(draft, change.field, change.value);
   const cv = structuredClone(draft);
   return makeChange(cv, change) && isPossible(cv) ? cv : null;
+}
+
+/** The draft with this value in a field, as it is, or null when it has no place for it. */
+export function putIn(draft: Cv, field: string, value: unknown): Cv | null {
+  const cv = structuredClone(draft);
+  const place = placeOf(cv, field);
+  if (place === null) return null;
+  place.parent[place.key] = structuredClone(value);
+  return isPossible(cv) ? cv : null;
+}
+
+/** The draft with one more item in a list, which is made when it is not there. */
+export function insertIn(
+  draft: Cv,
+  { list: field, at }: { readonly list: string; readonly at: number },
+  value: unknown,
+): Cv | null {
+  const cv = structuredClone(draft);
+  const list = listAt(cv, field) ?? newListAt(cv, field);
+  if (list === null || at > list.length) return null;
+  list.splice(at, 0, structuredClone(value));
+  return isPossible(cv) ? cv : null;
 }
 
 /** The CV to write in the file, without its empty texts. The fields of a problem are those of the draft. */

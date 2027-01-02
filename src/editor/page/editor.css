@@ -98,14 +98,74 @@ select {
 
 #selected .row,
 #restore .row,
+#put .row,
 .skill {
   align-items: center;
 }
 
 #selected .row span,
 #restore .row span,
+#put .row span,
 .skill > :first-child {
   flex: 1;
+}
+
+#restore,
+#left,
+#put {
+  display: grid;
+  gap: 0.4rem;
+}
+
+/* A whole line of the CV may be long: its start is enough to know it. */
+#put .row {
+  flex-wrap: nowrap;
+}
+
+#put .row span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+#put button {
+  flex: none;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* The colour of the highlight on the sheet. */
+#here,
+#bubble {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e0b400;
+  border-radius: 0.4rem;
+  background: #fffbe6;
+}
+
+/* Over the sheet, and the mouse goes through it. */
+#bubble {
+  position: absolute;
+  z-index: 2;
+  max-width: 28rem;
+  box-shadow: 0 2px 12px rgb(22 32 58 / 20%);
+  pointer-events: none;
+}
+
+#bubble p {
+  margin: 0;
+}
+
+#bubble .note {
+  color: #5b6b8c;
+  font-size: 0.8rem;
 }
 
 #skills {
@@ -122,9 +182,16 @@ select {
   padding: 0.05rem 0.45rem;
 }
 
-#skills strong,
-#skills .note {
+#skills strong {
   margin-top: 0.4rem;
+}
+
+#skills .note {
+  font-size: 0.8rem;
+}
+
+#skills input[type="text"] {
+  padding: 0.15rem 0.4rem;
 }
 
 #skills .wrong {

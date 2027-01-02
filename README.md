@@ -55,16 +55,17 @@ Then open [Claude Code](https://code.claude.com/docs) in the folder of your data
 
 - **Ask it to find offers.** It asks what you look for, sorts what it finds, and keeps each search in `searches/`. LinkedIn, HelloWork,
   Welcome to the Jungle, Indeed and APEC do not accept programs: paste the offers you like there, and they are sorted with the others.
-- **Give it an offer, and ask to prepare the application.** It shows you the title, the profile and the letter before any export: **read
-  them, the tool cannot check that they are true**. It never sends anything for you.
+- **Give it an offer, and ask to prepare the application.** It may write the title, the profile and the lines of your experiences in other
+  words, and shows you what it changed before any export: **read it, the tool cannot check that it is true**. It never sends anything for you.
 
-To correct an application yourself, its title, its profile, its skills or its letter, open it by its name:
+To correct an application yourself, open it by its name:
 
 ```
 node src/cli/main.ts application edit <name>
 ```
 
-It opens in your browser, as your CV does, with the offer beside it.
+It opens in your browser, as your CV does, with the letter and the offer beside it. Write anywhere: your CV does not change. What differs from
+it is highlighted, and the mouse shows what your CV says.
 
 Run `skills install` again after each update of the tool or of Node, or if you move the tool.
 

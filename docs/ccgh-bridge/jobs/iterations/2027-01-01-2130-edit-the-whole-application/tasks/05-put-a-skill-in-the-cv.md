@@ -1,12 +1,12 @@
 ---
 title: Put a skill of an application in the CV
 order: 5
-issue: null
+issue: 127
 github:
-  state: null
-  pr: null
-  merged_at: null
-  synced_at: null
+  state: open
+  pr: 135
+  merged_at: 2027-01-01T22:43:52Z
+  synced_at: 2027-01-01T22:44:05.927Z
 ---
 
 # Put a skill of an application in the CV

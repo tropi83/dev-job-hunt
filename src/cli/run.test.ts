@@ -753,7 +753,7 @@ const workshop = "/data/applications/workshop";
 const editWorkshop = ["application", "edit", "workshop"];
 
 const writeLabel = (value: string, revision = 0) => ({
-  change: { do: "write", field: "basics.label", value },
+  change: { do: "set", field: "basics.label", value },
   revision,
 });
 
@@ -823,7 +823,7 @@ test("application edit says each thing that it could not save", async () => {
   assert.deepEqual([exitCode, stdout], [exitCodes.problemFound, ""]);
   assert.match(
     stderr,
-    /^Some fields of the application.*\n {2}changes\.label/u,
+    /^Some fields of the application.*\n {2}basics\.label/mu,
   );
   assert.match(stderr, /^Another program changed.*\n {2}letter\.txt$/mu);
   assert.match(stderr, /^Some fields of the CV.*\n {2}basics\.label$/mu);

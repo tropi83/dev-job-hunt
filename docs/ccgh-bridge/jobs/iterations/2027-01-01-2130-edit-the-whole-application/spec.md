@@ -1,6 +1,6 @@
 ---
 title: Edit the whole application
-status: ready
+status: active
 depends_on:
   - jobs/2027-01-01-1801-edit-an-application
 impacts:
@@ -8,6 +8,17 @@ impacts:
   - cv
 validated_by: tropi83
 validated_at: 2027-01-01T22:22:27.649Z
+launched_by: tropi83
+launched_at: 2027-01-01T22:25:51.530Z
+launched_tasks:
+  - tasks/01-keep-whole-parts-in-an-application.md
+  - tasks/02-compare-an-application-with-its-cv.md
+  - tasks/03-change-the-whole-sheet.md
+  - tasks/04-choose-the-skills-in-one-list.md
+  - tasks/05-put-a-skill-in-the-cv.md
+  - tasks/06-write-anywhere-on-the-sheet.md
+  - tasks/07-highlight-what-differs.md
+  - tasks/08-let-claude-adapt-the-experiences.md
 ---
 
 # Edit the whole application

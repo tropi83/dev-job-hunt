@@ -19,7 +19,7 @@ const lists = ["keywords", "highlights", "lines"];
  * @param {object} page
  * @param {HTMLIFrameElement} page.frame
  * @param {Sheet} page.sheet
- * @param {Opening} page.opening
+ * @param {Pick<Opening, "words" | "itemFields" | "contactTypes" | "sectionTypes" | "panelFields">} page.opening
  * @param {() => Cv} page.cvOf
  * @param {(field: string) => string} page.nameOf
  * @param {Orders["change"]} page.change
@@ -334,6 +334,11 @@ export function openItems({ frame, sheet, opening, cvOf, nameOf, change }) {
 
   return {
     draw,
+
+    /** Takes away the buttons that are over the sheet. */
+    hide() {
+      showTools("");
+    },
 
     /** @param {string} field */
     select(field) {

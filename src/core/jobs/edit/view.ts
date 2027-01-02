@@ -4,14 +4,27 @@ import type {
   ShownProblem,
   View,
 } from "../../cv/edit/view.ts";
-import type { Changing } from "./change-application.ts";
+import type { Text } from "../../cv/format.ts";
+import type { Part } from "./compare.ts";
 import type { ShownSkills } from "./skills.ts";
 
 /** What the page of an application shows after each call. `cv` is the one that the sheet shows. */
 export interface ApplicationView extends View {
   readonly skills: ShownSkills;
-  /** What is not the same in the CV. */
-  readonly differs: readonly Changing[];
+  /** The parts that are not the same in the CV. In one that is moved, only the order changed. */
+  readonly differs: readonly {
+    readonly what: Part;
+    readonly isMoved: boolean;
+  }[];
+  /** Each text of the sheet that is not the one of the CV, or null when the CV has none. */
+  readonly changed: readonly {
+    readonly field: string;
+    readonly before: Text | null;
+  }[];
+  /** What the CV holds and not the sheet, by its field in the CV. */
+  readonly left: readonly { readonly field: string; readonly text: string }[];
+  /** The field in the CV of each text of the sheet that has another one there. */
+  readonly places: Readonly<Record<string, string>>;
   /** What is wrong with the file of the CV, whose last right version is shown. */
   readonly cvProblem: string | null;
   /** Whether it was exported, and not sent yet. */
@@ -22,9 +35,20 @@ export interface ApplicationView extends View {
 
 /** What the page receives once, when it opens. */
 export interface ApplicationOpening
-  extends ApplicationView, Pick<Opening, "html" | "plainKeys" | "scales"> {
-  /** The fields of the sheet that can be written. */
-  readonly writable: readonly string[];
+  extends
+    ApplicationView,
+    Pick<
+      Opening,
+      | "html"
+      | "plainKeys"
+      | "scales"
+      | "itemFields"
+      | "panelFields"
+      | "contactTypes"
+      | "sectionTypes"
+    > {
+  /** The name of its CV. */
+  readonly cvName: string;
   readonly offer: {
     readonly company: string;
     readonly title: string;
@@ -53,15 +77,30 @@ export interface ApplicationWords extends EditorWords {
   readonly offerTab: string;
   readonly yourCv: string;
   readonly openCv: string;
-  /** Said of a text that the application cannot change. */
-  readonly ofCv: string;
+  /** Says that a change is not one of the CV. */
+  readonly ofApplication: string;
   readonly differs: string;
   readonly restore: string;
-  readonly changing: Readonly<Record<Changing, string>>;
+  readonly changing: Readonly<Record<Part, string>>;
+  /** Said before the text of the CV. */
+  readonly inYourCv: string;
+  readonly showMarks: string;
+  readonly nextChange: string;
+  /** Said of a part that holds the same things in another order. */
+  readonly onlyMoved: string;
+  readonly leftOut: string;
+  readonly putBack: string;
   readonly skills: string;
   readonly unknownSkills: string;
-  readonly leftSkills: string;
+  readonly keepSkill: string;
+  readonly shareSkill: string;
+  /** Said of what the CV does not hold. */
+  readonly notInCv: string;
   readonly leaveGroup: string;
+  readonly addSkill: string;
+  readonly addGroup: string;
+  readonly groupName: string;
+  readonly firstSkill: string;
   readonly send: string;
   readonly sendNote: string;
   readonly sentOn: string;
