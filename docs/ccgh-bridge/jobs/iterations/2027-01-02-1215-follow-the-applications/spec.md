@@ -1,6 +1,6 @@
 ---
 title: Follow the applications
-status: ready
+status: active
 depends_on:
   - cv/2027-01-01-1611-edit-a-cv
   - jobs/2027-01-01-2130-edit-the-whole-application
@@ -9,6 +9,21 @@ impacts:
   - cv
 validated_by: tropi83
 validated_at: 2027-01-02T13:44:07.933Z
+launched_by: tropi83
+launched_at: 2027-01-02T13:52:07.317Z
+launched_tasks:
+  - tasks/01-keep-a-note.md
+  - tasks/02-change-one-thing-of-an-application.md
+  - tasks/03-add-an-application.md
+  - tasks/04-move-an-application-to-the-trash.md
+  - tasks/05-open-several-applications-in-one-program.md
+  - tasks/06-answer-the-page-of-the-table.md
+  - tasks/07-show-every-application.md
+  - tasks/08-act-from-the-table.md
+  - tasks/09-open-an-application-from-the-table.md
+  - tasks/10-open-the-dashboard.md
+  - tasks/11-stop-with-the-last-window.md
+  - tasks/12-put-a-shortcut-on-the-desktop.md
 ---
 
 # Follow the applications
