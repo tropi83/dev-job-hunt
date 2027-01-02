@@ -1,12 +1,14 @@
 ---
 title: Follow the applications
-status: draft
+status: ready
 depends_on:
   - cv/2027-01-01-1611-edit-a-cv
   - jobs/2027-01-01-2130-edit-the-whole-application
 impacts:
   - app
   - cv
+validated_by: tropi83
+validated_at: 2027-01-02T13:44:07.933Z
 ---
 
 # Follow the applications
