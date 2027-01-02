@@ -163,6 +163,7 @@ Companies, jobs, links and notes are only ever put in the page as text. A link i
 | `src/core/jobs/application.ts`, `list-applications.ts` | the note |
 | `src/core/jobs/dashboard/` | new: the changes of the table, adding, the trash, and what the page may ask |
 | `src/core/jobs/edit/`, `src/cli/edit-application.ts` | one program serves several applications, each with its session |
+| `src/core/cv/edit/benches.ts`, `src/core/in-turn.ts` | new: the Chrome that measures, shared, and one action after the other |
 | `src/core/disk.ts`, `src/adapters/disk.ts` | moving a folder, never over another one |
 | `src/core/cv/data-paths.ts` | the trash, and the folder of the CVs |
 | `src/adapters/page-server.ts` | a call for one application, and knowing when the last window is closed |
@@ -212,6 +213,8 @@ the shortcut on a Windows where Smart App Control is on.
   and the rest does not change.
 - **A program that stops by itself can stop too early**, for instance if Chrome puts a page that is not used to sleep. Nothing is lost,
   because each change is saved at once, but the page then says that the program has stopped.
+- **Six windows of the same dashboard would block it.** Chrome opens six connections to an address at most, and each window keeps one. No
+  button opens a second window.
 - **The shortcut does not see a variable that was only set in a terminal.** With `DEV_JOB_HUNT_DATA_DIR`, it has to be set for the whole
   session of Windows. Otherwise the table shows the usual folder.
 - **The reason of a failure is in a reduced terminal**, which has to be opened from the taskbar.

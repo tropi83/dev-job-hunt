@@ -88,8 +88,8 @@ Its terminal is reduced, and only stays open when the program fails, so that the
 
 With a shortcut, nobody looks at the terminal. Each double-click would leave a program behind, and its hidden Chrome.
 
-**Chosen**: once its last window is closed, the dashboard stops by itself. Ctrl+C still stops it. This was not discussed with the maintainer
-before the specification: it is a proposal, to accept or to refuse with it.
+**Chosen**: once its last window is closed, the dashboard stops by itself. Ctrl+C still stops it. It was proposed in the specification, and
+the maintainer accepted it there.
 
 **Rejected**: a "Quit" button. People close a window, and do not look for a button first.
 
