@@ -79,6 +79,7 @@ test("Claude changes no fact, and leaves to the person what only they can say", 
   const text = textOf("prepare-application");
   assert.match(text, /Never change a date, a figure/u);
   assert.match(text, /Never write `added`/u);
+  assert.match(text, /only write `note` when they ask/u);
   assert.match(text, /before and after/u);
 });
 

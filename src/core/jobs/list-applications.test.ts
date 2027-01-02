@@ -63,3 +63,16 @@ test("a file that a system or a person left among the folders is not an applicat
   const { applications, problems } = await listApplications({ disk, paths });
   assert.deepEqual([...applications, ...problems], []);
 });
+
+test("the note is listed with the applications that have one", async () => {
+  const note = "Call on Monday\nat 10";
+  const disk = memoryDisk({
+    "/data/applications/first/application.json": write({ note }),
+    "/data/applications/second/application.json": write(),
+  });
+  const { applications } = await listApplications({ disk, paths });
+  assert.deepEqual(applications, [
+    { name: "first", cv, offer, steps, note },
+    { name: "second", cv, offer, steps },
+  ]);
+});

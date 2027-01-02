@@ -54,6 +54,13 @@ const changes = z
     { path: ["skills"] },
   );
 
+/** With its line breaks. An empty one is accepted: a person may have left it in the file. */
+const note = z
+  .string()
+  .overwrite((text) =>
+    text.replace(/\r\n?/gu, "\n").replace(/[^\P{Cc}\n\t]/gu, ""),
+  );
+
 const applicationFormat = z.strictObject({
   version: z.literal(1),
   /** The CV it starts from. */
@@ -79,6 +86,8 @@ const applicationFormat = z.strictObject({
       }),
     )
     .min(1),
+  /** What the person wants to remember. It is never in what is sent. */
+  note: note.optional(),
   changes,
 });
 

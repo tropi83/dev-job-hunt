@@ -123,9 +123,9 @@ With `--json`, the standard output only holds JSON, on one line:
 do not publish this output. It also adds `guardWords`, with `exists` and `count`, the number of words of the list, or `null` when the
 list is missing or is not in UTF-8. The whole of `guardWords` is `null` when the data folder has a problem.
 
-`application list` adds `applications`, with the `name`, the `cv`, the `offer` and the `steps` of each one, and `problems`, with the name of
-the `application`, its `error`, and its `fields` when there are some. The last step says where an application stands. Any problem gives the
-code `20`, even the name of a folder that is not accepted. Do not publish this output: it says where you apply.
+`application list` adds `applications`, with the `name`, the `cv`, the `offer` and the `steps` of each one, its `note` when it has one, and
+`problems`, with the name of the `application`, its `error`, and its `fields` when there are some. The last step says where an application
+stands. Any problem gives the code `20`, even the name of a folder that is not accepted. Do not publish this output: it says where you apply.
 
 The `cv` commands, `application preview`, `application export` and `skills install` add `path`, the one of what they wrote: do not publish
 it either.
